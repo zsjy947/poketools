@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { TYPE_LIST } from "../data/api";
 import type { FormBadge } from "../data/pokemon";
 import { TypeBadge } from "./badges";
+import { useBackCloser } from "./dialog";
 import { PokeImg, PokeToggle } from "./pokedex";
 
 /** 图鉴条目（地区/全国共用字段子集） */
@@ -108,6 +109,7 @@ export function MxSheet({
   title: string;
   children: ReactNode;
 }) {
+  useBackCloser(open, onClose);
   if (!open) return null;
   return (
     <>

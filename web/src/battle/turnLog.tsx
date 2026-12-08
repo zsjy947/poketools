@@ -233,7 +233,9 @@ function zhFieldText(raw: string): string {
   let out = raw;
   // 长键优先（如 Snowscape 先于 Snow），避免短键把长词条截断替换
   const entries = Object.entries(FIELD_ZH).sort((a, b) => b[0].length - a[0].length);
-  for (const [en, zh] of entries) out = out.replaceAll(en, zh);
+  // split/join 等价字面量全量替换：String.replaceAll 需 Chromium 85，超出安卓下限 83
+  // （见 vite.config.ts；es2020 构建目标只降语法不注 polyfill）
+  for (const [en, zh] of entries) out = out.split(en).join(zh);
   out = out.replace(/\[upkeep\]/g, "（持续中）");
   out = out.replace(/\[from\] ability: ?/g, "（特性：");
   out = out.replace(/\[from\] ?move: ?/g, "（招式：");

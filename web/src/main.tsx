@@ -13,8 +13,14 @@ import "./components/mobile-native.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./app/App";
+import { closeTopOverlay } from "./components/dialog";
 import { ToastHost } from "./components/toast";
 import { warmCalcMeta } from "./pages/calc/model";
+
+/* 安卓返回键钩子（MainActivity.onBackPressed 经 evaluateJavascript 调用）：
+ * 有打开弹层先关弹层（true=已消费），否则交壳继续 WebView 后退 / 退出。
+ * 协同栈见 components/dialog.tsx（Modal / MxSheet 打开时入栈）。 */
+window.__onBackPressed = closeTopOverlay;
 
 /* 计算器 meta 预热（U10 常驻缓存：应用启动即装载） */
 warmCalcMeta();
