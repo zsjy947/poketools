@@ -71,7 +71,10 @@ apksigner）提供；旧 Tauri 2 壳线（`apk/`）已于 2026-10-02 迁 `archiv
 - **壳实现**（`MainActivity.java`）：虚拟 https 域 `appassets.poketools` 经
   `shouldInterceptRequest` 从 `assets/www/` 服务——不用 file://（前端 fetch 分片
   在 file:// 被 WebView 拒绝）；fetch/localStorage/ES module（严格 MIME）全兼容。
-  竖屏锁定、零权限（运行时完全离线）、返回键 = 前端弹层 → hash 历史 → 退出。
+  竖屏锁定、零权限（运行时完全离线）、返回键 = 前端弹层 → hash 历史 → 退出；
+  JS 弹层（alert/confirm/prompt）经 WebChromeClient 以原生对话框落地（未设该
+  client 时 Chromium 静默取消，前端确认框/命名输入会全部失效）；渲染进程崩溃
+  时销毁并重建 WebView（onRenderProcessGone）。
 - **资产钩子**（`prepare_assets.py`）：`pnpm build` → 拷贝 `web/dist` 到
   `assets/www/`，**排除** `sprites/{ani,ani-back,ani-shiny}`（对战动画 GIF ~445MB
   不进包；battle/sprites.ts 候选链自动回退 `sprites/dex` 静态像）；写 `meta.js`
