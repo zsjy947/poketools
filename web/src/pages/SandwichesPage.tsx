@@ -5,6 +5,13 @@ import { toast } from "../components/toast";
 import { Modal } from "../components/dialog";
 import { MonoIcon } from "../components/badges";
 import { useIsMobile } from "../lib/useIsMobile";
+import {
+  EmptyState,
+  FilterBar,
+  PageHero,
+  SearchInput,
+  fmtRecipeItems,
+} from "../components/PageChrome";
 
 interface RecipeItem {
   name: string;
@@ -20,7 +27,6 @@ export function SandwichesPage(): JSX.Element {
   const [q, setQ] = useState("");
   const [list, setList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
   const [itemKind, setItemKind] = useState("");
   const [itemQ, setItemQ] = useState("");
   const [items, setItems] = useState<any[]>([]);
@@ -123,12 +129,7 @@ export function SandwichesPage(): JSX.Element {
     await loadCustom();
   }
 
-  function fmtList(v: any): string {
-    if (Array.isArray(v)) {
-      return v.map((x) => (typeof x === "object" ? `${x.name} ×${x.count}` : x)).join("、");
-    }
-    return v || "—";
-  }
+  const fmtList = fmtRecipeItems;
 
   return (
     <div className="pkt-page">
@@ -138,14 +139,7 @@ export function SandwichesPage(): JSX.Element {
         <span className="muted-13">按食力筛选 · 自由模式可录入自己的配方</span>
       </div>
 
-      <div className="hero-banner">
-        <img
-          src="/assets/sandwich_hero.png"
-          onError={(e) =>
-            (((e.target as HTMLElement).parentElement as HTMLElement).style.display = "none")
-          }
-        />
-      </div>
+      <PageHero src="/assets/sandwich_hero.png" alt="三明治食谱" />
 
       <div className="pkt-tabs">
         <button
@@ -170,86 +164,75 @@ export function SandwichesPage(): JSX.Element {
 
       {tab === "recipes" && (
         <>
-          <div className="page-head" style={{ marginBottom: 8 }}>
-            <button
-              className="pkt-btn pkt-btn-sm filter-toggle"
-              onClick={() => setShowFilters(!showFilters)}
+          <FilterBar
+            activeCount={(power ? 1 : 0) + (ptype ? 1 : 0) + (level ? 1 : 0) + (q ? 1 : 0)}
+            onReset={() => {
+              setPower("");
+              setPtype("");
+              setLevel(0);
+              setQ("");
+            }}
+            rightSlot={<span className="muted-13">{list.length} 个食谱</span>}
+          >
+            <select
+              className="pkt-select"
+              style={{ width: 130 }}
+              value={power}
+              onChange={(e) => setPower(e.target.value)}
             >
-              筛选
-              {(power ? 1 : 0) + (ptype ? 1 : 0) + (level ? 1 : 0) + (q ? 1 : 0) > 0
-                ? ` (${(power ? 1 : 0) + (ptype ? 1 : 0) + (level ? 1 : 0) + (q ? 1 : 0)})`
-                : ""}
-            </button>
-          </div>
-          <div className={"filter-bar" + (showFilters ? " open" : "")}>
-            <div className="page-head">
-              <select
-                className="pkt-select"
-                style={{ width: 130 }}
-                value={power}
-                onChange={(e) => setPower(e.target.value)}
-              >
-                <option value="">食力类型</option>
-                {POWER_LIST.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="pkt-select"
-                style={{ width: 110 }}
-                value={ptype}
-                onChange={(e) => setPtype(e.target.value)}
-              >
-                <option value="">目标属性</option>
-                {TYPE_LIST.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="pkt-select"
-                style={{ width: 100 }}
-                value={level}
-                onChange={(e) => setLevel(Number(e.target.value))}
-              >
-                <option value={0}>等级</option>
-                {[1, 2, 3].map((v) => (
-                  <option key={v} value={v}>
-                    Lv.{v}
-                  </option>
-                ))}
-              </select>
-              <div className="pkt-radio-group">
-                {(
-                  [
-                    ["no", "按编号"],
-                    ["power", "按效果"],
-                    ["level", "按等级"],
-                  ] as const
-                ).map(([v, t]) => (
-                  <button
-                    key={v}
-                    className={"pkt-radio" + (sort === v ? " on" : "")}
-                    onClick={() => setSort(v)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <input
-                className="pkt-input"
-                style={{ width: 170 }}
-                placeholder="搜索名称/食材"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <div className="spacer" />
-              <span className="muted-13">{list.length} 个食谱</span>
+              <option value="">食力类型</option>
+              {POWER_LIST.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+            <select
+              className="pkt-select"
+              style={{ width: 110 }}
+              value={ptype}
+              onChange={(e) => setPtype(e.target.value)}
+            >
+              <option value="">目标属性</option>
+              {TYPE_LIST.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <select
+              className="pkt-select"
+              style={{ width: 100 }}
+              value={level}
+              onChange={(e) => setLevel(Number(e.target.value))}
+            >
+              <option value={0}>等级</option>
+              {[1, 2, 3].map((v) => (
+                <option key={v} value={v}>
+                  Lv.{v}
+                </option>
+              ))}
+            </select>
+            <div className="pkt-radio-group">
+              {(
+                [
+                  ["no", "按编号"],
+                  ["power", "按效果"],
+                  ["level", "按等级"],
+                ] as const
+              ).map(([v, t]) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={"pkt-radio" + (sort === v ? " on" : "")}
+                  onClick={() => setSort(v)}
+                >
+                  {t}
+                </button>
+              ))}
             </div>
-          </div>
+            <SearchInput value={q} onChange={setQ} placeholder="搜索名称/食材" width={180} />
+          </FilterBar>
           <div className={"sand-grid" + (loading ? " loading" : "")}>
             {list.map((r) => (
               <div key={r.no} className="sand-card">
@@ -290,6 +273,18 @@ export function SandwichesPage(): JSX.Element {
               </div>
             ))}
           </div>
+          {!loading && !list.length && (
+            <EmptyState
+              text="没有符合条件的三明治食谱"
+              actionLabel={power || ptype || level || q ? "重置筛选" : undefined}
+              onAction={() => {
+                setPower("");
+                setPtype("");
+                setLevel(0);
+                setQ("");
+              }}
+            />
+          )}
         </>
       )}
 

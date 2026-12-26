@@ -4,12 +4,12 @@ import { apiGet, EV_NAMES } from "../data/api";
 import { TypeBadge } from "../components/badges";
 import { PokeImg, EvBadges } from "../components/pokedex";
 import { versionChip, chipClass } from "../components/format";
+import { EmptyState, FilterBar, SearchInput } from "../components/PageChrome";
 
 export function EvPage({ gameId }: { gameId: string }): JSX.Element {
   const [stat, setStat] = useState("hp");
   const [value, setValue] = useState(0);
   const [q, setQ] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [list, setList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -47,58 +47,41 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
           击倒该宝可梦可获得的努力值点数（仅当前游戏图鉴，含野外自然出现地点）
         </span>
       </div>
-      <div className="page-head">
-        <button
-          className="pkt-btn pkt-btn-sm filter-toggle"
-          onClick={() => setShowFilters(!showFilters)}
+      <FilterBar
+        activeCount={(value ? 1 : 0) + (q ? 1 : 0)}
+        onReset={() => {
+          setValue(0);
+          setQ("");
+        }}
+        rightSlot={<span className="muted-13">{list.length} 只</span>}
+      >
+        <select
+          className="pkt-select"
+          style={{ width: 110 }}
+          value={stat}
+          onChange={(e) => setStat(e.target.value)}
         >
-          筛选{(value ? 1 : 0) + (q ? 1 : 0) > 0 ? ` (${(value ? 1 : 0) + (q ? 1 : 0)})` : ""}
-        </button>
-        <div className="spacer" />
-        <span className="muted-13">{list.length} 只</span>
-      </div>
-      <div className={"filter-bar page-head" + (showFilters ? " open" : "")}>
-        <div className="page-head" style={{ margin: 0 }}>
-          <select
-            className="pkt-select"
-            style={{ width: 110 }}
-            value={stat}
-            onChange={(e) => setStat(e.target.value)}
-          >
-            {Object.entries(EV_NAMES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <select
-            className="pkt-select"
-            style={{ width: 130 }}
-            value={value}
-            onChange={(e) => setValue(Number(e.target.value))}
-          >
-            <option value={0}>任意点数</option>
-            {[1, 2, 3].map((v) => (
-              <option key={v} value={v}>
-                +{v} 点
-              </option>
-            ))}
-          </select>
-          <input
-            className="pkt-input"
-            style={{ width: 160 }}
-            placeholder="搜索名称"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <button
-            className="pkt-btn pkt-btn-sm filter-toggle"
-            onClick={() => setShowFilters(false)}
-          >
-            收起筛选
-          </button>
-        </div>
-      </div>
+          {Object.entries(EV_NAMES).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select
+          className="pkt-select"
+          style={{ width: 130 }}
+          value={value}
+          onChange={(e) => setValue(Number(e.target.value))}
+        >
+          <option value={0}>任意点数</option>
+          {[1, 2, 3].map((v) => (
+            <option key={v} value={v}>
+              +{v} 点
+            </option>
+          ))}
+        </select>
+        <SearchInput value={q} onChange={setQ} placeholder="搜索名称" width={170} />
+      </FilterBar>
 
       {/* 桌面表格 */}
       <div className={"pkt-table-wrap ev-table" + (loading ? " loading" : "")}>
@@ -212,6 +195,16 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
           </div>
         ))}
       </div>
+      {!loading && !list.length && (
+        <EmptyState
+          text="没有符合条件的宝可梦"
+          actionLabel={value || q ? "重置筛选" : undefined}
+          onAction={() => {
+            setValue(0);
+            setQ("");
+          }}
+        />
+      )}
     </div>
   );
 }

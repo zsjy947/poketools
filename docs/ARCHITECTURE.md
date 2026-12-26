@@ -44,11 +44,15 @@ cd web && pnpm test                   # 公式对拍门禁：calib.test.ts 读 t
 build_db 重建采用**连接内就地 DROP 重建**：Windows 下直接删除 `poketools.db` 可能遇 unlink 幻影锁
 （文件句柄未释放），就地 DROP 各表再建对句柄占用免疫——重建失败勿只想着删文件。
 
-### 静态化管线（路线 B / APK 基座，UPDATE-PLAN §3.2）
+### 静态化管线（路线 B / APK 基座，v2-compact 紧凑存储）
 
-- **导出**：`export_static_data.py` 33 表 → `web/public/data/`（gitignore 可重建，~57MB）：
-  常规表全量 `tables/*.json`（行序=rowid 序）；大表分片——`learnsets` 按 vg、
-  `learnsets_all`/`encounters` 按物种（懒加载）；`manifest.json`（data_version 行数指纹 + 文件清单）。
+- **导出**：`export_static_data.py` 33 表 → `web/public/data/`（gitignore 可重建，**~5.7MB / 37 文件**，较 v1 的 57MB / 1690 文件缩减 ~90%、APK/ZIP 压缩后 ~1.1MB）：
+  - 常规 30 表：`tables/*.json` 列式紧凑格式 `{table, cols, rows: [[...], ...]}`（保持 rowid 序，100% 无损）；
+  - `learnsets`：按 vg 分片 `learnsets/vg{id}.json`（5 文件），列式 + `methods` 字符串池（100% 无损）；
+  - `learnsets_all`：预聚合单文件 `learnsets_all.json`（`{by_species: {sid: [move_id, gen_mask, ...]}}`，仅 ~0.6MB，原 1025 文件 33.3MB）；
+  - `encounters`：去重紧凑单文件 `encounters.json`（`{games, locs, by_species}`，仅 ~0.2MB，原 629 文件 8.4MB）；
+  - `manifest.json`（`format: "v2-compact"` + `data_version` 行数指纹 + 文件清单与体积）。
+- **运行时加载与索引**（`web/src/data/core.ts`）：并发 `inflight` 去重、列式按需解包缓存、复合键常驻索引 `index()` / `uniqueIndex()` / `learnsetsByVgAndForm()`（避免频繁线性扫描）。
 - **一致性硬门禁**（go/no-go）：① 脚本内置导出后全表回读逐行逐字段 diff 零差异；
   ② `scripts/check_web_assets.py` 资产清单核对（manifest 行数 vs DB、官方绘图/对战精灵图/资产族）。
   （历史上另有 524 调用 py↔js 等价终验与 calib-js.mjs，终态统一改造最后一次全绿后随双实现一起退役；

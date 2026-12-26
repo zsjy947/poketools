@@ -26,25 +26,12 @@
 }
 body {
   margin: 0;
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  background: #eef1f6;
-}
-#app {
-  height: 100vh;
-}
-.layout {
-  display: flex;
-  height: 100vh;
-}
-.main {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 22px 40px;
-  min-width: 0;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--bg);
 }
 
-/* ---- 游戏分区壳：左侧窄栏 + 右侧内容（React 迁移补回的容器布局） ---- */
-.app-main:has(.game-shell) {
+/* ---- 游戏分区壳：左侧窄栏 + 右侧内容（显式 .is-game 类，兼容 Chromium 83 无 :has()） ---- */
+.app-main.is-game {
   padding: 0;
   overflow: hidden;
 }
@@ -158,63 +145,6 @@ body {
   min-width: 0;
 }
 
-/* ---- 首页·功能宫格 ---- */
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-  margin-bottom: 18px;
-}
-.feature-card {
-  background: #fff;
-  border: 1px solid #e4e8f0;
-  border-radius: 16px;
-  padding: 30px 24px;
-  cursor: pointer;
-  transition: all 0.16s;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: #3a4150;
-}
-.feature-card:hover {
-  box-shadow: 0 6px 18px rgba(31, 42, 68, 0.14);
-  transform: translateY(-2px);
-  border-color: #c8d4f0;
-}
-.feature-card .mono-icon {
-  color: #2a7be4;
-}
-.feature-card.disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.feature-card.disabled .mono-icon {
-  color: #98a1b3;
-}
-.feature-card.disabled:hover {
-  box-shadow: none;
-  transform: none;
-  border-color: #e4e8f0;
-}
-.feature-name {
-  font-size: 18px;
-  font-weight: 700;
-}
-.feature-desc {
-  font-size: 13px;
-  color: #98a1b3;
-}
-
-.home-version {
-  position: fixed;
-  right: 14px;
-  bottom: 10px;
-  font-size: 11.5px;
-  color: #b0b8c8;
-  z-index: 5;
-  pointer-events: none;
-}
 .page-head {
   display: flex;
   align-items: center;
@@ -345,18 +275,20 @@ body {
 
 /* 通用卡片与行 */
 .block {
-  background: #fff;
-  border: 1px solid #e4e8f0;
-  border-radius: 12px;
-  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 15px 17px;
   margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
 }
 .block h3 {
   margin: 0 0 10px;
   font-size: 15px;
-  color: #333;
+  font-weight: 700;
+  color: var(--ink);
   border-left: 3px solid var(--accent);
-  padding-left: 8px;
+  padding-left: 9px;
 }
 .chip {
   display: inline-block;

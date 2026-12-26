@@ -1,5 +1,5 @@
 /* 图鉴端点（自 data/pokemon.ts 拆出：games / dexEntries / nationalDex 及全国形态徽章） */
-import { table, type Row } from "../core";
+import { table, index, uniqueIndex, type Row } from "../core";
 import { caughtMap } from "../../state/user";
 import { typeSort } from "./internal";
 
@@ -36,34 +36,34 @@ export async function games(): Promise<any[]> {
 export async function dexEntries(dexId: string, params?: any) {
   const p = params || {};
   const filter = p.filter || "all";
-  const dexes = await table("regional_dexes");
-  const gamesRows = await table("games");
-  const dex = dexes.find((d) => d.id === dexId);
-  if (!dex) throw new Error("dex not found");
-  const game = gamesRows.find((x) => x.id === dex.game_id);
-  const overrideMap = new Map(
-    (await table("dex_default_forms"))
-      .filter((r) => r.dex_id === dexId)
-      .map((r) => [r.species_id, r.form_id]),
+  const [dexById, gameById, ddfByDex, formById, allForms, spById, entriesByDex] = await Promise.all(
+    [
+      uniqueIndex("regional_dexes", "id", (d) => d.id),
+      uniqueIndex("games", "id", (g) => g.id),
+      index("dex_default_forms", "dex_id", (r) => r.dex_id),
+      uniqueIndex("forms", "id", (f) => f.id),
+      table("forms"),
+      uniqueIndex("species", "id", (s) => s.id),
+      index("dex_entries", "dex_id", (e) => e.dex_id),
+    ],
   );
-  const allForms = await table("forms");
+  const dex = dexById.get(dexId);
+  if (!dex) throw new Error("dex not found");
+  const game = gameById.get(dex.game_id);
+  const overrideMap = new Map((ddfByDex.get(dexId) || []).map((r) => [r.species_id, r.form_id]));
   const typesMap = new Map<number, [number, string]>();
   for (const f of allForms) {
     if (f.is_default) typesMap.set(f.species_id, [f.id, f.types || ""]);
   }
   const caught = caughtMap(dexId);
-  const speciesRows = await table("species");
-  const spById = new Map(speciesRows.map((s) => [s.id, s]));
-  const entryRows = (await table("dex_entries"))
-    .filter((e) => e.dex_id === dexId)
-    .sort((a, b) => a.ndex - b.ndex);
+  const entryRows = (entriesByDex.get(dexId) || []).slice().sort((a, b) => a.ndex - b.ndex);
   const qLower = (p.q || "").trim().toLowerCase();
   let entries = entryRows.map((e) => {
     const sp = spById.get(e.species_id) || ({} as Row);
     let [fid, tp] = typesMap.get(e.species_id) || [0, ""];
     const ofid = overrideMap.get(e.species_id);
     if (ofid) {
-      const frow = allForms.find((f) => f.id === ofid);
+      const frow = formById.get(ofid);
       fid = ofid;
       tp = frow ? frow.types || "" : "";
     }

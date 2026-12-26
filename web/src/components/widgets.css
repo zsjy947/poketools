@@ -2,54 +2,66 @@
 
 /* ---- 按钮 / 输入 ---- */
 .pkt-btn {
-  background: #fff;
-  border: 1px solid #dcdfe6;
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
   padding: 6px 14px;
   font-size: 13.5px;
   cursor: pointer;
-  color: #606266;
+  color: var(--ink-2);
   font-family: inherit;
   line-height: 1.4;
   white-space: nowrap;
+  transition:
+    border-color 0.14s,
+    color 0.14s,
+    background-color 0.14s;
 }
 .pkt-btn:hover {
-  border-color: #b8c6e4;
-  color: #409eff;
+  border-color: var(--p1-border);
+  color: var(--p1);
+  background: var(--surface-2);
 }
 .pkt-btn:disabled {
-  background: #f5f7fa;
-  color: #c0c4cc;
+  background: var(--surface-2);
+  color: var(--muted-2);
+  border-color: var(--line);
   cursor: not-allowed;
 }
 .pkt-btn.primary {
-  background: #409eff;
-  border-color: #409eff;
+  background: var(--p1);
+  border-color: var(--p1);
   color: #fff;
 }
 .pkt-btn.primary:hover {
-  background: #66b1ff;
+  background: var(--p1-hover);
+  border-color: var(--p1-hover);
+  color: #fff;
 }
 .pkt-btn.primary-plain {
-  background: #ecf5ff;
-  border-color: #b3d8ff;
-  color: #409eff;
+  background: var(--p1-bg);
+  border-color: var(--p1-border);
+  color: var(--p1);
+}
+.pkt-btn.primary-plain:hover {
+  background: #e1ecff;
+  border-color: var(--p1);
 }
 .pkt-btn.pkt-btn-sm {
   padding: 4px 10px;
   font-size: 12.5px;
-  border-radius: 5px;
+  border-radius: 6px;
 }
 .pkt-btn.danger-text {
-  color: #f56c6c;
+  color: var(--p2);
   border-color: transparent;
   background: transparent;
 }
 .pkt-btn.danger-text:hover {
-  background: #fef0f0;
+  background: var(--p2-bg);
 }
 .pkt-btn.link {
-  color: #409eff;
+  color: var(--p1);
   border: none;
   background: transparent;
   padding: 4px 6px;
@@ -57,27 +69,85 @@
 
 .pkt-input,
 .pkt-select {
-  border: 1px solid #dcdfe6;
-  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
   font-size: 13px;
   font-family: inherit;
-  background: #fff;
-  color: #606266;
-  height: 32px;
+  background: var(--surface);
+  color: var(--ink);
+  height: 33px;
   outline: none;
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
 }
 .pkt-input:focus,
 .pkt-select:focus {
-  border-color: #409eff;
-  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.14);
+  border-color: var(--p1);
+  box-shadow: 0 0 0 3px rgba(47, 111, 216, 0.14);
 }
 .pkt-select {
   padding-right: 24px;
 }
 /* 未选择的占位态（弹窗「选择食力」等）：灰显与真实选项区分，避免误以为已选 */
 select.pkt-select.unset {
-  color: #a8abb2;
+  color: var(--muted-2);
+}
+
+/* 带清除按钮的搜索框 */
+.pkt-search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.pkt-search-wrap .pkt-input {
+  width: 100%;
+  padding-right: 28px;
+}
+.pkt-search-clear {
+  position: absolute;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-2);
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pkt-search-clear:hover {
+  background: var(--line);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+/* 统一空态 / 加载态卡片 */
+.pkt-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 42px 20px;
+  background: var(--surface);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius-md);
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+}
+.pkt-loading-box {
+  text-align: center;
+  color: var(--muted);
+  padding: 56px 20px;
+  font-size: 13.5px;
 }
 
 /* ---- 单选组（分段按钮） ---- */
@@ -85,25 +155,29 @@ select.pkt-select.unset {
   display: inline-flex;
 }
 .pkt-radio {
-  border: 1px solid #dcdfe6;
-  background: #f5f7fa;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
   padding: 5px 12px;
   font-size: 12.5px;
   cursor: pointer;
-  color: #606266;
+  color: var(--ink-2);
   margin-left: -1px;
+  border-radius: 0;
 }
 .pkt-radio:first-child {
-  border-radius: 5px 0 0 5px;
+  border-radius: 6px 0 0 6px;
   margin-left: 0;
 }
 .pkt-radio:last-child {
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 6px 6px 0;
 }
 .pkt-radio.on {
-  background: #409eff;
-  border-color: #409eff;
+  background: var(--p1);
+  border-color: var(--p1);
   color: #fff;
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
 }
 
 /* ---- chip / alert ---- */
@@ -171,7 +245,7 @@ select.pkt-select.unset {
 .pkt-tabs {
   display: flex;
   gap: 4px;
-  border-bottom: 2px solid #e4e7ed;
+  border-bottom: 2px solid var(--line);
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
@@ -180,27 +254,32 @@ select.pkt-select.unset {
   background: transparent;
   padding: 8px 14px;
   font-size: 13.5px;
-  color: #909399;
+  color: var(--muted);
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -2px;
+  border-radius: 6px 6px 0 0;
   font-family: inherit;
+  transition:
+    color 0.14s,
+    background-color 0.14s;
 }
 .pkt-tab:hover {
-  color: #409eff;
+  color: var(--p1);
+  background: var(--surface-2);
 }
 .pkt-tab.on {
-  color: #409eff;
-  border-bottom-color: #409eff;
-  font-weight: 600;
+  color: var(--p1);
+  border-bottom-color: var(--p1);
+  font-weight: 700;
 }
 
 /* ---- 表格 ---- */
 .pkt-table-wrap {
   overflow: auto;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
 }
 .pkt-table {
   width: 100%;
@@ -208,19 +287,19 @@ select.pkt-select.unset {
 }
 .pkt-table th,
 .pkt-table td {
-  padding: 7px 10px;
-  border-bottom: 1px solid #ebeef5;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
   text-align: left;
   font-size: 13px;
 }
 .pkt-table th {
-  background: #f5f7fa;
-  color: #6b768c;
+  background: var(--surface-2);
+  color: var(--muted);
   font-weight: 600;
   position: sticky;
   top: 0;
   z-index: 1;
-  box-shadow: inset 0 -1px 0 #e4e8f0;
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 .pkt-table.pkt-table-sm th,
 .pkt-table.pkt-table-sm td {

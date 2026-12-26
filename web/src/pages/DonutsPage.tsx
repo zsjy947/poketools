@@ -4,6 +4,13 @@ import { apiGet, apiSend, TYPE_LIST, POWER_COLORS } from "../data/api";
 import { toast } from "../components/toast";
 import { Modal } from "../components/dialog";
 import { MonoIcon } from "../components/badges";
+import {
+  FilterBar,
+  LoadingState,
+  PageHero,
+  SearchInput,
+  fmtRecipeItems,
+} from "../components/PageChrome";
 
 const FLAVOR_NAMES: Record<string, string> = {
   sweet: "甜",
@@ -19,7 +26,6 @@ export function DonutsPage(): JSX.Element {
   const [d, setD] = useState<any>(null);
   const [tab, setTab] = useState("special");
   const [berryQ, setBerryQ] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
   const [customList, setCustomList] = useState<any[]>([]);
   const [editorDlg, setEditorDlg] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,12 +74,7 @@ export function DonutsPage(): JSX.Element {
 
   const berryTotal = editor.ingredients.reduce((a, b) => a + b.count, 0);
 
-  function fmtList(v: any): string {
-    if (Array.isArray(v)) {
-      return v.map((x) => (typeof x === "object" ? `${x.name} ×${x.count}` : x)).join("、");
-    }
-    return v || "—";
-  }
+  const fmtList = fmtRecipeItems;
 
   /* 风味预览：五维求和 → 阈值定★ → 3★ 起产生风味力量 */
   const flavorPreview = useMemo(() => {
@@ -149,12 +150,7 @@ export function DonutsPage(): JSX.Element {
     );
   }
 
-  if (loading)
-    return (
-      <div className="pkt-page empty-hint" style={{ padding: 60 }}>
-        加载中…
-      </div>
-    );
+  if (loading) return <LoadingState />;
 
   return (
     <div className="pkt-page">
@@ -164,15 +160,7 @@ export function DonutsPage(): JSX.Element {
         <span className="muted-13">旅馆Ｚ安馨儿的甜甜圈店 · 树果配方与风味力量</span>
       </div>
 
-      <div className="hero-banner">
-        <img
-          src="/assets/donut_hero.jpg"
-          alt="甜甜圈工房"
-          onError={(e) =>
-            (((e.target as HTMLElement).parentElement as HTMLElement).style.display = "none")
-          }
-        />
-      </div>
+      <PageHero src="/assets/donut_hero.jpg" alt="甜甜圈工房" />
 
       {d && (
         <>
@@ -296,27 +284,18 @@ export function DonutsPage(): JSX.Element {
 
           {tab === "berries" && (
             <>
-              <div className="page-head" style={{ marginBottom: 8 }}>
-                <button
-                  className="pkt-btn pkt-btn-sm filter-toggle"
-                  onClick={() => setShowFilters(!showFilters)}
-                >
-                  筛选
-                </button>
-              </div>
-              <div className={"filter-bar" + (showFilters ? " open" : "")}>
-                <div className="page-head">
-                  <input
-                    className="pkt-input"
-                    style={{ width: 160 }}
-                    placeholder="搜索树果"
-                    value={berryQ}
-                    onChange={(e) => setBerryQ(e.target.value)}
-                  />
-                  <div className="spacer" />
-                  <span className="muted-13">{filteredBerries.length} 种</span>
-                </div>
-              </div>
+              <FilterBar
+                activeCount={berryQ ? 1 : 0}
+                onReset={() => setBerryQ("")}
+                rightSlot={<span className="muted-13">{filteredBerries.length} 种</span>}
+              >
+                <SearchInput
+                  value={berryQ}
+                  onChange={setBerryQ}
+                  placeholder="搜索树果"
+                  width={180}
+                />
+              </FilterBar>
               <div className="pkt-table-wrap" style={{ maxHeight: 520 }}>
                 <table className="pkt-table pkt-table-sm">
                   <thead>

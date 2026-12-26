@@ -1,6 +1,6 @@
 /* 努力值/三明治/甜甜圈/咖喱/野餐/生蛋链/属性相性端点（唯一实现，
  * 自 app/routers/lookup.py + app/services/breeding.py 逐行移植的 JS 版 TS 化）。 */
-import { table, learnsetsByVg, type Row } from "./core";
+import { table, index, uniqueIndex, learnsetsByVg, onClearCache, type Row } from "./core";
 import { CHART, TYPES } from "./damage";
 import { FORM_MARKER_TO_SUFFIX } from "./pokemon";
 
@@ -50,12 +50,18 @@ function cmpStr(a: string, b: string): number {
 
 // ---- GET /api/ev ----
 let gameDexSpeciesCache: Map<string, Set<number>> | null = null;
+onClearCache(() => {
+  gameDexSpeciesCache = null;
+});
 async function gameDexSpecies(): Promise<Map<string, Set<number>>> {
   if (gameDexSpeciesCache) return gameDexSpeciesCache;
-  const [entries, dexes] = await Promise.all([table("dex_entries"), table("regional_dexes")]);
+  const [entries, dexById] = await Promise.all([
+    table("dex_entries"),
+    uniqueIndex("regional_dexes", "id", (d) => d.id),
+  ]);
   const out = new Map<string, Set<number>>();
   for (const e of entries) {
-    const d = dexes.find((x) => x.id === e.dex_id);
+    const d = dexById.get(e.dex_id);
     if (!d) continue;
     if (!out.has(d.game_id)) out.set(d.game_id, new Set());
     out.get(d.game_id)!.add(e.species_id);
@@ -71,9 +77,10 @@ export async function evFilter(params: any) {
     q = params.q || "";
   const col = EV_COLS[stat as string];
   if (col === undefined) return [];
-  const allForms = await table("forms");
-  const speciesRows = await table("species");
-  const spById = new Map(speciesRows.map((s) => [s.id, s]));
+  const [allForms, spById] = await Promise.all([
+    table("forms"),
+    uniqueIndex("species", "id", (s) => s.id),
+  ]);
   const rows: any[] = allForms
     .filter((f) => f.is_default === 1 && (value === 0 ? f[col] > 0 : f[col] === value))
     .map((f) => ({
@@ -94,12 +101,15 @@ export async function evFilter(params: any) {
   const qLower = q.trim().toLowerCase();
   const override = new Map<number, Row>();
   if (game) {
-    const dexes = await table("regional_dexes");
-    const ddf = await table("dex_default_forms");
+    const [dexById, ddf, formById] = await Promise.all([
+      uniqueIndex("regional_dexes", "id", (d) => d.id),
+      table("dex_default_forms"),
+      uniqueIndex("forms", "id", (f) => f.id),
+    ]);
     for (const r of ddf) {
-      const d = dexes.find((x) => x.id === r.dex_id);
+      const d = dexById.get(r.dex_id);
       if (d && d.game_id === game) {
-        const f = allForms.find((x) => x.id === r.form_id);
+        const f = formById.get(r.form_id);
         if (f) override.set(r.species_id, f);
       }
     }
@@ -112,9 +122,8 @@ export async function evFilter(params: any) {
       const parts = ident.split("-");
       ovSuffix.set(sid, ident.includes("-") ? parts[parts.length - 1]! : "");
     }
-    for (const r of (await table("get_methods")).filter(
-      (x) => x.game === game && x.location !== "",
-    )) {
+    const gmByGame = await index("get_methods", "game", (x) => x.game);
+    for (const r of (gmByGame.get(game) || []).filter((x) => x.location !== "")) {
       if (!isWildMethod(r.method)) continue;
       if (r.form && (FORM_MARKER_TO_SUFFIX[r.form] || null) !== (ovSuffix.get(r.species_id) || ""))
         continue;

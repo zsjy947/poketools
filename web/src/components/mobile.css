@@ -97,10 +97,10 @@
   }
 
   /* ---------- 游戏内功能分区 → 底部标签栏（去游戏 logo，图标+短标签均分） ---------- */
-  .app-shell:has(.game-shell) .tab-bar {
+  .app-shell.in-game .tab-bar {
     display: none;
   }
-  .app-main:has(.game-shell) {
+  .app-main.is-game {
     padding: 0;
     overflow: hidden;
   }

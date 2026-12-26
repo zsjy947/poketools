@@ -1,5 +1,5 @@
 /* 模块内共享常量与辅助（自 data/pokemon.ts 拆出：排序/形态/特性文案等非端点逻辑） */
-import { table, type Row } from "../core";
+import { index, uniqueIndex, type Row } from "../core";
 
 const GAME_ORDER = [
   "sword-shield",
@@ -166,9 +166,8 @@ export function gameOrderCmp(a: string, b: string): number {
 // ---- 形态工具 ----
 export async function formsOfSpecies(sid: number): Promise<Row[]> {
   // 克隆：detail 会往 form 行挂 ability_list，不得污染 core 表缓存
-  const forms = (await table("forms"))
-    .filter((f) => f.species_id === sid)
-    .map((f) => Object.assign({}, f));
+  const bySp = await index("forms", "species_id", (f) => f.species_id);
+  const forms = (bySp.get(sid) || []).map((f) => Object.assign({}, f));
   forms.sort((a, b) => b.is_default - a.is_default || a.id - b.id);
   return forms;
 }
@@ -189,7 +188,7 @@ export function formBySuffix(speciesForms: Row[], suffix: string): Row | null {
 export async function abilitiesOf(form: Row) {
   const abils = (form.abilities || "").split(",").filter(Boolean);
   const hidden = new Set((form.hidden_abilities || "").split(",").filter(Boolean));
-  const prose = new Map((await table("abilities")).map((r) => [r.name_zh, r]));
+  const prose = await uniqueIndex("abilities", "name_zh", (r) => r.name_zh);
   return abils.map((a: string) => {
     const p = prose.get(a) || ({} as Row);
     return {

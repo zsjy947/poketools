@@ -65,8 +65,10 @@ export function App(): JSX.Element {
     return new URLSearchParams(`game=${lastGame}${rest}`);
   }, [rawQuery, hash, lastGame]);
 
+  const inGame = route.name === "game";
+
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (inGame ? " in-game" : "")}>
       <header className="app-header">
         <div className="app-title" onClick={() => navigate("#/home")}>
           宝可梦工具助手 <span className="app-sub">Pokétools</span>
@@ -80,7 +82,7 @@ export function App(): JSX.Element {
         </nav>
         <span className="app-version">v{version}</span>
       </header>
-      <main className="app-main pkt-main">
+      <main className={"app-main pkt-main" + (inGame ? " is-game" : "")}>
         {route.name === "home" && <UnifiedHomePage />}
         {route.name === "games" && <GamesPage />}
         {route.name === "game" && <GameSection gameId={route.gameId} feature={route.feature} />}

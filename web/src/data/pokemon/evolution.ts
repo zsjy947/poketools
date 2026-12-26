@@ -1,5 +1,5 @@
 /* 进化家族树（自 data/pokemon.ts 拆出：EvolutionTree / evoCondition / evolutionChain） */
-import { table, type Row } from "../core";
+import { table, index, uniqueIndex, type Row } from "../core";
 import { TRIGGER_ZH, SUFFIX_REGION_ZH, decodeNatures, formBySuffix } from "./internal";
 
 // ---- 进化条件文本（_evo_condition 移植） ----
@@ -62,8 +62,11 @@ export async function evolutionChain(
   formSuffix: string,
   game = "",
 ): Promise<EvolutionTree> {
-  const speciesRows = await table("species");
-  const byId = new Map(speciesRows.map((s) => [s.id, s]));
+  const [byId, formsBySp, evolutions] = await Promise.all([
+    uniqueIndex("species", "id", (s) => s.id),
+    index("forms", "species_id", (f) => f.species_id),
+    table("evolutions"),
+  ]);
   const sp = byId.get(speciesId);
   if (!sp) return { root: null, nodes: {}, children: {}, conds: {} };
   const seen = new Set([speciesId]);
@@ -77,9 +80,7 @@ export async function evolutionChain(
   }
   const root = cur.id;
 
-  const allForms = await table("forms");
-  const formsOf = (sid: number) => allForms.filter((f) => f.species_id === sid);
-  const evolutions = await table("evolutions");
+  const formsOf = (sid: number) => formsBySp.get(sid) || [];
   /* 家族全集（含根及其全部后代）——curated 分支键是分支基（如皮卡丘 25），
      不一定是真正的家族根（皮丘 172），因此按成员集合匹配而非只比根 */
   const family = new Set<number>([root]);

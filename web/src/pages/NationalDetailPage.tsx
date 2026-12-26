@@ -1,14 +1,16 @@
-/* 全国图鉴·单只宝可梦详情页（national 语境专用布局）
-   与地区图鉴 DetailPage 完全隔离：独立组件 + nd- 前缀样式，不触碰 DetailPage 与
-   地区图鉴既有样式；共享的只有纯展示组件（PokeImg/TypeBadge/AbilityList/EvoChain 等）
-   与数据层。布局目标：中轴英雄卡 + 双栏均衡（左=种族值/能力值，右=进化/特性/相性）
-   + 全宽图鉴介绍，消除旧两栏"左重右轻"。 */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { defenseGroups, attackGroups, effClass } from "./detail/typechart";
-import { apiGet, STAT_KEYS, STAT_ZH } from "../data/api";
-import { TypeBadge } from "../components/badges";
-import { PokeImg, EvBadges, FlavorList, AbilityList, EvoChain } from "../components/pokedex";
-import { formDisplayName, genderRatioText, statBarColor } from "../components/format";
+/* 全国图鉴·单只宝可梦详情页（national 语境专用布局：中轴英雄卡 + 双栏均衡 + 全宽图鉴介绍）
+ * 复用 detail/ 子组件（FormStrip / DetailHeroCard / StatCalculatorCard / TypeEffectivenessCard），
+ * 保持 nd- 布局样式与地区详情页完全隔离。 */
+import { useEffect, useMemo, useState } from "react";
+import { apiGet, apiSend } from "../data/api";
+import { caughtMap, NATIONAL_DEX } from "../state/user";
+import { FlavorList, AbilityList, EvoChain } from "../components/pokedex";
+import { toast } from "../components/toast";
+import { LoadingState, EmptyState } from "../components/PageChrome";
+import { FormStrip } from "./detail/FormStrip";
+import { DetailHeroCard } from "./detail/DetailHeroCard";
+import { StatCalculatorCard } from "./detail/StatCalculatorCard";
+import { TypeEffectivenessCard } from "./detail/TypeEffectivenessCard";
 
 const FLAVOR_PREVIEW = 8;
 
@@ -23,16 +25,17 @@ export function NationalDetailPage({
   const [d, setD] = useState<any>(null);
   const [formId, setFormId] = useState<number | null>(null);
   const [natures, setNatures] = useState<any[]>([]);
-  const [effMode, setEffMode] = useState<"defend" | "attack">("defend");
   const [flavorOpen, setFlavorOpen] = useState(false);
+  const [caught, setCaught] = useState<boolean>(() =>
+    Boolean(caughtMap(NATIONAL_DEX).get(speciesId)),
+  );
 
-  /* 能力值计算器（national 版：与 DetailPage 同公式，独立实现避免联动地区页） */
-  const [sc, setSc] = useState({
-    level: 50,
-    nature: "hardy",
-    ev: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } as Record<string, number>,
-    iv: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 } as Record<string, number>,
-  });
+  const formQuery = query.get("form") || "";
+
+  useEffect(() => {
+    setCaught(Boolean(caughtMap(NATIONAL_DEX).get(speciesId)));
+    setFlavorOpen(false);
+  }, [speciesId]);
 
   useEffect(() => {
     let alive = true;
@@ -40,7 +43,7 @@ export function NationalDetailPage({
     (async () => {
       try {
         const data = await apiGet(`/api/pokemon/${speciesId}`, {
-          form: query.get("form") || undefined,
+          form: formQuery || undefined,
         });
         if (!alive) return;
         const wantSuffix = data.selected_suffix || "";
@@ -60,7 +63,7 @@ export function NationalDetailPage({
     return () => {
       alive = false;
     };
-  }, [speciesId, query.get("form")]);
+  }, [speciesId, formQuery]);
 
   useEffect(() => {
     let alive = true;
@@ -74,7 +77,6 @@ export function NationalDetailPage({
     };
   }, [natures.length]);
 
-  /* 切换形态：后缀变化时详情重载（进化链/形态专属数值按形态过滤） */
   const onFormChange = (fid: number) => {
     if (fid === formId || !d) return;
     setFormId(fid);
@@ -89,18 +91,36 @@ export function NationalDetailPage({
     }
   };
 
+  async function toggleCaught(): Promise<void> {
+    const next = !caught;
+    setCaught(next);
+    try {
+      await apiSend("PUT", "/api/state", {
+        profile_id: 1,
+        dex_id: NATIONAL_DEX,
+        species_id: speciesId,
+        caught: next,
+      });
+    } catch (err) {
+      setCaught(!next);
+      toast("标记失败：" + (err as Error).message, "error");
+    }
+  }
+
   const curForm = useMemo(() => {
     if (!d) return { types: "", ability_list: [], height: 0, weight: 0, id: 0 } as any;
     return d.forms.find((f: any) => f.id === formId) || d.default_form;
   }, [d, formId]);
+
   const curFlavor = useMemo(() => {
     if (!d) return [];
     const ff = d.form_flavor || {};
     return ff[curForm.id] || d.flavor || [];
   }, [d, curForm]);
+
   const curEv = useMemo(() => {
-    const f = curForm;
-    const pick = (k: string) => (f["ev_" + k] != null ? f["ev_" + k] : (d?.ev || {})[k] || 0);
+    const pick = (k: string) =>
+      curForm["ev_" + k] != null ? curForm["ev_" + k] : (d?.ev || {})[k] || 0;
     return {
       hp: pick("hp"),
       atk: pick("atk"),
@@ -110,76 +130,27 @@ export function NationalDetailPage({
       spe: pick("spe"),
     };
   }, [curForm, d]);
+
   const baseStats = useMemo((): Record<string, number> => {
-    const f = curForm;
-    if (!f || f.hp == null) return {};
-    return { hp: f.hp, atk: f.atk, def: f.def, spa: f.spa, spd: f.spd, spe: f.spe };
+    if (!curForm || curForm.hp == null) return {};
+    return {
+      hp: curForm.hp,
+      atk: curForm.atk,
+      def: curForm.def,
+      spa: curForm.spa,
+      spd: curForm.spd,
+      spe: curForm.spe,
+    };
   }, [curForm]);
-  const statSum = useMemo(
-    () => Object.values(baseStats).reduce((a, b) => a + (b || 0), 0),
-    [baseStats],
-  );
 
-  const natureMult = useCallback(
-    (k: string) => {
-      const n = natures.find((x) => x.identifier === sc.nature);
-      if (!n || !n.up || n.up === n.down) return 1.0;
-      if (n.up === k) return 1.1;
-      if (n.down === k) return 0.9;
-      return 1.0;
-    },
-    [natures, sc.nature],
-  );
-  const computedStats = useMemo(() => {
-    const b = baseStats,
-      L = sc.level;
-    const out: Record<string, number> = {};
-    if (b.hp == null) return out;
-    out.hp =
-      b.hp === 1
-        ? 1
-        : Math.floor(((2 * b.hp + sc.iv.hp! + Math.floor(sc.ev.hp! / 4)) * L) / 100) + L + 10;
-    for (const k of ["atk", "def", "spa", "spd", "spe"]) {
-      const v = Math.floor(((2 * b[k]! + sc.iv[k]! + Math.floor(sc.ev[k]! / 4)) * L) / 100) + 5;
-      out[k] = Math.floor(v * natureMult(k));
-    }
-    return out;
-  }, [baseStats, sc, natureMult]);
-  const evSum = useMemo(() => Object.values(sc.ev).reduce((a, b) => a + b, 0), [sc.ev]);
-
-  function rangeOf(k: string): string {
-    const b = baseStats[k];
-    if (b == null) return "—";
-    const L = sc.level;
-    if (k === "hp") {
-      if (b === 1) return "1";
-      const lo = Math.floor(((2 * b + 31) * L) / 100) + L + 10;
-      const hi = Math.floor(((2 * b + 31 + 63) * L) / 100) + L + 10;
-      return `${lo}~${hi}`;
-    }
-    const lo = Math.floor((Math.floor(((2 * b + 31) * L) / 100) + 5) * 0.9);
-    const hi = Math.floor((Math.floor(((2 * b + 31 + 63) * L) / 100) + 5) * 1.1);
-    return `${lo}~${hi}`;
-  }
-  function pct(v?: number): string {
-    return Math.min(100, ((v || 0) / 255) * 100) + "%";
-  }
-
-  /* ---- 属性相性（复用同步纯函数 detail/typechart.ts） ---- */
-  const myTypes = useMemo(() => (curForm.types || "").split(",").filter(Boolean), [curForm]);
-  const effGroups = useMemo(() => defenseGroups(myTypes), [myTypes]);
-
-  if (loading && !d)
-    return (
-      <div className="pkt-page pkt-loading" style={{ padding: 60, textAlign: "center" }}>
-        加载中…
-      </div>
-    );
+  if (loading && !d) return <LoadingState />;
   if (!d)
     return (
-      <div className="pkt-page empty-hint" style={{ padding: 60 }}>
-        未找到该宝可梦
-      </div>
+      <EmptyState
+        text="未找到该宝可梦"
+        actionLabel="返回全国图鉴"
+        onAction={() => (location.hash = "#/national")}
+      />
     );
 
   const flavorList = curFlavor || [];
@@ -189,14 +160,14 @@ export function NationalDetailPage({
     <div className={"pkt-page nd-page" + (loading ? " loading" : "")}>
       <div className="page-head">
         <button
+          type="button"
           className="pkt-btn pkt-btn-sm"
-          onClick={() => {
-            location.hash = "#/national";
-          }}
+          onClick={() => (location.hash = "#/national")}
         >
           ← 返回全国图鉴
         </button>
         <button
+          type="button"
           className="pkt-btn pkt-btn-sm"
           disabled={speciesId <= 1}
           onClick={() => {
@@ -206,6 +177,7 @@ export function NationalDetailPage({
           ← 上一只
         </button>
         <button
+          type="button"
           className="pkt-btn pkt-btn-sm"
           disabled={speciesId >= 1025}
           onClick={() => {
@@ -217,238 +189,23 @@ export function NationalDetailPage({
         <span className="pkt-chip">全国图鉴</span>
       </div>
 
-      {/* 形态选择（手机端不吸顶，按用户反馈直接置顶） */}
-      {d.forms.length > 1 && (
-        <div className="form-strip">
-          {d.forms.map((f: any) => (
-            <div
-              key={f.id}
-              className={"form-chip" + (f.id === formId ? " active" : "")}
-              onClick={() => onFormChange(f.id)}
-            >
-              <PokeImg formId={f.id} size={52} />
-              {!f.is_default && <span className="fname">{formDisplayName(f)}</span>}
-            </div>
-          ))}
-        </div>
-      )}
+      <FormStrip forms={d.forms} activeId={formId} onSelect={onFormChange} />
 
-      {/* 英雄卡：立绘 + 基础信息（全宽，中轴） */}
-      <div className="nd-hero" id="nd-basic">
-        <div className="detail-art">
-          <PokeImg formId={curForm.id} size={192} />
-        </div>
-        <div className="meta">
-          <div className="names">
-            <h2>{d.species.name_zh}</h2>
-            <span className="en">{d.species.name_en}</span>
-            <span className="en ndex">#{String(d.species.id).padStart(4, "0")}</span>
-            {Boolean(d.species.is_legendary) && (
-              <span className="pkt-chip rare-legendary">传说</span>
-            )}
-            {Boolean(d.species.is_mythical) && <span className="pkt-chip rare-mythical">幻之</span>}
-          </div>
-          <div className="nd-hero-tags">
-            <TypeBadge types={curForm.types} />
-            {d.species.genus_zh && <span className="pkt-chip">{d.species.genus_zh}</span>}
-            {d.species.shape_zh && <span className="pkt-chip">{d.species.shape_zh}</span>}
-            {d.species.egg_groups && d.species.egg_groups !== "未发现" && (
-              <span className="pkt-chip">{d.species.egg_groups}</span>
-            )}
-          </div>
-          <div className="kv">
-            <span>
-              <b>捕获率：</b>
-              {d.species.capture_rate}
-            </span>
-            {genderRatioText(d.species.gender_rate) && (
-              <span>
-                <b>性别比：</b>
-                {genderRatioText(d.species.gender_rate)}
-              </span>
-            )}
-            <span>
-              <b>身高/体重：</b>
-              {(curForm.height / 10).toFixed(1)}m / {(curForm.weight / 10).toFixed(1)}kg
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center" }}>
-              <b>击倒努力值：</b>
-              <EvBadges ev={curEv} />
-            </span>
-          </div>
-        </div>
-      </div>
+      <DetailHeroCard
+        variant="national"
+        id="nd-basic"
+        species={d.species}
+        curForm={curForm}
+        curEv={curEv}
+        caught={caught}
+        onToggleCaught={() => void toggleCaught()}
+      />
 
-      {/* 双栏主体：左=种族值/能力值，右=进化链/特性/属性相性 */}
+      {/* 双栏主体：左=种族值/能力值 + 相性，右=进化链 + 特性 */}
       <div className="nd-cols">
         <div className="nd-col">
-          <div className="block" id="nd-stats">
-            <div className="page-head" style={{ marginBottom: 6 }}>
-              <h3 style={{ margin: 0 }}>种族值与能力值</h3>
-              <div className="spacer" />
-              <span className="stat-level-lbl">Lv.{sc.level}</span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={100}
-              value={sc.level}
-              onChange={(e) => setSc({ ...sc, level: Number(e.target.value) })}
-              style={{ width: "calc(100% - 12px)", margin: "0 6px" }}
-            />
-            <div className="stat-rows">
-              {STAT_KEYS.map((k) => (
-                <div key={k} className="stat-row">
-                  <span className="stat-k">{STAT_ZH[k]}</span>
-                  <span className="stat-base">{baseStats[k] ?? "—"}</span>
-                  <div className="stat-track">
-                    <div
-                      className="stat-fill"
-                      style={{ width: pct(baseStats[k]), background: statBarColor(baseStats[k]) }}
-                    />
-                  </div>
-                  <span className="stat-range">{rangeOf(k)}</span>
-                  {computedStats[k] != null && (
-                    <span className="stat-actual">{computedStats[k]}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="stat-sum">
-              种族值合计：<b>{statSum}</b>
-              {computedStats.hp != null && (
-                <span className="stat-actual-hint">Lv.{sc.level} 实际值以蓝色数字显示</span>
-              )}
-            </div>
-            <details className="sc-details">
-              <summary>性格 / 努力值 / 个体值（展开后实时重算）</summary>
-              <div className="fld-row">
-                <span className="lbl">性格</span>
-                <select
-                  className="pkt-select"
-                  style={{ width: 170 }}
-                  value={sc.nature}
-                  onChange={(e) => setSc({ ...sc, nature: e.target.value })}
-                >
-                  {natures.map((n) => (
-                    <option key={n.identifier} value={n.identifier}>
-                      {n.name_zh}
-                      {n.up && n.up !== n.down ? `（+${STAT_ZH[n.up]} -${STAT_ZH[n.down]}）` : ""}
-                    </option>
-                  ))}
-                </select>
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: evSum > 510 ? "#d0392e" : "#98a1b3",
-                    fontWeight: evSum > 510 ? 700 : 400,
-                    marginLeft: "auto",
-                  }}
-                >
-                  努力值合计 {evSum}/510{evSum > 510 ? "（已超上限）" : ""}
-                </span>
-              </div>
-              {/* 手机端表头（桌面隐藏）：努力值/个体值列标签上移，行内改单行网格 */}
-              <div className="fld-row sc-head" aria-hidden="true">
-                <span className="lbl" />
-                <span className="mini">努力值</span>
-                <span className="mini">个体值</span>
-                <span className="mini result">实际值</span>
-              </div>
-              {STAT_KEYS.map((k) => (
-                <div key={k} className="fld-row sc-stat">
-                  <span className="lbl">{STAT_ZH[k]}</span>
-                  <span className="mini">努力值</span>
-                  <input
-                    type="number"
-                    className="pkt-input w96"
-                    min={0}
-                    max={252}
-                    step={4}
-                    value={sc.ev[k]}
-                    onChange={(e) => {
-                      const v = Math.max(0, Math.min(252, Number(e.target.value) || 0));
-                      setSc({ ...sc, ev: { ...sc.ev, [k]: v } });
-                    }}
-                  />
-                  <span className="mini">个体值</span>
-                  <input
-                    type="number"
-                    className="pkt-input w96"
-                    min={0}
-                    max={31}
-                    value={sc.iv[k]}
-                    onChange={(e) => {
-                      const v = Math.max(0, Math.min(31, Number(e.target.value) || 0));
-                      setSc({ ...sc, iv: { ...sc.iv, [k]: v } });
-                    }}
-                  />
-                  <span className="mini result">
-                    = <b>{computedStats[k] ?? "—"}</b>
-                  </span>
-                </div>
-              ))}
-            </details>
-          </div>
-
-          <div className="block" id="nd-eff">
-            <div className="page-head" style={{ marginBottom: 8 }}>
-              <h3 style={{ margin: 0 }}>属性相性</h3>
-              <div className="pkt-radio-group">
-                <button
-                  className={"pkt-radio" + (effMode === "defend" ? " on" : "")}
-                  onClick={() => setEffMode("defend")}
-                >
-                  抗击面
-                </button>
-                <button
-                  className={"pkt-radio" + (effMode === "attack" ? " on" : "")}
-                  onClick={() => setEffMode("attack")}
-                >
-                  攻击面
-                </button>
-              </div>
-            </div>
-            {effMode === "defend" ? (
-              effGroups ? (
-                <div className="eff-groups">
-                  {effGroups.map((g) => (
-                    <div key={g.m} className="eff-group">
-                      <span className={"eff-m " + effClass(g.m)}>×{g.m}</span>
-                      <div className="eff-types">
-                        {g.types.map((t) => (
-                          <TypeBadge key={t} types={t} />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="empty-hint">加载中…</div>
-              )
-            ) : (
-              <>
-                {myTypes.map((t: string) => (
-                  <div key={t} className="eff-group atk-group">
-                    <span className="eff-m atk-src">⚔ {t}</span>
-                    <div className="eff-atk-list">
-                      {attackGroups(t).map((g) => (
-                        <span key={g.m} className="eff-inline">
-                          <span className={"eff-m " + effClass(g.m)}>×{g.m}</span>
-                          <div className="eff-types">
-                            {g.types.map((t2) => (
-                              <TypeBadge key={t2} types={t2} plain />
-                            ))}
-                          </div>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                {!myTypes.length && <div className="empty-hint">待补充</div>}
-              </>
-            )}
-          </div>
+          <StatCalculatorCard id="nd-stats" baseStats={baseStats} natures={natures} />
+          <TypeEffectivenessCard id="nd-eff" types={curForm.types} />
         </div>
 
         <div className="nd-col">
@@ -475,6 +232,7 @@ export function NationalDetailPage({
         <FlavorList flavor={flavorShown} />
         {flavorList.length > FLAVOR_PREVIEW && (
           <button
+            type="button"
             className="pkt-btn pkt-btn-sm primary-plain nd-flavor-toggle"
             onClick={() => setFlavorOpen((v) => !v)}
           >

@@ -4,13 +4,29 @@
  *        单源：battle.css 只留分区专属样式，全局基线仅此处一份） ===== */
 :root {
   --p1: #2f6fd8;
-  --p1-bg: #eaf1fd;
+  --p1-hover: #245cc0;
+  --p1-bg: #eef4ff;
+  --p1-border: #bfd4fa;
   --p2: #d0392e;
   --p2-bg: #fdecec;
-  --ink: #23292f;
-  --muted: #7c879c;
-  --line: #dfe4ee;
-  --bg: #eef1f6;
+  --ok: #2f9e66;
+  --ok-bg: #ecf8f1;
+  --warn: #d4821a;
+  --warn-bg: #fff7e6;
+  --ink: #1e293b;
+  --ink-2: #475569;
+  --muted: #64748b;
+  --muted-2: #94a3b8;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --line: #e2e8f0;
+  --line-2: #cbd5e1;
+  --bg: #eef2f7;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
 html,
 body,

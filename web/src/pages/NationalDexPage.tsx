@@ -11,6 +11,7 @@ import { toast } from "../components/toast";
 import { confirmBox } from "../components/dialog";
 import { useIsMobile } from "../lib/useIsMobile";
 import { MxBulkBar, MxHead, MxRow, MxSheet, MxTypeGrid } from "../components/mobiledex";
+import { EmptyState, ProgressRing, SearchInput } from "../components/PageChrome";
 
 interface NatEntry {
   ndex: number;
@@ -329,29 +330,13 @@ export function NationalDexPage(): JSX.Element {
       <div className="page-head">
         <span className="page-title">全国图鉴 · 收集追踪</span>
         <div className="dex-progress">
-          <svg width="52" height="52" viewBox="0 0 52 52">
-            <circle cx="26" cy="26" r="22" fill="none" stroke="#e4e8f0" strokeWidth="6" />
-            <circle
-              cx="26"
-              cy="26"
-              r="22"
-              fill="none"
-              stroke="#67c23a"
-              strokeWidth="6"
-              strokeDasharray={`${((138.2 * progressPct) / 100).toFixed(1)} 138.2`}
-              strokeLinecap="round"
-              transform="rotate(-90 26 26)"
-            />
-            <text x="26" y="30" textAnchor="middle" fontSize="12" fill="#555">
-              {progressPct}%
-            </text>
-          </svg>
+          <ProgressRing pct={progressPct} size={50} />
           <div className="dex-progress-txt">
             <b>
               {caughtCount}/{total}
             </b>
             <br />
-            <span style={{ color: "#98a1b3", fontSize: 12 }}>已收集 / 全物种</span>
+            <span style={{ color: "var(--muted)", fontSize: 12 }}>已收集 / 全物种</span>
           </div>
         </div>
         <div className="spacer" />
@@ -482,13 +467,22 @@ export function NationalDexPage(): JSX.Element {
             </option>
           ))}
         </select>
-        <input
-          className="pkt-input"
-          style={{ width: 180 }}
-          placeholder="搜索名称/编号"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+        <SearchInput value={q} onChange={setQ} placeholder="搜索名称/编号" width={190} />
+        {(filter !== "all" || typeFilter || badgeFilter || genFilter || q) && (
+          <button
+            type="button"
+            className="pkt-btn pkt-btn-sm link"
+            onClick={() => {
+              setFilter("all");
+              setTypeFilter("");
+              setBadgeFilter("");
+              setGenFilter("");
+              setQ("");
+            }}
+          >
+            重置筛选
+          </button>
+        )}
         <div className="spacer" />
         <span className="muted-13">显示 {entries.length} 只</span>
       </div>
@@ -520,8 +514,22 @@ export function NationalDexPage(): JSX.Element {
           </div>
         ))}
         {!loading && !entries.length && (
-          <div className="empty-hint" style={{ gridColumn: "1/-1", padding: 40 }}>
-            没有符合条件的宝可梦
+          <div style={{ gridColumn: "1/-1" }}>
+            <EmptyState
+              text="没有符合条件的宝可梦"
+              actionLabel={
+                filter !== "all" || typeFilter || badgeFilter || genFilter || q
+                  ? "重置筛选"
+                  : undefined
+              }
+              onAction={() => {
+                setFilter("all");
+                setTypeFilter("");
+                setBadgeFilter("");
+                setGenFilter("");
+                setQ("");
+              }}
+            />
           </div>
         )}
       </div>

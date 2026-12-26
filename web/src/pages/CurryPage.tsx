@@ -1,13 +1,13 @@
-/* 剑盾咖喱图鉴页（自 Vue curry.js 迁移；U5 卡片 flex 纵向：图片区可变高 + 文本块底对齐等高） */
+/* 剑盾咖喱图鉴页（复用 PageHero / FilterBar / SearchInput / EmptyState） */
 import { useEffect, useMemo, useState } from "react";
 import { apiGet } from "../data/api";
+import { EmptyState, FilterBar, PageHero, SearchInput } from "../components/PageChrome";
 
 export function CurryPage(): JSX.Element {
   const [loading, setLoading] = useState(true);
   const [list, setList] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [ingredient, setIngredient] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     apiGet("/api/curries")
@@ -42,15 +42,7 @@ export function CurryPage(): JSX.Element {
         <span className="muted-13">露营咖喱 · 收集全部 151 种解锁奖励</span>
       </div>
 
-      <div className="hero-banner">
-        <img
-          src="/assets/curry_hero.jpg"
-          alt="露营咖喱图鉴"
-          onError={(e) =>
-            (((e.target as HTMLElement).parentElement as HTMLElement).style.display = "none")
-          }
-        />
-      </div>
+      <PageHero src="/assets/curry_hero.jpg" alt="露营咖喱图鉴" />
 
       <div className="pkt-alert info">
         <b>咖喱等级与奖励</b>
@@ -59,42 +51,33 @@ export function CurryPage(): JSX.Element {
         </div>
       </div>
 
-      <div className="page-head" style={{ marginBottom: 8 }}>
-        <button
-          className="pkt-btn pkt-btn-sm filter-toggle"
-          onClick={() => setShowFilters(!showFilters)}
-        >
-          筛选{activeFilters > 0 ? ` (${activeFilters})` : ""}
-        </button>
-      </div>
-      <div className={"filter-bar" + (showFilters ? " open" : "")}>
-        <div className="page-head">
-          <input
-            className="pkt-input"
-            style={{ width: 200 }}
-            placeholder="搜索咖喱名/关键食材"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <select
-            className="pkt-select"
-            style={{ width: 160 }}
-            value={ingredient}
-            onChange={(e) => setIngredient(e.target.value)}
-          >
-            <option value="">关键食材</option>
-            {ingredients.map((i) => (
-              <option key={i} value={i}>
-                {i}
-              </option>
-            ))}
-          </select>
-          <div className="spacer" />
+      <FilterBar
+        activeCount={activeFilters}
+        onReset={() => {
+          setQ("");
+          setIngredient("");
+        }}
+        rightSlot={
           <span className="muted-13">
             {filtered.length} / {list.length} 种
           </span>
-        </div>
-      </div>
+        }
+      >
+        <SearchInput value={q} onChange={setQ} placeholder="搜索咖喱名/关键食材" width={200} />
+        <select
+          className="pkt-select"
+          style={{ width: 160 }}
+          value={ingredient}
+          onChange={(e) => setIngredient(e.target.value)}
+        >
+          <option value="">关键食材</option>
+          {ingredients.map((i) => (
+            <option key={i} value={i}>
+              {i}
+            </option>
+          ))}
+        </select>
+      </FilterBar>
 
       <div className="curry-grid">
         {filtered.map((c) => (
@@ -120,9 +103,14 @@ export function CurryPage(): JSX.Element {
         ))}
       </div>
       {!loading && !filtered.length && (
-        <div className="empty-hint" style={{ padding: 40 }}>
-          没有符合条件的咖喱
-        </div>
+        <EmptyState
+          text="没有符合条件的咖喱"
+          actionLabel={activeFilters > 0 ? "重置筛选" : undefined}
+          onAction={() => {
+            setQ("");
+            setIngredient("");
+          }}
+        />
       )}
     </div>
   );

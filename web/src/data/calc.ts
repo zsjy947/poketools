@@ -1,6 +1,6 @@
 /* 伤害计算器端点（唯一实现，自 app/routers/calc.py 逐行移植的 JS 版 TS 化）：
  * 装配/机制校验/Z·超极巨映射/进场扣减/双方×4招批量；数值内核 ./damage。 */
-import { table, learnsetsAllOf } from "./core";
+import { table, index, uniqueIndex, learnsetsAllSummaryOf } from "./core";
 import { calcDamage, calcModernStats, koSummary, hazardDamage, type Stats } from "./damage";
 
 const DEFAULT_EV = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
@@ -46,8 +46,8 @@ export async function metaSpecies() {
 }
 
 export async function calcForms(speciesId: number) {
-  const forms = (await table("forms"))
-    .filter((f) => f.species_id === speciesId)
+  const forms = ((await index("forms", "species_id", (f) => f.species_id)).get(speciesId) || [])
+    .slice()
     .sort((a, b) => b.is_default - a.is_default || a.id - b.id);
   return forms.map((f) => {
     const hidden = new Set((f.hidden_abilities || "").split(",").filter(Boolean));
@@ -149,52 +149,27 @@ export async function metaNatures() {
 }
 
 export async function calcMoves(speciesId: number) {
-  const [forms, movesRows, vgsRows, laRows] = await Promise.all([
-    table("forms"),
-    table("moves"),
-    table("vgs"),
-    learnsetsAllOf(speciesId),
+  const [moveById, summary] = await Promise.all([
+    uniqueIndex("moves", "id", (m) => m.id),
+    learnsetsAllSummaryOf(speciesId),
   ]);
-  const formIds = new Set(forms.filter((f) => f.species_id === speciesId).map((f) => f.id));
-  const moveById = new Map(movesRows.map((m) => [m.id, m]));
-  const genByVg = new Map(vgsRows.map((v) => [v.id, v.gen]));
-  const agg = new Map<number, any>();
-  for (const l of laRows) {
-    if (!formIds.has(l.form_id)) continue;
-    const m = moveById.get(l.move_id);
+  const out: any[] = [];
+  for (const item of summary) {
+    const m = moveById.get(item.move_id);
     if (!m) continue;
-    let e = agg.get(m.id);
-    if (!e) {
-      e = {
-        move_id: m.id,
-        name_zh: m.name_zh,
-        type_zh: m.type_zh,
-        damage_class: m.damage_class,
-        power: m.power,
-        accuracy: m.accuracy,
-        is_spread: m.is_spread,
-        gens: new Set<number>(),
-      };
-      agg.set(m.id, e);
-    }
-    const gen = genByVg.get(l.vg);
-    if (gen !== undefined) e.gens.add(gen);
+    const gens = item.gens;
+    out.push({
+      move_id: m.id,
+      name_zh: m.name_zh,
+      type_zh: m.type_zh,
+      damage_class: m.damage_class,
+      power: m.power,
+      accuracy: m.accuracy,
+      is_spread: m.is_spread,
+      first_gen: gens[0]!,
+      gens,
+    });
   }
-  const out = [...agg.values()].map((e) => {
-    const gens = [...e.gens];
-    const firstGen = Math.min(...gens);
-    return {
-      move_id: e.move_id,
-      name_zh: e.name_zh,
-      type_zh: e.type_zh,
-      damage_class: e.damage_class,
-      power: e.power,
-      accuracy: e.accuracy,
-      is_spread: e.is_spread,
-      first_gen: firstGen,
-      gens: gens.sort((a, b) => a - b),
-    };
-  });
   out.sort((a, b) => a.first_gen - b.first_gen || a.move_id - b.move_id);
   return out;
 }
@@ -207,19 +182,21 @@ function cmpStr(a: string, b: string): number {
 export async function assemble(side: any, isAttacker: boolean) {
   void isAttacker;
   const speciesId = side.species_id;
-  const speciesRows = await table("species");
-  const sp = speciesRows.find((s) => s.id === speciesId);
+  const [spById, formsBySp, naturesByIdent] = await Promise.all([
+    uniqueIndex("species", "id", (s) => s.id),
+    index("forms", "species_id", (f) => f.species_id),
+    uniqueIndex("natures", "identifier", (n) => n.identifier),
+  ]);
+  const sp = spById.get(speciesId);
   if (!sp) throw httpError(404, `species ${speciesId} not found`);
-  const allForms = await table("forms");
-  const myForms = allForms
-    .filter((f) => f.species_id === speciesId)
+  const myForms = (formsBySp.get(speciesId) || [])
+    .slice()
     .sort((a, b) => b.is_default - a.is_default || a.id - b.id);
   let form = side.form_id ? myForms.find((f) => f.id === side.form_id) : null;
   if (!form) form = myForms[0] || null;
   if (!form) throw httpError(404, `species ${speciesId} has no form`);
   const level = parseInt(side.level || 50, 10);
-  const natures = await table("natures");
-  const nature = natures.find((n) => n.identifier === (side.nature || "hardy")) || null;
+  const nature = naturesByIdent.get(side.nature || "hardy") || null;
   const evs = Object.assign({}, DEFAULT_EV, side.evs || {});
   const ivs = Object.assign({}, DEFAULT_IV, side.ivs || {});
   const item = side.item || "";

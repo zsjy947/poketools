@@ -1,5 +1,5 @@
 /* 详情端点（自 data/pokemon.ts 拆出：pokemonDetail / pokemonMoves） */
-import { table, encountersOf, learnsetsByVg, type Row } from "../core";
+import { table, index, uniqueIndex, encountersOf, learnsetsByVgAndForm, type Row } from "../core";
 import {
   FORM_MARKER_TO_SUFFIX,
   GAME_MOVE_CONFIG,
@@ -17,8 +17,8 @@ export async function pokemonDetail(speciesId: number, params?: any) {
   const game = p.game || "";
   const form = p.form || "";
   const dexParam = p.dex || "";
-  const speciesRows = await table("species");
-  const sp = speciesRows.find((s) => s.id === speciesId);
+  const spById = await uniqueIndex("species", "id", (s) => s.id);
+  const sp = spById.get(speciesId);
   if (!sp) throw new Error("species not found");
 
   let forms = await formsOfSpecies(speciesId);
@@ -52,21 +52,27 @@ export async function pokemonDetail(speciesId: number, params?: any) {
     }
   }
 
-  const flavorAll = (await table("dex_flavor"))
-    .filter((r) => r.species_id === speciesId)
+  const [flavorBySp, formFlavorByForm, gmBySp] = await Promise.all([
+    index("dex_flavor", "species_id", (r) => r.species_id),
+    index("form_flavor", "form_id", (r) => r.form_id),
+    index("get_methods", "species_id", (r) => r.species_id),
+  ]);
+  const flavorAll = (flavorBySp.get(speciesId) || [])
+    .slice()
     .sort(
       (a, b) =>
         gameOrderCmp(a.game, b.game) || cmpStr(a.version_label || "", b.version_label || ""),
     );
-  const speciesFormIds = new Set(forms.map((f) => f.id));
-  const formFlavorAll = (await table("form_flavor"))
-    .filter((r) => speciesFormIds.has(r.form_id))
-    .sort(
-      (a, b) =>
-        gameOrderCmp(a.game, b.game) || cmpStr(a.version_label || "", b.version_label || ""),
-    );
-  const gmAll = (await table("get_methods"))
-    .filter((r) => r.species_id === speciesId)
+  const formFlavorAll: Row[] = [];
+  for (const f of forms) {
+    const list = formFlavorByForm.get(f.id);
+    if (list) formFlavorAll.push(...list);
+  }
+  formFlavorAll.sort(
+    (a, b) => gameOrderCmp(a.game, b.game) || cmpStr(a.version_label || "", b.version_label || ""),
+  );
+  const gmAll = (gmBySp.get(speciesId) || [])
+    .slice()
     .sort(
       (a, b) =>
         gameOrderCmp(a.game, b.game) || cmpStr(a.version_label || "", b.version_label || ""),
@@ -162,14 +168,16 @@ export async function pokemonDetail(speciesId: number, params?: any) {
     }
   }
 
-  const dexes = await table("regional_dexes");
-  const gamesRows = await table("games");
-  const dexList = (await table("dex_entries"))
-    .filter((e) => e.species_id === speciesId)
+  const [dexById, gameById, entriesBySp] = await Promise.all([
+    uniqueIndex("regional_dexes", "id", (d) => d.id),
+    uniqueIndex("games", "id", (g) => g.id),
+    index("dex_entries", "species_id", (e) => e.species_id),
+  ]);
+  const dexList = (entriesBySp.get(speciesId) || [])
     .map((e) => {
-      const d = dexes.find((x) => x.id === e.dex_id);
+      const d = dexById.get(e.dex_id);
       if (!d) return null;
-      const gm2 = gamesRows.find((x) => x.id === d.game_id);
+      const gm2 = gameById.get(d.game_id);
       return {
         dex_id: e.dex_id,
         ndex: e.ndex,
@@ -182,7 +190,7 @@ export async function pokemonDetail(speciesId: number, params?: any) {
     .sort(
       (a: any, b: any) =>
         (a.game_id === game ? 0 : 1) - (b.game_id === game ? 0 : 1) ||
-        dexes.find((x) => x.id === a.dex_id)!.sort - dexes.find((x) => x.id === b.dex_id)!.sort,
+        dexById.get(a.dex_id)!.sort - dexById.get(b.dex_id)!.sort,
     );
 
   const evolution = await evolutionChain(speciesId, selSuffix, game);
@@ -222,8 +230,8 @@ export async function pokemonMoves(speciesId: number, params?: any) {
   const game = p.game;
   const cfg = GAME_MOVE_CONFIG[game as string];
   if (!cfg) throw new Error("unknown game");
-  const speciesRows = await table("species");
-  const sp = speciesRows.find((s) => s.id === speciesId);
+  const spById = await uniqueIndex("species", "id", (s) => s.id);
+  const sp = spById.get(speciesId);
   if (!sp) throw new Error("species not found");
   const vg = cfg.vg;
 
@@ -231,26 +239,26 @@ export async function pokemonMoves(speciesId: number, params?: any) {
   let form = p.form_id ? forms.find((f) => f.id === parseInt(p.form_id, 10)) : null;
   if (!form) form = forms[0] || null;
 
-  const movesRows = await table("moves");
-  const moveById = new Map(movesRows.map((m) => [m.id, m]));
-  const moveFlavorRows = await table("move_flavor");
-  const moveFlavorById = new Map<number, string>();
-  for (const mf of moveFlavorRows) {
+  const [moveById, moveFlavorByIdRaw, lsByForm] = await Promise.all([
+    uniqueIndex("moves", "id", (m) => m.id),
+    uniqueIndex("move_flavor", "move_id", (mf) => mf.move_id),
+    learnsetsByVgAndForm(vg),
+  ]);
+  const cleanMoveFlavor = (mid: number): string => {
+    const mf = moveFlavorByIdRaw.get(mid);
+    if (!mf) return "";
     const clean = String(mf.text || "")
       .replace(/[\r\n]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    if (clean && !clean.startsWith("无法使用这个招式")) {
-      moveFlavorById.set(mf.move_id, clean);
-    }
-  }
+    return clean && !clean.startsWith("无法使用这个招式") ? clean : "";
+  };
   /* 学习集按形态挂靠；战斗形态（超级进化/超极巨/原始回归等）无独立学习集时回落默认形态 */
-  const allLs = await learnsetsByVg(vg);
-  let lsRows = allLs.filter((l) => l.form_id === form!.id);
+  let lsRows = lsByForm.get(form!.id) || [];
   if (!lsRows.length && !form!.is_default) {
     const defForm = forms.find((f) => f.is_default) || forms[0];
     if (defForm && defForm.id !== form!.id) {
-      lsRows = allLs.filter((l) => l.form_id === defForm.id);
+      lsRows = lsByForm.get(defForm.id) || [];
     }
   }
   const rows: any[] = lsRows
@@ -268,7 +276,7 @@ export async function pokemonMoves(speciesId: number, params?: any) {
         accuracy: m.accuracy,
         pp: m.pp,
         priority: m.priority,
-        flavor: moveFlavorById.get(m.id) || "",
+        flavor: cleanMoveFlavor(m.id),
       };
     })
     .sort((a, b) => a.move_id - b.move_id);
