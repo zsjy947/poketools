@@ -203,13 +203,37 @@
 
   /* ---------- 首页/游戏中心宫格 ---------- */
   .pkt-home {
-    padding-top: 3vh;
+    padding-top: 8px;
+  }
+  .pkt-home-hero {
+    border-radius: 14px;
+    min-height: 140px;
+    margin-bottom: 12px;
+  }
+  .pkt-home-hero-img {
+    height: 156px;
+  }
+  .pkt-home-hero-overlay {
+    padding: 14px 16px;
+  }
+  .pkt-home-hero-overlay h1 {
+    font-size: 21px;
+  }
+  .pkt-home-hero-overlay p {
+    font-size: 12px;
+  }
+  .hero-banner {
+    max-height: 160px;
+    border-radius: 12px;
+  }
+  .hero-banner img {
+    height: 152px;
   }
   .pkt-home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     max-width: none;
-    margin-top: 16px;
+    margin-top: 14px;
   }
   .pkt-home-card {
     padding: 20px 12px 16px;

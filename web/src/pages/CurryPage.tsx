@@ -24,6 +24,7 @@ export function CurryPage(): JSX.Element {
       (!q || c.name.includes(q) || c.key_ingredient.includes(q)) &&
       (!ingredient || c.key_ingredient === ingredient),
   );
+  const activeFilters = (q ? 1 : 0) + (ingredient ? 1 : 0);
 
   /* 同组咖喱共享组图：组名 = 去掉口味前缀后的名字 */
   function familyName(name: string): string {
@@ -41,6 +42,16 @@ export function CurryPage(): JSX.Element {
         <span className="muted-13">露营咖喱 · 收集全部 151 种解锁奖励</span>
       </div>
 
+      <div className="hero-banner">
+        <img
+          src="/assets/curry_hero.jpg"
+          alt="露营咖喱图鉴"
+          onError={(e) =>
+            (((e.target as HTMLElement).parentElement as HTMLElement).style.display = "none")
+          }
+        />
+      </div>
+
       <div className="pkt-alert info">
         <b>咖喱等级与奖励</b>
         <div>
@@ -53,7 +64,7 @@ export function CurryPage(): JSX.Element {
           className="pkt-btn pkt-btn-sm filter-toggle"
           onClick={() => setShowFilters(!showFilters)}
         >
-          筛选
+          筛选{activeFilters > 0 ? ` (${activeFilters})` : ""}
         </button>
       </div>
       <div className={"filter-bar" + (showFilters ? " open" : "")}>

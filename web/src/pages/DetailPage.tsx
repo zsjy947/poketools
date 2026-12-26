@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from "react";
 import { defenseGroups, attackGroups, effClass } from "./detail/typechart";
 import { apiGet, STAT_KEYS, STAT_ZH } from "../data/api";
-import { loadGames, loadTypeChart, type GameRow } from "../components/games";
+import { loadGames, type GameRow } from "../components/games";
 import { TypeBadge, MoveClassBadge } from "../components/badges";
 import {
   PokeImg,
@@ -12,7 +12,7 @@ import {
   AbilityList,
   EvoChain,
 } from "../components/pokedex";
-import { formDisplayName } from "../components/format";
+import { formDisplayName, genderRatioText, statBarColor } from "../components/format";
 import { Modal } from "../components/dialog";
 import { useIsMobile } from "../lib/useIsMobile";
 
@@ -50,6 +50,7 @@ export function DetailPage({
   const [effMode, setEffMode] = useState<"defend" | "attack">("defend");
   const [game, setGameRow] = useState<GameRow | null>(null);
   const [expandedTm, setExpandedTm] = useState<Record<number, boolean>>({});
+  const [expandedMove, setExpandedMove] = useState<Record<number, boolean>>({});
   const isMobile = useIsMobile();
 
   /* 生蛋链弹层 */
@@ -86,7 +87,6 @@ export function DetailPage({
     loadGames().then((gs) => {
       if (alive) setGameRow(gs.find((g) => g.id === gameId) || null);
     });
-    loadTypeChart().catch(() => {});
     return () => {
       alive = false;
     };
@@ -149,8 +149,12 @@ export function DetailPage({
     };
   }, [speciesId, gameId, query.get("dex"), query.get("form")]);
 
-  /* 图鉴导航列表 + 回顶 */
+  /* 图鉴导航列表 + 回顶（DetailPage 挂载在 .app-main 内） */
   useEffect(() => {
+    setExpandedTm({});
+    setExpandedMove({});
+    const scroller = document.querySelector(".app-main") || document.querySelector(".game-main");
+    scroller?.scrollTo({ top: 0, behavior: "smooth" });
     const dex = backParams.current.get("dex");
     if (!dex) {
       setNavList([]);
@@ -163,7 +167,6 @@ export function DetailPage({
       .catch(() => {
         /* 导航缺失不影响详情 */
       });
-    document.querySelector(".game-main")?.scrollTo({ top: 0, behavior: "smooth" });
   }, [speciesId]);
 
   /* 切换形态：招式表重载；后缀变化时详情重载（获取方式/进化链按形态过滤） */
@@ -212,9 +215,12 @@ export function DetailPage({
       spe: pick("spe"),
     };
   }, [curForm, d]);
-  const curDex = useMemo(() => {
-    if (!d || !game) return null;
-    return d.dex_list.find((x: any) => x.game_id === game.id) || null;
+  const curGameDexes = useMemo(() => {
+    if (!d || !game) return [];
+    const activeDex = backParams.current.get("dex");
+    return (d.dex_list as any[])
+      .filter((x) => x.game_id === game.id)
+      .sort((a, b) => (a.dex_id === activeDex ? -1 : b.dex_id === activeDex ? 1 : 0));
   }, [d, game]);
   const baseStats = useMemo((): Record<string, number> => {
     const f = curForm;
@@ -275,7 +281,6 @@ export function DetailPage({
   function pct(v?: number): string {
     return Math.min(100, ((v || 0) / 255) * 100) + "%";
   }
-  const STAT_BAR_COLOR = "#5a9be0";
 
   /* ---- 属性相性（纯函数已拆至 pages/detail/typechart.ts，RM-19 第一步） ---- */
   const myTypes = useMemo(() => (curForm.types || "").split(",").filter(Boolean), [curForm]);
@@ -384,19 +389,25 @@ export function DetailPage({
               <div className="names">
                 <h2>{d.species.name_zh}</h2>
                 <span className="en">{d.species.name_en}</span>
-                <span className="en">#{String(d.species.id).padStart(4, "0")}</span>
+                <span className="en ndex-num">#{String(d.species.id).padStart(4, "0")}</span>
+                {Boolean(d.species.is_legendary) && (
+                  <span className="pkt-chip rare-legendary">传说</span>
+                )}
+                {Boolean(d.species.is_mythical) && (
+                  <span className="pkt-chip rare-mythical">幻之</span>
+                )}
               </div>
               <div
                 style={{
                   marginTop: 8,
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
+                  gap: 6,
                   flexWrap: "wrap",
                 }}
               >
                 <TypeBadge types={curForm.types} />
-                <span className="pkt-chip">{d.species.genus_zh}</span>
+                {d.species.genus_zh && <span className="pkt-chip">{d.species.genus_zh}</span>}
                 {d.species.shape_zh && <span className="pkt-chip">{d.species.shape_zh}</span>}
                 {d.species.egg_groups && d.species.egg_groups !== "未发现" && (
                   <span className="pkt-chip">{d.species.egg_groups}</span>
@@ -407,6 +418,12 @@ export function DetailPage({
                   <b>捕获率：</b>
                   {d.species.capture_rate}
                 </span>
+                {genderRatioText(d.species.gender_rate) && (
+                  <span>
+                    <b>性别比：</b>
+                    {genderRatioText(d.species.gender_rate)}
+                  </span>
+                )}
                 <span>
                   <b>身高/体重：</b>
                   {(curForm.height / 10).toFixed(1)}m / {(curForm.weight / 10).toFixed(1)}kg
@@ -416,11 +433,13 @@ export function DetailPage({
                   <EvBadges ev={curEv} />
                 </span>
               </div>
-              {curDex ? (
-                <div className="kv">
-                  <span className="pkt-chip success">
-                    {game!.name_zh}·{curDex.dex_zh} #{curDex.ndex}
-                  </span>
+              {curGameDexes.length > 0 ? (
+                <div className="kv" style={{ gap: 6 }}>
+                  {curGameDexes.map((x: any, idx: number) => (
+                    <span key={x.dex_id} className={"pkt-chip" + (idx === 0 ? " success" : "")}>
+                      {game!.name_zh}·{x.dex_zh} #{String(x.ndex).padStart(3, "0")}
+                    </span>
+                  ))}
                 </div>
               ) : (
                 d.dex_list.length > 0 && (
@@ -429,7 +448,7 @@ export function DetailPage({
                       <b>图鉴收录：</b>
                       {d.dex_list.map((x: any) => (
                         <span key={x.dex_id} className="pkt-chip" style={{ marginRight: 6 }}>
-                          {x.game_zh}·{x.dex_zh} #{x.ndex}
+                          {x.game_zh}·{x.dex_zh} #{String(x.ndex).padStart(3, "0")}
                         </span>
                       ))}
                     </span>
@@ -536,7 +555,7 @@ export function DetailPage({
                   <div className="stat-track">
                     <div
                       className="stat-fill"
-                      style={{ width: pct(baseStats[k]), background: STAT_BAR_COLOR }}
+                      style={{ width: pct(baseStats[k]), background: statBarColor(baseStats[k]) }}
                     />
                   </div>
                   <span className="stat-range">{rangeOf(k)}</span>
@@ -569,8 +588,15 @@ export function DetailPage({
                     </option>
                   ))}
                 </select>
-                <span style={{ fontSize: 12, color: "#98a1b3", marginLeft: "auto" }}>
-                  努力值合计 {evSum}/510
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: evSum > 510 ? "#d0392e" : "#98a1b3",
+                    fontWeight: evSum > 510 ? 700 : 400,
+                    marginLeft: "auto",
+                  }}
+                >
+                  努力值合计 {evSum}/510{evSum > 510 ? "（已超上限）" : ""}
                 </span>
               </div>
               {/* 手机端表头（桌面隐藏）：努力值/个体值列标签上移，行内改单行网格 */}
@@ -591,9 +617,10 @@ export function DetailPage({
                     max={252}
                     step={4}
                     value={sc.ev[k]}
-                    onChange={(e) =>
-                      setSc({ ...sc, ev: { ...sc.ev, [k]: Number(e.target.value) } })
-                    }
+                    onChange={(e) => {
+                      const v = Math.max(0, Math.min(252, Number(e.target.value) || 0));
+                      setSc({ ...sc, ev: { ...sc.ev, [k]: v } });
+                    }}
                   />
                   <span className="mini">个体值</span>
                   <input
@@ -602,9 +629,10 @@ export function DetailPage({
                     min={0}
                     max={31}
                     value={sc.iv[k]}
-                    onChange={(e) =>
-                      setSc({ ...sc, iv: { ...sc.iv, [k]: Number(e.target.value) } })
-                    }
+                    onChange={(e) => {
+                      const v = Math.max(0, Math.min(31, Number(e.target.value) || 0));
+                      setSc({ ...sc, iv: { ...sc.iv, [k]: v } });
+                    }}
                   />
                   <span className="mini result">
                     = <b>{computedStats[k] ?? "—"}</b>
@@ -652,7 +680,9 @@ export function DetailPage({
                       tab={tab}
                       levelNoProg={levelNoProg}
                       expandedTm={expandedTm}
+                      expandedMove={expandedMove}
                       onToggleTm={(mid) => setExpandedTm((s) => ({ ...s, [mid]: !s[mid] }))}
+                      onToggleMove={(mid) => setExpandedMove((s) => ({ ...s, [mid]: !s[mid] }))}
                       onChain={(row) => void showChains(row)}
                     />
                   ) : (
@@ -710,17 +740,41 @@ export function DetailPage({
                                     ))}
                                   </td>
                                 )}
-                                <td>{row.name_zh}</td>
+                                <td>
+                                  {row.flavor ? (
+                                    <span
+                                      className={
+                                        "move-name-btn" + (expandedMove[row.move_id] ? " open" : "")
+                                      }
+                                      title={row.flavor}
+                                      onClick={() =>
+                                        setExpandedMove((s) => ({
+                                          ...s,
+                                          [row.move_id]: !s[row.move_id],
+                                        }))
+                                      }
+                                    >
+                                      {row.name_zh}
+                                      <span className="move-info-dot" aria-hidden="true">
+                                        {expandedMove[row.move_id] ? "▾" : "▸"}
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    row.name_zh
+                                  )}
+                                </td>
                                 <td>
                                   <TypeBadge types={row.type_zh} />
                                 </td>
                                 <td>
                                   <MoveClassBadge cls={row.damage_class} />
                                 </td>
-                                <td>{row.power ?? "—"}</td>
-                                <td>{row.accuracy ?? "—"}</td>
-                                <td>{row.pp}</td>
-                                <td>{row.priority > 0 ? "+" + row.priority : row.priority}</td>
+                                <td className="num-cell">{row.power ?? "—"}</td>
+                                <td className="num-cell">{row.accuracy ?? "—"}</td>
+                                <td className="num-cell">{row.pp}</td>
+                                <td className="num-cell">
+                                  {row.priority > 0 ? "+" + row.priority : row.priority}
+                                </td>
                                 {tab === "egg" && (
                                   <td>
                                     <button
@@ -732,6 +786,11 @@ export function DetailPage({
                                   </td>
                                 )}
                               </tr>
+                              {expandedMove[row.move_id] && row.flavor && (
+                                <tr className="move-flavor-row">
+                                  <td colSpan={8}>{row.flavor}</td>
+                                </tr>
+                              )}
                               {tab === "machine" && expandedTm[row.move_id] && (
                                 <tr className="tm-how-row">
                                   <td colSpan={8}>
@@ -844,14 +903,18 @@ function MovesMobileList({
   tab,
   levelNoProg,
   expandedTm,
+  expandedMove,
   onToggleTm,
+  onToggleMove,
   onChain,
 }: {
   rows: any[];
   tab: string;
   levelNoProg: boolean;
   expandedTm: Record<number, boolean>;
+  expandedMove: Record<number, boolean>;
   onToggleTm: (moveId: number) => void;
+  onToggleMove: (moveId: number) => void;
   onChain: (row: any) => void;
 }): JSX.Element {
   const srcLabel = (row: any): string => {
@@ -864,14 +927,22 @@ function MovesMobileList({
     <div className="mvx-list">
       {rows.map((row) => (
         <div key={row.move_id} className="mvx-item">
-          <div className="mvx-row">
+          <div
+            className="mvx-row"
+            onClick={() => {
+              if (row.flavor) onToggleMove(row.move_id);
+            }}
+          >
             <span className="mvx-src">
               {tab === "machine" ? (
                 (row.tm || []).map((t2: any) => (
                   <button
                     key={t2.number}
                     className={"pkt-chip tm-chip " + (t2.kind === "TR" ? "warning" : "info")}
-                    onClick={() => onToggleTm(row.move_id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleTm(row.move_id);
+                    }}
                   >
                     {t2.kind}
                     {String(t2.number).padStart(3, "0")}
@@ -894,7 +965,13 @@ function MovesMobileList({
                   ` · 优先${row.priority > 0 ? "+" + row.priority : row.priority}`}
               </span>
               {tab === "egg" && (
-                <button className="mvx-chain" onClick={() => onChain(row)}>
+                <button
+                  className="mvx-chain"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onChain(row);
+                  }}
+                >
                   计算繁殖链
                 </button>
               )}
@@ -904,6 +981,9 @@ function MovesMobileList({
               <MoveClassBadge cls={row.damage_class} />
             </span>
           </div>
+          {expandedMove[row.move_id] && row.flavor && (
+            <div className="mvx-flavor">{row.flavor}</div>
+          )}
           {tab === "machine" && expandedTm[row.move_id] && (
             <div className="tm-how-list">
               {(row.tm || []).map((t2: any) => (

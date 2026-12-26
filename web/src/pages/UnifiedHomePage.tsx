@@ -3,6 +3,7 @@
  * monoline 图标规范：viewBox 24 / stroke 2 / round / fill none / currentColor。
  */
 import { navigate } from "../lib/router";
+import { NATIONAL_DEX, stateCounts } from "../state/user";
 
 function IconNational(): JSX.Element {
   return (
@@ -81,6 +82,8 @@ function IconBattle(): JSX.Element {
 }
 
 export function UnifiedHomePage(): JSX.Element {
+  const natCaught = stateCounts()[NATIONAL_DEX] || 0;
+  const natPct = Math.round((natCaught / 1025) * 100);
   const cards = [
     {
       key: "games",
@@ -92,7 +95,7 @@ export function UnifiedHomePage(): JSX.Element {
     {
       key: "national",
       title: "全国图鉴",
-      desc: "1025 物种全形态 · 跨游戏同步收集",
+      desc: `1025 物种全形态 · 已收集 ${natCaught} 只 (${natPct}%)`,
       icon: <IconNational />,
       go: "#/national",
     },
@@ -113,11 +116,33 @@ export function UnifiedHomePage(): JSX.Element {
   ];
   return (
     <div className="page pkt-home">
-      <h1>宝可梦工具助手</h1>
-      <p className="muted">剑盾 · 晶灿钻石/明亮珍珠 · 传说 阿尔宙斯 · 朱紫 · 传说 Z-A</p>
+      <div className="pkt-home-hero">
+        <img
+          className="pkt-home-hero-img"
+          src="/assets/home_hero.jpg"
+          alt="宝可梦工具助手"
+          onError={(e) => ((e.target as HTMLElement).style.display = "none")}
+        />
+        <div className="pkt-home-hero-overlay">
+          <h1>宝可梦工具助手</h1>
+          <p>剑盾 · 晶灿钻石/明亮珍珠 · 传说 阿尔宙斯 · 朱紫 · 传说 Z-A</p>
+        </div>
+      </div>
+      <div className="pkt-home-pill" onClick={() => navigate("#/national")}>
+        <span>全国图鉴总进度</span>
+        <b>{natCaught} / 1025</b>
+        <span className="pkt-home-pill-bar">
+          <span style={{ width: `${natPct}%` }} />
+        </span>
+        <span className="pkt-home-pill-pct">{natPct}%</span>
+      </div>
       <div className="pkt-home-grid">
         {cards.map((c) => (
-          <button key={c.key} className="pkt-home-card" onClick={() => navigate(c.go)}>
+          <button
+            key={c.key}
+            className={`pkt-home-card theme-${c.key}`}
+            onClick={() => navigate(c.go)}
+          >
             <span className="pkt-home-ic-wrap">{c.icon}</span>
             <span className="pkt-home-title">{c.title}</span>
             <span className="pkt-home-desc muted">{c.desc}</span>

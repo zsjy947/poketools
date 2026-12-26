@@ -13,11 +13,20 @@ export function HomePage(): JSX.Element {
 
   return (
     <div className="page page-home">
-      <h1>选择赛制</h1>
-      <p className="muted">
-        完全本地 · 单人操控双方 · 离线可用。数据源：上游 pokemon-showdown（
-        {verify && !verify.ok ? `缺失：${verify.missing.join(", ")}` : "赛制校验通过"}）
-      </p>
+      <div className="battle-hero-banner">
+        <img
+          src="/assets/battle_hero.jpg"
+          alt="模拟对战竞技场"
+          onError={(e) => ((e.target as HTMLElement).style.display = "none")}
+        />
+        <div className="battle-hero-overlay">
+          <h1>选择赛制</h1>
+          <p>
+            完全本地 · 单人操控双方 · 离线可用 · 数据源：pokemon-showdown（
+            {verify && !verify.ok ? `缺失：${verify.missing.join(", ")}` : "赛制校验通过"}）
+          </p>
+        </div>
+      </div>
       {FORMAT_SECTIONS.map((section) => {
         const items = FORMAT_CATALOG.filter((f) => f.section === section);
         const singles = items.filter((f) => f.gameType === "单打");

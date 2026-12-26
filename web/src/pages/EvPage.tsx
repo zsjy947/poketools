@@ -52,7 +52,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
           className="pkt-btn pkt-btn-sm filter-toggle"
           onClick={() => setShowFilters(!showFilters)}
         >
-          筛选
+          筛选{(value ? 1 : 0) + (q ? 1 : 0) > 0 ? ` (${(value ? 1 : 0) + (q ? 1 : 0)})` : ""}
         </button>
         <div className="spacer" />
         <span className="muted-13">{list.length} 只</span>
@@ -91,7 +91,10 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <button className="pkt-btn pkt-btn-sm" onClick={() => setShowFilters(false)}>
+          <button
+            className="pkt-btn pkt-btn-sm filter-toggle"
+            onClick={() => setShowFilters(false)}
+          >
             收起筛选
           </button>
         </div>

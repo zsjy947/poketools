@@ -233,6 +233,17 @@ export async function pokemonMoves(speciesId: number, params?: any) {
 
   const movesRows = await table("moves");
   const moveById = new Map(movesRows.map((m) => [m.id, m]));
+  const moveFlavorRows = await table("move_flavor");
+  const moveFlavorById = new Map<number, string>();
+  for (const mf of moveFlavorRows) {
+    const clean = String(mf.text || "")
+      .replace(/[\r\n]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (clean && !clean.startsWith("无法使用这个招式")) {
+      moveFlavorById.set(mf.move_id, clean);
+    }
+  }
   /* 学习集按形态挂靠；战斗形态（超级进化/超极巨/原始回归等）无独立学习集时回落默认形态 */
   const allLs = await learnsetsByVg(vg);
   let lsRows = allLs.filter((l) => l.form_id === form!.id);
@@ -257,6 +268,7 @@ export async function pokemonMoves(speciesId: number, params?: any) {
         accuracy: m.accuracy,
         pp: m.pp,
         priority: m.priority,
+        flavor: moveFlavorById.get(m.id) || "",
       };
     })
     .sort((a, b) => a.move_id - b.move_id);
@@ -285,7 +297,11 @@ export async function pokemonMoves(speciesId: number, params?: any) {
       .sort((a, b) => a - b)
       .map((num) => {
         const [vgnum, itemIdent] = byNum.get(num)!;
-        const h = tmHow.get(`${vgnum}|${num}`) || ({} as { how?: string; materials?: string });
+        // Z-A DLC (vg=31) 的 TM108-160 在 tm_how 中统一归档于 vg=30，查找不到时回退查 vg=30
+        const h =
+          tmHow.get(`${vgnum}|${num}`) ||
+          (vgnum === 31 ? tmHow.get(`30|${num}`) : undefined) ||
+          ({} as { how?: string; materials?: string });
         return {
           number: num,
           kind: (itemIdent || "").toLowerCase().startsWith("tr") ? "TR" : "TM",

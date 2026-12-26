@@ -1,6 +1,13 @@
 [
  {
   "vg": 20,
+  "number": 0,
+  "move_id": 5,
+  "how": "拳关市东侧宝可梦中心友好商店",
+  "materials": ""
+ },
+ {
+  "vg": 20,
   "number": 1,
   "move_id": 36,
   "how": "拳关市",

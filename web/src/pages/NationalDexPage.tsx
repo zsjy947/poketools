@@ -202,12 +202,15 @@ export function NationalDexPage(): JSX.Element {
               className={"mx-btn ghost" + (typeFilter || badgeFilter || genFilter ? " on" : "")}
               onClick={() => setSheet(true)}
             >
-              {typeFilter || badgeFilter || genFilter
-                ? "筛选·" +
-                  (typeFilter || badgeFilter
-                    ? BADGE_ZH[badgeFilter as FormBadge] || typeFilter
-                    : "第" + GEN_ZH[Number(genFilter) - 1] + "世代")
-                : "更多筛选"}
+              {(() => {
+                const active = [
+                  typeFilter,
+                  badgeFilter ? BADGE_ZH[badgeFilter as FormBadge] : "",
+                  genFilter ? `第${GEN_ZH[Number(genFilter) - 1]}世代` : "",
+                ].filter(Boolean);
+                if (!active.length) return "更多筛选";
+                return active.length === 1 ? `筛选·${active[0]}` : `筛选 (${active.length})`;
+              })()}
             </button>
             <span className="mx-count">共 {entries.length} 只</span>
           </div>

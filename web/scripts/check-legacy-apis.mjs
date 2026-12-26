@@ -46,7 +46,9 @@ for (const file of walk(SRC)) {
 if (hits.length > 0) {
   console.error(`check-legacy-apis：命中 ${hits.length} 处高于 Chromium 83 的内建 API：\n`);
   for (const h of hits) console.error(h + "\n");
-  console.error("改用下限内等价 API（如 replaceAll → split/join），或经评估后在 PATTERNS 备注豁免。");
+  console.error(
+    "改用下限内等价 API（如 replaceAll → split/join），或经评估后在 PATTERNS 备注豁免。",
+  );
   process.exit(1);
 }
 console.log(`check-legacy-apis：0 命中（${PATTERNS.length} 类 API × ${SRC}）`);

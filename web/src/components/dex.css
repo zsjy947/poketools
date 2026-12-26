@@ -41,6 +41,35 @@
   font-size: 12.5px;
   margin-top: 4px;
 }
+.game-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.game-prog-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #edf1f7;
+  overflow: hidden;
+}
+.game-prog-track.compact {
+  margin-top: 6px;
+  height: 5px;
+}
+.game-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4cb87b, #2f9e66);
+  transition: width 0.25s ease;
+}
+.game-prog-txt {
+  font-size: 11.5px;
+  color: #6b768c;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 /* 全国图鉴 */
 .national-card {
@@ -134,14 +163,19 @@
   background: #fff;
   border-radius: 12px;
   border: 1.5px solid #e4e8f0;
-  padding: 8px 10px 10px;
+  padding: 8px 10px 11px;
   cursor: pointer;
   position: relative;
-  transition: box-shadow 0.15s;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
   text-align: center;
 }
 .dex-card:hover {
-  box-shadow: 0 4px 14px rgba(31, 42, 68, 0.14);
+  transform: translateY(-2px);
+  border-color: #c5d4ee;
+  box-shadow: 0 6px 16px rgba(31, 42, 68, 0.11);
 }
 .dex-card.markable {
   border-style: dashed;
@@ -152,8 +186,9 @@
   align-items: center;
 }
 .dex-card .ndex {
-  color: #9aa3b5;
+  color: #8f99ad;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .dex-card .pname {
   font-weight: 600;
@@ -271,11 +306,18 @@
   width: 186px;
   flex-shrink: 0;
   text-align: center;
+  border-radius: 14px;
+  background: radial-gradient(
+    circle at center,
+    rgba(64, 158, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0) 70%
+  );
 }
 .detail-art img {
   width: 176px;
   height: 176px;
   object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(31, 42, 68, 0.08));
 }
 .detail-art img.img-missing {
   visibility: hidden;
@@ -463,25 +505,30 @@
   text-align: right;
   font-size: 13px;
   font-weight: 700;
-  color: #444;
+  color: #364152;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .stat-track {
   flex: 1;
-  height: 12px;
-  background: #eef1f6;
-  border-radius: 6px;
+  height: 11px;
+  background: #edf1f7;
+  border-radius: 999px;
   overflow: hidden;
 }
 .stat-fill {
   height: 100%;
-  border-radius: 6px;
+  border-radius: 999px;
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
 }
 .stat-range {
   width: 84px;
   text-align: right;
   font-size: 12px;
   color: #8a93a8;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .stat-actual {
@@ -490,6 +537,7 @@
   font-size: 13.5px;
   font-weight: 700;
   color: #2a7be4;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .stat-sum {
@@ -668,6 +716,62 @@
   padding: 8px 12px;
   font-size: 13px;
   color: #6b5b1e;
+}
+
+/* 传说 / 幻之宝可梦稀有徽章 */
+.pkt-chip.rare-legendary {
+  background: #fff6e0;
+  color: #a66a00;
+  border-color: #f0d48c;
+  font-weight: 600;
+}
+.pkt-chip.rare-mythical {
+  background: #f6ecff;
+  color: #7c3aed;
+  border-color: #d9c2ff;
+  font-weight: 600;
+}
+.ndex-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 招式说明点击展开 */
+.move-name-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #23292f;
+  font-weight: 500;
+}
+.move-name-btn:hover,
+.move-name-btn.open {
+  color: #2a7be4;
+}
+.move-info-dot {
+  font-size: 10px;
+  color: #9aa3b5;
+}
+.move-name-btn:hover .move-info-dot,
+.move-name-btn.open .move-info-dot {
+  color: #2a7be4;
+}
+.move-flavor-row > td {
+  background: #f6f9ff;
+  color: #4f5d75;
+  font-size: 12.5px;
+  line-height: 1.55;
+  padding: 7px 12px;
+}
+.mvx-flavor {
+  margin: 0 10px 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f6f9ff;
+  border: 1px solid #e2ecfc;
+  color: #4f5d75;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 /* TM 编号 chip 可点击展开；获取方式为表格下方独立行（招式行保持不动） */

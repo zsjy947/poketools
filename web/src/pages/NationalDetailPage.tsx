@@ -4,12 +4,11 @@
    与数据层。布局目标：中轴英雄卡 + 双栏均衡（左=种族值/能力值，右=进化/特性/相性）
    + 全宽图鉴介绍，消除旧两栏"左重右轻"。 */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { defenseGroups, attackGroups, effClass } from "./detail/typechart";
 import { apiGet, STAT_KEYS, STAT_ZH } from "../data/api";
-import { TYPES, CHART } from "../data/damage";
-import { loadTypeChart, defenseMultipliers } from "../components/games";
 import { TypeBadge } from "../components/badges";
 import { PokeImg, EvBadges, FlavorList, AbilityList, EvoChain } from "../components/pokedex";
-import { formDisplayName } from "../components/format";
+import { formDisplayName, genderRatioText, statBarColor } from "../components/format";
 
 const FLAVOR_PREVIEW = 8;
 
@@ -37,7 +36,7 @@ export function NationalDetailPage({
 
   useEffect(() => {
     let alive = true;
-    loadTypeChart().catch(() => {}); // 属性相性（抗击面）依赖异步加载的相性表
+    setLoading(true);
     (async () => {
       try {
         const data = await apiGet(`/api/pokemon/${speciesId}`, {
@@ -56,7 +55,8 @@ export function NationalDetailPage({
         if (alive) setLoading(false);
       }
     })();
-    document.querySelector(".game-main")?.scrollTo({ top: 0, behavior: "smooth" });
+    const scroller = document.querySelector(".app-main") || document.querySelector(".game-main");
+    scroller?.scrollTo({ top: 0, behavior: "smooth" });
     return () => {
       alive = false;
     };
@@ -165,36 +165,9 @@ export function NationalDetailPage({
     return Math.min(100, ((v || 0) / 255) * 100) + "%";
   }
 
-  /* ---- 属性相性（同 DetailPage 公式，独立实现） ---- */
+  /* ---- 属性相性（复用同步纯函数 detail/typechart.ts） ---- */
   const myTypes = useMemo(() => (curForm.types || "").split(",").filter(Boolean), [curForm]);
-  const effGroups = useMemo(() => {
-    if (!myTypes.length) return null;
-    const mult = defenseMultipliers(myTypes);
-    if (!mult) return null;
-    const groups: Record<string, string[]> = {};
-    for (const [atk, m] of Object.entries(mult)) {
-      const key = String(m);
-      (groups[key] = groups[key] || []).push(atk);
-    }
-    const order = ["4", "2", "1", "0.5", "0.25", "0"];
-    return order.filter((k) => groups[k]).map((k) => ({ m: k, types: groups[k]! }));
-  }, [myTypes]);
-  function atkGroupsOf(t: string) {
-    const groups: Record<string, string[]> = {};
-    for (const def of TYPES) {
-      const m = (CHART[t] || {})[def] ?? 1;
-      const key = String(m);
-      (groups[key] = groups[key] || []).push(def);
-    }
-    const order = ["2", "0.5", "0"];
-    return order.filter((k) => groups[k]).map((k) => ({ m: k, types: groups[k]! }));
-  }
-  function effClass(mm: string): string {
-    if (mm === "4" || mm === "2") return "bad";
-    if (mm === "1") return "neutral";
-    if (mm === "0") return "immune";
-    return "good";
-  }
+  const effGroups = useMemo(() => defenseGroups(myTypes), [myTypes]);
 
   if (loading && !d)
     return (
@@ -222,6 +195,24 @@ export function NationalDetailPage({
           }}
         >
           ← 返回全国图鉴
+        </button>
+        <button
+          className="pkt-btn pkt-btn-sm"
+          disabled={speciesId <= 1}
+          onClick={() => {
+            if (speciesId > 1) location.hash = `#/pokemon/${speciesId - 1}?national=1`;
+          }}
+        >
+          ← 上一只
+        </button>
+        <button
+          className="pkt-btn pkt-btn-sm"
+          disabled={speciesId >= 1025}
+          onClick={() => {
+            if (speciesId < 1025) location.hash = `#/pokemon/${speciesId + 1}?national=1`;
+          }}
+        >
+          下一只 →
         </button>
         <span className="pkt-chip">全国图鉴</span>
       </div>
@@ -252,6 +243,10 @@ export function NationalDetailPage({
             <h2>{d.species.name_zh}</h2>
             <span className="en">{d.species.name_en}</span>
             <span className="en ndex">#{String(d.species.id).padStart(4, "0")}</span>
+            {Boolean(d.species.is_legendary) && (
+              <span className="pkt-chip rare-legendary">传说</span>
+            )}
+            {Boolean(d.species.is_mythical) && <span className="pkt-chip rare-mythical">幻之</span>}
           </div>
           <div className="nd-hero-tags">
             <TypeBadge types={curForm.types} />
@@ -266,6 +261,12 @@ export function NationalDetailPage({
               <b>捕获率：</b>
               {d.species.capture_rate}
             </span>
+            {genderRatioText(d.species.gender_rate) && (
+              <span>
+                <b>性别比：</b>
+                {genderRatioText(d.species.gender_rate)}
+              </span>
+            )}
             <span>
               <b>身高/体重：</b>
               {(curForm.height / 10).toFixed(1)}m / {(curForm.weight / 10).toFixed(1)}kg
@@ -301,7 +302,10 @@ export function NationalDetailPage({
                   <span className="stat-k">{STAT_ZH[k]}</span>
                   <span className="stat-base">{baseStats[k] ?? "—"}</span>
                   <div className="stat-track">
-                    <div className="stat-fill" style={{ width: pct(baseStats[k]) }} />
+                    <div
+                      className="stat-fill"
+                      style={{ width: pct(baseStats[k]), background: statBarColor(baseStats[k]) }}
+                    />
                   </div>
                   <span className="stat-range">{rangeOf(k)}</span>
                   {computedStats[k] != null && (
@@ -333,8 +337,15 @@ export function NationalDetailPage({
                     </option>
                   ))}
                 </select>
-                <span style={{ fontSize: 12, color: "#98a1b3", marginLeft: "auto" }}>
-                  努力值合计 {evSum}/510
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: evSum > 510 ? "#d0392e" : "#98a1b3",
+                    fontWeight: evSum > 510 ? 700 : 400,
+                    marginLeft: "auto",
+                  }}
+                >
+                  努力值合计 {evSum}/510{evSum > 510 ? "（已超上限）" : ""}
                 </span>
               </div>
               {/* 手机端表头（桌面隐藏）：努力值/个体值列标签上移，行内改单行网格 */}
@@ -355,9 +366,10 @@ export function NationalDetailPage({
                     max={252}
                     step={4}
                     value={sc.ev[k]}
-                    onChange={(e) =>
-                      setSc({ ...sc, ev: { ...sc.ev, [k]: Number(e.target.value) } })
-                    }
+                    onChange={(e) => {
+                      const v = Math.max(0, Math.min(252, Number(e.target.value) || 0));
+                      setSc({ ...sc, ev: { ...sc.ev, [k]: v } });
+                    }}
                   />
                   <span className="mini">个体值</span>
                   <input
@@ -366,9 +378,10 @@ export function NationalDetailPage({
                     min={0}
                     max={31}
                     value={sc.iv[k]}
-                    onChange={(e) =>
-                      setSc({ ...sc, iv: { ...sc.iv, [k]: Number(e.target.value) } })
-                    }
+                    onChange={(e) => {
+                      const v = Math.max(0, Math.min(31, Number(e.target.value) || 0));
+                      setSc({ ...sc, iv: { ...sc.iv, [k]: v } });
+                    }}
                   />
                   <span className="mini result">
                     = <b>{computedStats[k] ?? "—"}</b>
@@ -419,7 +432,7 @@ export function NationalDetailPage({
                   <div key={t} className="eff-group atk-group">
                     <span className="eff-m atk-src">⚔ {t}</span>
                     <div className="eff-atk-list">
-                      {atkGroupsOf(t).map((g) => (
+                      {attackGroups(t).map((g) => (
                         <span key={g.m} className="eff-inline">
                           <span className={"eff-m " + effClass(g.m)}>×{g.m}</span>
                           <div className="eff-types">

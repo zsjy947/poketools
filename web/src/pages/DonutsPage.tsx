@@ -164,6 +164,16 @@ export function DonutsPage(): JSX.Element {
         <span className="muted-13">旅馆Ｚ安馨儿的甜甜圈店 · 树果配方与风味力量</span>
       </div>
 
+      <div className="hero-banner">
+        <img
+          src="/assets/donut_hero.jpg"
+          alt="甜甜圈工房"
+          onError={(e) =>
+            (((e.target as HTMLElement).parentElement as HTMLElement).style.display = "none")
+          }
+        />
+      </div>
+
       {d && (
         <>
           <div className="pkt-alert info">

@@ -1,7 +1,7 @@
-/* 属性相性纯函数（RM-19 第一步自 DetailPage.tsx 拆出，无行为变更）：
- * 防守面分组 / 攻击面分组 / 倍率 CSS 类。数据源 damage.ts 的 CHART 与 defenseMultipliers。 */
+/* 属性相性纯函数（RM-19 第一步自 DetailPage.tsx 拆出）：
+ * 防守面分组 / 攻击面分组 / 倍率 CSS 类。直接基于 damage.ts 同步常量 TYPES 与 CHART，
+ * 避免异步加载 typeChart 未触发重渲染导致永久显示「加载中…」。 */
 import { CHART, TYPES } from "../../data/damage";
-import { defenseMultipliers } from "../../components/games";
 
 export interface EffGroup {
   m: string;
@@ -11,10 +11,12 @@ export interface EffGroup {
 /** 防守面：当前属性组合 → 按倍率分组的进攻属性（4/2/1/0.5/0.25/0 序） */
 export function defenseGroups(myTypes: string[]): EffGroup[] | null {
   if (!myTypes.length) return null;
-  const mult = defenseMultipliers(myTypes);
-  if (!mult) return null;
   const groups: Record<string, string[]> = {};
-  for (const [atk, m] of Object.entries(mult)) {
+  for (const atk of TYPES) {
+    let m = 1;
+    for (const def of myTypes) {
+      m *= (CHART[atk] || {})[def] ?? 1;
+    }
     const key = String(m);
     (groups[key] = groups[key] || []).push(atk);
   }

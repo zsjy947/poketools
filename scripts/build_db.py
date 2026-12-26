@@ -434,6 +434,25 @@ def build_reference() -> dict:
     for r in read_csv("pokemon_species_names"):
         if to_int(r["local_language_id"]) == ZH and r["genus"]:
             ref["genus_zh"][to_int(r["pokemon_species_id"])] = r["genus"]
+    # PokeAPI 缺朱紫 DLC (#1011-#1025) 简中分类（对照 52poke 官方译名核实）
+    for sid, g in {
+        1011: "糖苹果宝可梦",
+        1012: "抹茶宝可梦",
+        1013: "抹茶宝可梦",
+        1014: "随从宝可梦",
+        1015: "随从宝可梦",
+        1016: "随从宝可梦",
+        1017: "面具宝可梦",
+        1018: "合金宝可梦",
+        1019: "苹果大蛇宝可梦",
+        1020: "悖谬宝可梦",
+        1021: "悖谬宝可梦",
+        1022: "悖谬宝可梦",
+        1023: "悖谬宝可梦",
+        1024: "太晶宝可梦",
+        1025: "支配宝可梦",
+    }.items():
+        ref["genus_zh"].setdefault(sid, g)
 
     ref["item_ident"] = {to_int(r["id"]): r["identifier"] for r in read_csv("items")}
     stat_ident = {to_int(r["id"]): r["identifier"] for r in read_csv("stats")}
@@ -586,6 +605,14 @@ def build_moves(ref: dict) -> tuple[list, dict]:
         if mid not in ref["flavor_vg"] or vg > ref["flavor_vg"][mid]:
             ref["flavor_zh"][mid] = r["flavor_text"].replace("\n", " ").replace("\f", " ")
             ref["flavor_vg"][mid] = vg
+    # PokeAPI 简中 move_flavor 仅覆盖到剑盾 (id<=826)；PLA/朱紫/DLC 招式从 52poke curated 补齐
+    mf_patch = ROOT / "data" / "curated" / "move_flavor_zh.json"
+    if mf_patch.exists():
+        for k, v in json.loads(mf_patch.read_text(encoding="utf-8")).items():
+            mid = int(k)
+            txt = (v.get("flavor_text") if isinstance(v, dict) else str(v) or "").strip()
+            if txt and mid not in ref["flavor_zh"]:
+                ref["flavor_zh"][mid] = txt
 
     mv_rows = []
     for mid, r in ref["move_rows"].items():

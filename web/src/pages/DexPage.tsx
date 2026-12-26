@@ -165,7 +165,9 @@ export function DexPage({ gameId }: { gameId: string }): JSX.Element {
   }
 
   async function bulkSet(ids: number[], caught: boolean, label: string): Promise<boolean> {
-    const ok = confirmBox(`${label}：将影响 ${ids.length} 只宝可梦（同游戏各图鉴将自动同步）`);
+    const ok = confirmBox(
+      `${label}：将影响 ${ids.length} 只宝可梦（跨游戏图鉴与全国图鉴将自动同步）`,
+    );
     if (!ok) return false;
     try {
       await apiSend("POST", "/api/state/bulk", {

@@ -176,6 +176,9 @@ export function SandwichesPage(): JSX.Element {
               onClick={() => setShowFilters(!showFilters)}
             >
               筛选
+              {(power ? 1 : 0) + (ptype ? 1 : 0) + (level ? 1 : 0) + (q ? 1 : 0) > 0
+                ? ` (${(power ? 1 : 0) + (ptype ? 1 : 0) + (level ? 1 : 0) + (q ? 1 : 0)})`
+                : ""}
             </button>
           </div>
           <div className={"filter-bar" + (showFilters ? " open" : "")}>

@@ -37,9 +37,11 @@ export function versionColor(label: string): string {
 }
 
 const FORM_LABEL_ZH: Record<string, string> = {
+  // 代欧奇希斯 / 结草贵妇 / 谢米 / 洛托姆 / 飘浮泡泡
   attack: "攻击形态",
   defense: "防御形态",
   speed: "速度形态",
+  sky: "天空形态",
   heat: "加热",
   wash: "清洗",
   frost: "结冰",
@@ -50,6 +52,7 @@ const FORM_LABEL_ZH: Record<string, string> = {
   snowy: "雪云",
   sandy: "砂土蓑衣",
   trash: "垃圾蓑衣",
+  // 达摩狒狒 / 美洛耶塔 / 南瓜精 / 超能妙喵 / 野蛮鲈鱼 / 骑拉帝纳
   zen: "达摩模式",
   pirouette: "舞步形态",
   small: "小",
@@ -57,9 +60,17 @@ const FORM_LABEL_ZH: Record<string, string> = {
   super: "特大",
   female: "雌性",
   male: "雄性",
-  "totem-alola": "霸主",
+  "blue-striped": "蓝条纹",
+  "white-striped": "白条纹",
+  origin: "起源形态",
+  altered: "别种形态",
+  // 霸主宝可梦
+  totem: "霸主",
+  "totem-alola": "霸主（阿罗拉）",
+  "totem-disguised": "霸主（化形）",
+  "totem-busted": "霸主（现形）",
+  // 帽子/扮相皮卡丘（对照 52poke）
   "alola-cap": "阿罗拉帽子",
-  // 帽子/扮相皮卡丘（PokeAPI form_label 为英文，中文名对照 52poke）
   "original-cap": "初代帽子",
   "hoenn-cap": "丰缘帽子",
   "sinnoh-cap": "神奥帽子",
@@ -73,16 +84,103 @@ const FORM_LABEL_ZH: Record<string, string> = {
   "pop-star": "流行明星",
   phd: "博士",
   libre: "摔跤手",
-  "blue-striped": "蓝条纹",
-  "white-striped": "白条纹",
-  origin: "起源形态",
-  altered: "另形态",
+  "spiky-eared": "刺刺耳",
+  // 基格尔德 / 玛机雅娜 / 岩狗狗 / 奈克洛兹玛
+  "10-power-construct": "10%形态（群聚变形）",
+  "50-power-construct": "50%形态（群聚变形）",
+  original: "500年前的颜色",
+  "own-tempo": "我行我素",
+  dawn: "拂晓之翼",
+  // 小陨星（流星/核心七色）
+  "orange-meteor": "流星（橙）",
+  "yellow-meteor": "流星（黄）",
+  "green-meteor": "流星（绿）",
+  "blue-meteor": "流星（浅蓝）",
+  "indigo-meteor": "流星（蓝）",
+  "violet-meteor": "流星（紫）",
+  red: "核心（红）",
+  orange: "核心（橙）",
+  yellow: "核心（黄）",
+  green: "核心（绿）",
+  blue: "核心（浅蓝）",
+  indigo: "核心（蓝）",
+  violet: "核心（紫）",
+  // 米立龙 / 怒鹦哥 / 故勒顿 / 太乐巴戈斯 / 斯魔茶 / 来悲粗茶 / 超能妙喵 Mega
+  droopy: "下垂姿势",
+  stretchy: "平挺姿势",
+  "blue-plumage": "蓝羽毛",
+  "yellow-plumage": "黄羽毛",
+  "white-plumage": "白羽毛",
+  "limited-build": "限制形态",
+  "sprinting-build": "疾驰形态",
+  "swimming-build": "游泳形态",
+  "gliding-build": "滑翔形态",
+  terastal: "太晶形态",
+  stellar: "星晶形态",
+  "mega-male": "超级进化（雄性）",
+  "mega-female": "超级进化（雌性）",
+  artisan: "高档货",
+  masterpiece: "杰作之形",
+  // 未知图腾 / 樱花儿 / 海兔兽 / 阿尔宙斯 / 盖诺赛克特
+  exclamation: "！字形",
+  sunshine: "晴天形态",
+  east: "东海",
+  unknown: "未知属性",
+  douse: "水流卡带",
+  shock: "闪电卡带",
+  burn: "火焰卡带",
+  chill: "冰冻卡带",
+  // 多丽米亚 9 种造型
+  heart: "心形造型",
+  star: "星形造型",
+  diamond: "菱形造型",
+  debutante: "淑女造型",
+  matron: "贵妇造型",
+  dandy: "绅士造型",
+  "la-reine": "女王造型",
+  kabuki: "歌舞伎造型",
+  pharaoh: "国王造型",
+  // 银伴战兽属性形态
+  fighting: "格斗属性",
+  flying: "飞行属性",
+  poison: "毒属性",
+  ground: "地面属性",
+  rock: "岩石属性",
+  bug: "虫属性",
+  ghost: "幽灵属性",
+  steel: "钢属性",
+  grass: "草属性",
+  psychic: "超能力属性",
+  dragon: "龙属性",
+  dark: "恶属性",
+  fairy: "妖精属性",
 };
 export function formDisplayName(f: any): string {
   if (!f) return "";
   const label = f.form_label || "";
   if (label && /[\u4e00-\u9fff]/.test(label)) return label;
   return FORM_LABEL_ZH[label] || label;
+}
+
+/** 性别比例文本：PokeAPI gender_rate 为雌性占 1/8 份数，-1 为无性别 */
+export function genderRatioText(rate: number | null | undefined): string {
+  if (rate == null) return "";
+  if (rate < 0) return "无性别";
+  if (rate === 0) return "♂ 100%";
+  if (rate === 8) return "♀ 100%";
+  const female = (rate / 8) * 100;
+  const male = 100 - female;
+  const fmt = (n: number) => (Number.isInteger(n) ? `${n}%` : `${n.toFixed(1)}%`);
+  return `♂ ${fmt(male)} / ♀ ${fmt(female)}`;
+}
+
+/** 种族值条语义分档色（柔和易区分强弱项） */
+export function statBarColor(v?: number): string {
+  const n = v || 0;
+  if (n < 60) return "#e57373";
+  if (n < 90) return "#f0a44b";
+  if (n < 120) return "#4cb87b";
+  return "#4b8be8";
 }
 
 /* ---- 工具 ---- */
