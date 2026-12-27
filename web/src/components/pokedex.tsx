@@ -215,31 +215,41 @@ function EvoNode({
   gameId,
   extraQuery,
 }: {
-  sid: number;
+  sid: number | string;
   evo: any;
   current: number;
   gameId: string;
   extraQuery?: string | undefined;
 }): JSX.Element {
   const node = (evo.nodes || {})[sid] || {};
-  const children: number[] = (evo.children || {})[sid] || [];
+  const nodeSpeciesId = node.species_id ?? sid;
+  const isCur =
+    node.is_current !== undefined ? Boolean(node.is_current) : nodeSpeciesId === current;
+  const children: Array<number | string> = (evo.children || {})[sid] || [];
+  const isMulti = children.length > 1;
+  const isManyLeaf =
+    children.length >= 5 && children.every((c) => ((evo.children || {})[c] || []).length === 0);
+  const childrenCls = "evo-children" + (isMulti ? " multi" : "") + (isManyLeaf ? " many" : "");
   return (
     <div className="evo-branch">
       <div
-        className={"evo-node" + (sid === current ? " cur" : "")}
+        className={"evo-node" + (isCur ? " cur" : "")}
         onClick={() => {
-          const extra = extraQuery ? "&" + extraQuery : "";
-          location.hash = `#/pokemon/${sid}?game=${gameId || ""}${extra}`;
+          const params = [`game=${gameId || ""}`];
+          if (node.form_suffix) params.push(`form=${encodeURIComponent(node.form_suffix)}`);
+          if (extraQuery) params.push(extraQuery);
+          location.hash = `#/pokemon/${nodeSpeciesId}?${params.join("&")}`;
         }}
       >
         <PokeImg formId={node.form_id} size={64} />
         <span className="evo-name">{node.name}</span>
+        {node.form_label && <span className="evo-form">{node.form_label}</span>}
         <TypeBadge types={node.types} plain />
       </div>
       {children.length > 0 && (
-        <div className="evo-children">
+        <div className={childrenCls}>
           {children.map((c) => (
-            <div key={c} className="evo-child">
+            <div key={String(c)} className="evo-child">
               <div className="evo-step">
                 <div className="evo-arrow">➜</div>
                 <div className="evo-cond">{(evo.conds || {})[`${sid}|${c}`] || "进化"}</div>

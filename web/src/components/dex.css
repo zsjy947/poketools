@@ -450,6 +450,11 @@
   font-weight: 700;
   font-size: 13.5px;
 }
+.evo-node .evo-form {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.25;
+}
 .evo-node img {
   display: block;
 }
@@ -457,19 +462,36 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 4px;
+  padding: 0 6px;
+  flex-shrink: 0;
 }
 .evo-arrow {
   color: var(--p1);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1;
 }
+/* 分支进化纵向排列，彻底避免多分支并排误读为连续进化 */
 .evo-children {
-  /* 伊布一家 8 分支等长链：网格折行避免拉成一长条 */
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+}
+.evo-children.multi {
+  border-left: 2px solid var(--p1-border);
+  padding-left: 10px;
+  margin-left: 6px;
+}
+/* 5 个及以上纯叶子分支（伊布 8 分支）：双列独立分支卡片网格，兼顾紧凑与清晰并行感 */
+.evo-children.multi.many {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 8px 14px;
+}
+@media (max-width: 640px) {
+  .evo-children.multi.many {
+    grid-template-columns: 1fr;
+  }
 }
 .evo-child {
   display: flex;
@@ -477,8 +499,8 @@
 }
 .evo-cond {
   font-size: 11.5px;
-  color: var(--muted-2);
-  max-width: 130px;
+  color: var(--muted);
+  max-width: 150px;
   text-align: center;
   line-height: 1.4;
   margin-top: 2px;

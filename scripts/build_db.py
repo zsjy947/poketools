@@ -418,19 +418,22 @@ CREATE TABLE flavor_powers (         -- 风味力量说明
 CREATE TABLE curries (               -- 咖喱图鉴
   no INTEGER PRIMARY KEY, name TEXT, key_ingredient TEXT, desc TEXT
 );
-CREATE TABLE evolutions (            -- 进化条件（PokeAPI pokemon_evolution）
-  from_species INTEGER, to_species INTEGER, trigger TEXT,
+CREATE TABLE evolutions (            -- 进化条件（PokeAPI pokemon_evolution，完整保留全部行含形态区分）
+  id INTEGER PRIMARY KEY,
+  from_species INTEGER, to_species INTEGER, trigger TEXT, vg INTEGER,
   min_level INTEGER, item TEXT, held_item TEXT, time_of_day TEXT,
   location TEXT, known_move TEXT, min_happiness INTEGER, min_affection INTEGER,
   needs_overworld_rain INTEGER, turn_upside_down INTEGER,
-  relative_physical_stats INTEGER,    -- 攻防关系 1/0/-1（小拳石系）
+  relative_physical_stats INTEGER,    -- 攻防关系 1/0/-1（巴尔郎系）
   party_species TEXT, party_type TEXT, trade_species TEXT, known_move_type TEXT,
   gender TEXT, region TEXT,           -- 性别限定 / 地区限定（中文，空=无）
   near_special_rock INTEGER,          -- 特殊岩石附近（1=苔藓 2=冰岩，按进化目标区分）
   min_beauty INTEGER, needs_multiplayer INTEGER,
   min_move_count INTEGER, min_steps INTEGER, min_damage_taken INTEGER,
-  nature_bitmask TEXT,                -- 性格位掩码（ToStricity）
-  PRIMARY KEY (from_species, to_species, trigger)
+  nature_bitmask TEXT,                -- 性格位掩码（Toxtricity）
+  req_form TEXT, evo_form TEXT,       -- 进化前后限定形态 identifier（空=未限定）
+  used_move TEXT,                     -- 累计使用的招式中文名（弃世猴/诡角鹿/万针鱼）
+  percentage_chance INTEGER           -- 概率分支百分比（一家鼠/土龙节节/刺尾虫）
 );
 CREATE INDEX idx_learnsets_move ON learnsets (move_id, vg, method);
 CREATE INDEX idx_learnsets_form ON learnsets (form_id, vg);
@@ -949,15 +952,18 @@ def write_and_merge(con, ref: dict, ld: dict) -> None:
     }.items():
         location_zh.setdefault(lid, zh_name)
     region_zh, _ = name_map("region_names", "region_id")
+    pform_ident = {to_int(r["id"]): r["identifier"] for r in read_csv("pokemon_forms")}
     evo_rows = []
     for r in read_csv("pokemon_evolution"):
         to_sid = to_int(r["evolved_species_id"])
         frm = to_int(ref["species_rows"][to_sid]["evolves_from_species_id"]) \
             if to_sid in ref["species_rows"] and ref["species_rows"][to_sid]["evolves_from_species_id"] else None
         evo_rows.append((
+            to_int(r["id"]),
             frm,
             to_sid,
             evo_trigger.get(to_int(r["evolution_trigger_id"]), ""),
+            to_int(r["version_group_id"]),
             to_int(r["minimum_level"]),
             item_zh.get(to_int(r["trigger_item_id"]) or 0, ""),
             item_zh.get(to_int(r["held_item_id"]) or 0, ""),
@@ -983,8 +989,15 @@ def write_and_merge(con, ref: dict, ld: dict) -> None:
             to_int(r["minimum_steps"]) or None,
             to_int(r["minimum_damage_taken"]) or None,
             r["nature_bitmask"] or "",
+            pform_ident.get(to_int(r["required_pokemon_form_id"]) or 0, ""),
+            pform_ident.get(to_int(r["evolved_pokemon_form_id"]) or 0, ""),
+            ref["move_zh"].get(to_int(r["used_move_id"]) or 0, ""),
+            to_int(r["percentage_chance"]),
         ))
-    con.executemany("INSERT OR REPLACE INTO evolutions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", evo_rows)
+    con.executemany(
+        "INSERT OR REPLACE INTO evolutions VALUES (" + ",".join("?" * 33) + ")",
+        evo_rows,
+    )
 
     # ---- 形态 × 游戏可用性（curated 配置：mega/gmax/primal 名单 + 地区形态逐作核实） ----
     fga_file = ROOT / "data" / "curated" / "form_game_availability.json"

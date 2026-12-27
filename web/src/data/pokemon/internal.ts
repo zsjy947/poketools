@@ -12,16 +12,23 @@ const GAME_RANK = new Map(GAME_ORDER.map((x, i) => [x, i]));
 
 const TRIGGER_ZH: Record<string, string> = {
   "level-up": "等级提升",
+  "in-battle-level-up": "对战中升级",
   trade: "连接交换",
   "use-item": "使用道具",
-  shed: "脱皮",
-  spin: "旋转",
-  "tower-of-darkness": "恶之塔",
-  "three-critical-hits": "3次会心",
+  "use-move": "累计使用招式",
+  shed: "Lv.20，队伍有空位且背包有精灵球",
+  spin: "携带糖饰原地旋转",
+  "tower-of-darkness": "在恶之塔阅读挂轴",
+  "tower-of-waters": "在水之塔阅读挂轴",
+  "three-critical-hits": "单场对战击中要害3次",
+  "three-defeated-bisharp": "携带头领凭证打倒3只劈斩司令后升级",
+  "take-damage": "累计受伤后在特定地点走过",
   "damage-location": "特定地点受伤",
   "agile-style-move": "迅疾招式",
   "strong-style-move": "刚猛招式",
-  "recoil-damage": "反动伤害",
+  "recoil-damage": "反动伤害累计达标后升级",
+  "gimmighoul-coins": "收集999枚索财灵的硬币后升级",
+  "meltan-candies": "Pokémon GO 中使用400颗美录坦的糖果",
 };
 const _NATURE_ZH: Record<number, string> = {
   1: "勤奋",
