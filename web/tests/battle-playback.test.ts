@@ -3,8 +3,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { parseLogLine } from "../src/engine-adapter";
-import { ANIM_BASE_MS, classifyMoveFx } from "../src/battle/anim";
+import { BattleSession, parseLogLine } from "../src/engine-adapter";
+import type { SessionSnapshot } from "../src/engine-adapter";
+import { ANIM_BASE_MS, classifyMoveFx, eventsToSteps } from "../src/battle/anim";
+import { importShowdown } from "../src/team/showdown";
 import { fieldConditions } from "../src/battle/field";
 import {
   applyEventToVisualState,
@@ -259,4 +261,68 @@ describe("分阶段演出：先出动画、再把状态/能力/濒死/场地标�
       }
     }
   });
+
+  it("omniscient 流 |split| 去重：不会对同一次受击/回复/换人产生第二次 -0/-1 幽灵闪烁", () => {
+    const visual = makeInitialVisual();
+    const lines = [
+      "|split|p2",
+      "|-damage|p2a: Scizor|134/177",
+      "|-damage|p2a: Scizor|76/100",
+      "|split|p2",
+      "|-heal|p2a: Scizor|150/177",
+      "|-heal|p2a: Scizor|85/100",
+      "|split|p1",
+      "|switch|p1a: Milotic|Milotic, L50, F|202/202",
+      "|switch|p1a: Milotic|Milotic, L50, F|100/100",
+    ];
+    const events = lines.map(parseLogLine);
+    const q = buildPlaybackQueue(events, 1, { tracker: createTrackerFromVisual(visual) });
+    const hits = q.filter((x) => x.step?.kind === "hit");
+    const heals = q.filter((x) => x.step?.kind === "heal");
+    const ins = q.filter((x) => x.step?.kind === "switch-in");
+    expect(hits).toHaveLength(1);
+    expect(hits[0]!.step?.popup?.text).toBe("-43");
+    expect(heals).toHaveLength(1);
+    expect(heals[0]!.step?.popup?.text).toBe("+16");
+    expect(ins).toHaveLength(1);
+
+    // anim.ts eventsToSteps 同样去重
+    const steps = eventsToSteps(events, 1, { initialHp: { "p2: Scizor": [177, 177] } });
+    expect(steps.filter((s) => s.kind === "hit")).toHaveLength(1);
+    expect(steps.filter((s) => s.kind === "switch-in")).toHaveLength(1);
+  });
+
+  it("真实 BattleSession 单次受伤只产出一条 -damage 事件（彻底过滤 |split| 公开百分比副本）", async () => {
+    const teamA = importShowdown(`Charizard
+Ability: Blaze
+Level: 50
+- Flamethrower`)!;
+    const teamB = importShowdown(`Milotic
+Ability: Marvel Scale
+Level: 50
+- Splash`)!;
+    const s = new BattleSession({
+      formatid: "gen9ou",
+      teams: { p1: teamA, p2: teamB },
+      seed: [5, 6, 7, 8],
+    });
+    let snap: SessionSnapshot | null = null;
+    s.subscribe((x) => {
+      snap = x;
+    });
+    await s.start();
+    await new Promise((r) => setTimeout(r, 200));
+    await s.choose("p1", "team 1");
+    await s.choose("p2", "team 1");
+    await new Promise((r) => setTimeout(r, 200));
+    const preLen = snap!.events.length;
+    await s.choose("p1", "move 1");
+    await s.choose("p2", "move 1");
+    await new Promise((r) => setTimeout(r, 350));
+    const turnEvs = snap!.events.slice(preLen);
+    const dmgEvs = turnEvs.filter((e) => e.kind === "damage");
+    expect(dmgEvs).toHaveLength(1);
+    expect(dmgEvs[0]!.parts[3]).not.toMatch(/\/100$/);
+    s.destroy();
+  }, 15000);
 });

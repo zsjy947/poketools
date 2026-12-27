@@ -655,6 +655,7 @@ export function buildPlaybackQueue(
   >();
   let inMove = false;
   let lastMoveType: string | undefined;
+  let splitSkip = 0;
 
   const hasUpcomingDamage = (fromIdx: number, targetKey: string): boolean => {
     for (let j = fromIdx + 1; j < events.length; j++) {
@@ -698,6 +699,24 @@ export function buildPlaybackQueue(
 
   for (let idx = 0; idx < events.length; idx++) {
     const ev = events[idx]!;
+    // 兜底：若直接传入含 |split| 的原始 omniscient 日志，保留私密精确行并跳过紧随的公开副本行
+    if (ev.kind === "raw" && ev.parts[1] === "split") {
+      splitSkip = 1;
+      continue;
+    }
+    if (splitSkip === 1) {
+      splitSkip = 2;
+    } else if (splitSkip === 2) {
+      splitSkip = 0;
+      if (
+        ev.kind === "damage" ||
+        ev.kind === "heal" ||
+        ev.kind === "switch" ||
+        (ev.kind === "raw" && (ev.parts[1] === "-sethp" || ev.parts[1] === "detailschange"))
+      ) {
+        continue;
+      }
+    }
     const globalEnd = baseIndex + idx + 1;
     const ticker = lastLogText([ev.raw]) || undefined;
 

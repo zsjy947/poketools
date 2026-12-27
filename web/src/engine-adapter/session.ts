@@ -175,6 +175,8 @@ export class BattleSession {
   /** 原始流帧解析：sideupdate 行之后的 p1/p2 行指示该帧所属侧 */
   private channelSide: SideSlot | null = null;
   private expectSideLine = false;
+  /** omniscient 流 |split|<side> 状态机：0=常态，1=期待私密精确行，2=期待公开百分比副本行（丢弃） */
+  private splitStage: 0 | 1 | 2 = 0;
   private lastSideRequested: SideSlot = "p1";
   private readonly opts: BattleSessionOptions;
 
@@ -248,6 +250,27 @@ export class BattleSession {
         const chunk = await this.omniscient.read();
         if (chunk === null) break;
         for (const line of chunk.split("\n")) {
+          // 协议帧边界兜底复位 split 状态
+          if (line === "update" || line === "sideupdate") {
+            this.splitStage = 0;
+          }
+          // Showdown omniscient 流对含精确/百分比双视图的行（-damage/-heal/switch/drag/-sethp 等）
+          // 会连续发出 3 行：|split|<side> → 私密精确行 → 公开百分比副本行（或空行）。
+          // 必须在过滤空行之前成对消费，只保留私密精确行，彻底消除重复受击（-0/-1 闪烁）与重复入场。
+          if (line.startsWith("|split|")) {
+            this.splitStage = 1;
+            continue;
+          }
+          if (this.splitStage === 1) {
+            this.splitStage = 2;
+            if (!line) continue;
+            this.handleLine(line);
+            continue;
+          }
+          if (this.splitStage === 2) {
+            this.splitStage = 0;
+            continue;
+          }
           if (!line) continue;
           this.handleLine(line);
         }
