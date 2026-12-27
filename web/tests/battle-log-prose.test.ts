@@ -14,9 +14,15 @@ beforeAll(() => {
   setLoader((rel) => Promise.resolve(JSON.parse(readFileSync(path.join(DATA, rel), "utf-8"))));
 });
 
-/** 展平全部行（跨回合），便于断言语序与合并结果 */
-function flat(lines: string[]): Array<{ turn: number | null; text: string; cls: string }> {
-  const out: Array<{ turn: number | null; text: string; cls: string }> = [];
+/** 展平全部行（跨回合），便于断言语序、阵营与语义分类 */
+function flat(lines: string[]) {
+  const out: Array<{
+    turn: number | null;
+    text: string;
+    cls: string;
+    side?: "p1" | "p2" | undefined;
+    category?: string | undefined;
+  }> = [];
   for (const t of proseTurns(lines)) for (const l of t.lines) out.push({ turn: t.turn, ...l });
   return out;
 }
@@ -124,5 +130,49 @@ describe("Showdown 式整合日志", () => {
     expect(out.map((l) => l.text)).toEqual(["规则：同一种道具限带 1 只"]);
     // ticker（lastLogText）取最后一条可渲染行而非 otsrequest HTML
     expect(lastLogText(startup)).toBe("规则：同一种道具限带 1 只");
+  });
+
+  it("阵营归属与语义分类：p1/p2 区分清晰，覆盖伤害来源/场地/道具/太晶/状态", () => {
+    const out = flat([
+      "|turn|1",
+      "|switch|p1a: Garchomp|Garchomp, L50|100/100",
+      "|switch|p2a: Incineroar|Incineroar, L50|100/100",
+      "|-terastallize|p1a: Garchomp|Fire",
+      "|-sidestart|p2: 阵营 B|move: Stealth Rock",
+      "|-singleturn|p2a: Incineroar|Protect",
+      "|-damage|p1a: Garchomp|88/100|[from] brn",
+      "|-heal|p2a: Incineroar|100/100|[from] item: Leftovers",
+      "|-enditem|p1a: Garchomp|Sitrus Berry|[eat]",
+      "|upkeep",
+    ]);
+    // upkeep 协议噪音被过滤；不残存 move: / [from] / [eat] 等原始英文协议片段
+    expect(out.some((l) => l.text.includes("move:") || l.text.includes("[from]"))).toBe(false);
+    expect(out.some((l) => l.text.includes("upkeep"))).toBe(false);
+    expect(out[0]!.side).toBe("p1");
+    expect(out[1]!.side).toBe("p2");
+    expect(out[2]!.category).toBe("mech");
+    expect(out[2]!.text).toContain("太晶化");
+    expect(out[2]!.text).toContain("火");
+    expect(out[3]!.category).toBe("field");
+    expect(out[3]!.text).toContain("隐形岩");
+    expect(out[4]!.text).toContain("守住");
+    expect(out[5]!.text).toContain("灼伤伤害");
+    expect(out[6]!.category).toBe("item");
+    expect(out[6]!.text).toContain("吃掉了");
+  });
+
+  it("能力变化/古代活性/替身等 -start/-end 均翻译为自然中文", () => {
+    const out = flat([
+      "|-start|p1a: Flutter Mane|protosynthesisspe",
+      "|-start|p2a: Garchomp|Substitute",
+      "|-end|p2a: Garchomp|Substitute",
+      "|-boost|p1a: Flutter Mane|spa|1",
+      "|-unboost|p2a: Garchomp|atk|1",
+    ]);
+    expect(out[0]!.text).toContain("古代活性·速度提升");
+    expect(out[1]!.text).toContain("替身");
+    expect(out[2]!.text).toContain("替身消失");
+    expect(out[3]!.category).toBe("boost");
+    expect(out[4]!.category).toBe("unboost");
   });
 });

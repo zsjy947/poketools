@@ -22,7 +22,7 @@ export function HomePage(): JSX.Element {
         <div className="battle-hero-overlay">
           <h1>选择赛制</h1>
           <p>
-            完全本地 · 单人操控双方 · 离线可用 · 数据源：pokemon-showdown（
+            完全本地 · 单人操控双方或对战 AI · 离线可用 · 数据源：pokemon-showdown（
             {verify && !verify.ok ? `缺失：${verify.missing.join(", ")}` : "赛制校验通过"}）
           </p>
         </div>
@@ -59,6 +59,10 @@ export function HomePage(): JSX.Element {
                               f={f}
                               selected={format?.id === f.id}
                               onPick={() => setFormat(f)}
+                              onEnter={() => {
+                                setFormat(f);
+                                go("team");
+                              }}
                             />
                           ))}
                         </div>
@@ -74,7 +78,7 @@ export function HomePage(): JSX.Element {
       {format && (
         <div className="home-actions">
           <button className="primary" onClick={() => go("team")}>
-            下一步：编辑队伍（{format.zhName}）
+            下一步：编辑队伍（{format.zhName}） →
           </button>
         </div>
       )}
@@ -86,17 +90,28 @@ function FormatCard({
   f,
   selected,
   onPick,
+  onEnter,
 }: {
   f: FormatMeta;
   selected: boolean;
   onPick: () => void;
+  onEnter: () => void;
 }): JSX.Element {
   return (
-    <button className={"format-card" + (selected ? " on" : "")} onClick={onPick}>
+    <button
+      className={"format-card" + (selected ? " on" : "")}
+      onClick={onPick}
+      onDoubleClick={onEnter}
+      title="单击选中赛制，双击直接进入队伍编辑"
+    >
       <div className="format-name">{f.zhName}</div>
       <div className="format-en muted">{f.name}</div>
-      <div className="format-rules">
-        {f.gameType} · {f.pick} · Lv.{f.level}
+      <div className="format-badges">
+        <span className={"fmt-badge " + (f.gameType === "双打" ? "is-doubles" : "is-singles")}>
+          {f.gameType}
+        </span>
+        <span className="fmt-badge">{f.pick}</span>
+        <span className="fmt-badge">Lv.{f.level}</span>
       </div>
       <div className="format-rules muted">{f.rulesZh}</div>
     </button>

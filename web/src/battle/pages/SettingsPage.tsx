@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../store";
+import { ANIM_SPEED_PRESETS } from "../anim";
 
 /** 设置（FR-12）：动画开关/速度、素材清晰度、数据版本与更新指引（RM-09）。 */
 export function SettingsPage(): JSX.Element {
@@ -27,8 +28,39 @@ export function SettingsPage(): JSX.Element {
           />
           <span>动画演出（关闭后对局以信息流呈现，不中断对局）</span>
         </label>
+        <div className="set-row">
+          <span>演出速度快捷档位：</span>
+          <div className="speed-seg" role="group" aria-label="动画节奏预设">
+            {ANIM_SPEED_PRESETS.map((p) => {
+              const active = !settings.animation
+                ? p.id === "instant"
+                : p.enabled &&
+                  ((p.id === "2x" && settings.animationSpeed <= 240) ||
+                    (p.id === "1.5x" &&
+                      settings.animationSpeed > 240 &&
+                      settings.animationSpeed <= 340) ||
+                    (p.id === "1x" && settings.animationSpeed > 340));
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={active ? "on" : ""}
+                  onClick={() =>
+                    update(
+                      p.enabled
+                        ? { animation: true, animationSpeed: p.speedMs }
+                        : { animation: false },
+                    )
+                  }
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <label className="set-row">
-          <span>演出节奏：{settings.animationSpeed}ms/事件</span>
+          <span>演出节奏微调：{settings.animationSpeed}ms/事件</span>
           <input
             type="range"
             min={120}

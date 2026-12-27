@@ -1,17 +1,17 @@
 import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { useApp } from "../store";
 import { dexFor, itemView, moveView, speciesView, TYPE_ZH } from "../../data";
 import { BattleSession } from "../../engine-adapter";
 import type { PokemonSet } from "../../engine-adapter";
 import { validateTeam } from "../../team/showdown";
 import { speciesLabel } from "../data/roster";
+import { spriteUrl } from "../sprites";
 import { DamageQuickCheck } from "../DamageQuickCheck";
 
 /** 上阵预览（FR-06）：按赛制 6 选 4 / 6 选 3 的**有序**上阵选择（点击顺序 = 上阵顺位，
  * 上移/下移调整）+ OTS 信息展示 + 开局。顺位语义：单打第 1 只 = 首发、双打前 2 只 = 首发、
- * 末位存活者 = 索罗亚克幻觉伪装目标（按顺位打包发送引擎）。
- * 开赛校验 = 有序上阵数量 == 本局上阵数（bss 3 / 双打 4 / 其余整队）+
- * 对上阵子集的引擎条款校验（忽略 champions Flat Rules 的 Min Team Size —— 那是注册要求）。 */
+ * 末位存活者 = 索罗亚克幻觉伪装目标（按顺位打包发送引擎）。 */
 export function PreviewPage(): JSX.Element {
   const format = useApp((s) => s.format);
   const [aiB, setAiB] = useState(false); // RM-04：阵营 B 由随机 AI 托管
@@ -19,6 +19,7 @@ export function PreviewPage(): JSX.Element {
   const picks = useApp((s) => s.picks);
   const togglePick = useApp((s) => s.togglePick);
   const movePick = useApp((s) => s.movePick);
+  const setPicks = useApp((s) => s.setPicks);
   const attachSession = useApp((s) => s.attachSession);
   const go = useApp((s) => s.go);
 
@@ -39,6 +40,9 @@ export function PreviewPage(): JSX.Element {
       </div>
     );
   }
+
+  const leadCount = format.gameType === "双打" ? 2 : 1;
+  const dex = dexFor(format.mod);
 
   const start = async () => {
     // 有序上阵子集（按顺位打包发送引擎）
@@ -66,17 +70,18 @@ export function PreviewPage(): JSX.Element {
       names: { p1: "阵营 A", p2: "阵营 B" },
       seed,
       // 上阵直通：sets 已按顺位排列，team 指令发恒等序列即保持顺位语义
-      // （首发位与幻觉伪装目标 = 顺位首/末），跳过对战页内的二次点选
       previewOrder: {
         p1: p1.map((_, i) => i + 1),
         p2: p2.map((_, i) => i + 1),
       },
     });
     if (aiB) session.enableAI("p2"); // RM-04
-    attachSession(session);
+    attachSession(session, { p2: aiB });
     await session.start();
     void recordSeed(session);
   };
+
+  const readyToStart = picks.p1.length === maxPick && picks.p2.length === maxPick;
 
   return (
     <div className="page page-preview">
@@ -91,39 +96,65 @@ export function PreviewPage(): JSX.Element {
         <button onClick={() => go("team")}>返回队伍编辑</button>
         <label className="anim-toggle">
           <input type="checkbox" checked={aiB} onChange={(e) => setAiB(e.target.checked)} />
-          阵营 B 由 AI 操控
+          🤖 阵营 B 由 AI 操控
         </label>
-        <button
-          className="primary"
-          disabled={picks.p1.length !== maxPick || picks.p2.length !== maxPick}
-          onClick={() => void start()}
-        >
-          开始对战（OTS：双方阵容互见）
+        <button className="primary" disabled={!readyToStart} onClick={() => void start()}>
+          {readyToStart
+            ? "⚔ 开始对战（OTS：双方阵容互见）"
+            : `请选满双方上阵阵容（A ${picks.p1.length}/${maxPick} · B ${picks.p2.length}/${maxPick}）`}
         </button>
       </div>
       <DamageQuickCheck
         p1={pickSets(teams.A.sets, picks.p1)}
         p2={pickSets(teams.B.sets, picks.p2)}
+        mod={format.mod}
       />
       <p className="muted pick-hint">
-        点击顺序即上阵顺位：单打第 1 只 / 双打前 2
-        只为首发；顺位末位存活者将作为索罗亚克「幻觉」的伪装目标。
+        点击顺序即上阵顺位：{format.gameType === "双打" ? "前 2 只为首发" : "第 1 只为首发"}
+        ；顺位末位存活者将作为索罗亚克「幻觉」的伪装目标。
       </p>
       <div className="preview-grid">
         {(["A", "B"] as const).map((k) => {
           const side = k === "A" ? "p1" : "p2";
-          const dex = dexFor(format.mod);
+          const sets = teams[k].sets;
           return (
             <div key={k} className={"preview-side side-" + side}>
-              <h2>
-                阵营 {k}（本局上阵 {picks[side].length}/{maxPick}
-                <span className="muted"> · 已注册 {teams[k].sets.length} 只</span>）
-              </h2>
+              <div className="preview-side-head">
+                <h2>
+                  阵营 {k}（本局上阵 {picks[side].length}/{maxPick}
+                  <span className="muted"> · 已注册 {sets.length} 只</span>）
+                </h2>
+                <div className="preview-side-ops">
+                  {sets.length > 0 && (
+                    <button
+                      type="button"
+                      className="mini"
+                      onClick={() => {
+                        const count = Math.min(maxPick, sets.length);
+                        setPicks(
+                          side,
+                          Array.from({ length: count }, (_, idx) => idx),
+                        );
+                      }}
+                    >
+                      默认顺位
+                    </button>
+                  )}
+                  {picks[side].length > 0 && (
+                    <button type="button" className="mini" onClick={() => setPicks(side, [])}>
+                      清空
+                    </button>
+                  )}
+                </div>
+              </div>
               <div className="preview-list">
-                {teams[k].sets.map((s, i) => {
+                {sets.map((s, i) => {
                   const sp = speciesView(dex, s.species);
+                  const rawSp = dex.species.get(sp?.id ?? s.species);
+                  const iconUrl = rawSp.exists ? spriteUrl(rawSp.spriteid, { dex: true }) : null;
                   const order = picks[side].indexOf(i);
                   const on = order >= 0;
+                  const isLead = on && order < leadCount;
                   const moveNames = (s.moves ?? [])
                     .filter(Boolean)
                     .map((m) => moveView(dex, m)?.zhName ?? m)
@@ -131,15 +162,40 @@ export function PreviewPage(): JSX.Element {
                   return (
                     <button
                       key={i}
-                      className={"preview-mon" + (on ? " on" : "")}
+                      className={"preview-mon" + (on ? " on" : "") + (isLead ? " is-lead" : "")}
                       onClick={() => togglePick(side, i, maxPick)}
                     >
                       <span className="name">
-                        {order >= 0 && <b className="pick-order">{order + 1}.</b>}
-                        {speciesLabel(dex, s.species)}
+                        {on && (
+                          <span className={"pick-role " + (isLead ? "role-lead" : "role-back")}>
+                            {order + 1}·{isLead ? "首发" : "替补"}
+                          </span>
+                        )}
+                        {iconUrl && (
+                          <img
+                            className="pv-thumb"
+                            src={iconUrl}
+                            alt=""
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = "none";
+                            }}
+                          />
+                        )}
+                        <span className="pv-name-txt">{speciesLabel(dex, s.species)}</span>
                       </span>
-                      <span className="muted pv-types">
-                        {(sp?.types ?? []).map((t: string) => TYPE_ZH[t] ?? t).join("/")}
+                      <span className="pv-types">
+                        {(sp?.types ?? []).map((t: string) => {
+                          const zh = TYPE_ZH[t] ?? t;
+                          return (
+                            <span
+                              key={t}
+                              className="pv-type-chip"
+                              style={{ "--t-bg": `var(--type-${zh})` } as CSSProperties}
+                            >
+                              {zh}
+                            </span>
+                          );
+                        })}
                       </span>
                       <span className="muted pv-item">
                         {s.item ? (itemView(dex, s.item)?.zhName ?? s.item) : "无道具"}
@@ -158,6 +214,7 @@ export function PreviewPage(): JSX.Element {
                               className="mini"
                               disabled={order === 0}
                               onClick={() => movePick(side, i, -1)}
+                              title="上移顺位"
                             >
                               ↑
                             </button>
@@ -165,6 +222,7 @@ export function PreviewPage(): JSX.Element {
                               className="mini"
                               disabled={order === picks[side].length - 1}
                               onClick={() => movePick(side, i, 1)}
+                              title="下移顺位"
                             >
                               ↓
                             </button>
@@ -174,9 +232,7 @@ export function PreviewPage(): JSX.Element {
                     </button>
                   );
                 })}
-                {teams[k].sets.length === 0 && (
-                  <p className="muted">队伍为空，请先在队伍编辑添加。</p>
-                )}
+                {sets.length === 0 && <p className="muted">队伍为空，请先在队伍编辑添加。</p>}
               </div>
             </div>
           );

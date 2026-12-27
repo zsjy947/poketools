@@ -26,6 +26,8 @@ interface AppState {
   snapshot: SessionSnapshot | null;
   /** 当前操作阵营（单人操控双方；另一侧呈锁定态，FR-07） */
   activeSide: SideSlot;
+  /** 本局 AI 托管侧（用于在指令面板显示 AI 托管状态） */
+  aiSide: { p1: boolean; p2: boolean };
   records: StoredBattleRecord[];
   /** 回放目标记录（回放页数据源；官方日志导入也组装成同构记录，choices 缺失走日志揭示模式） */
   replayRecord: StoredBattleRecord | null;
@@ -39,7 +41,7 @@ interface AppState {
   importTeam: (key: "A" | "B", text: string) => boolean;
   teamText: (key: "A" | "B") => string;
   setActiveSide: (s: SideSlot) => void;
-  attachSession: (s: BattleSession) => void;
+  attachSession: (s: BattleSession, aiSide?: { p1?: boolean; p2?: boolean }) => void;
   pushSnapshot: (snap: SessionSnapshot) => void;
   finishBattle: (record: StoredBattleRecord) => void;
   detachSession: () => void;
@@ -51,6 +53,8 @@ interface AppState {
   togglePick: (side: "p1" | "p2", index: number, max: number) => void;
   /** 上阵顺位调整（index 为队伍槽位号；dir=-1 上移 / +1 下移） */
   movePick: (side: "p1" | "p2", index: number, dir: -1 | 1) => void;
+  /** 批量设置某侧上阵顺位（如一键按序全选/清空） */
+  setPicks: (side: "p1" | "p2", order: number[]) => void;
 }
 
 export const useApp = create<AppState>((set, get) => ({
@@ -60,6 +64,7 @@ export const useApp = create<AppState>((set, get) => ({
   session: null,
   snapshot: null,
   activeSide: "p1",
+  aiSide: { p1: false, p2: false },
   records: [],
   replayRecord: null,
   settings: storage.loadSettings(),
@@ -98,7 +103,13 @@ export const useApp = create<AppState>((set, get) => ({
   },
   teamText: (key) => exportShowdown(get().teams[key].sets),
   setActiveSide: (activeSide) => set({ activeSide }),
-  attachSession: (session) => set({ session, snapshot: null, page: "battle" }),
+  attachSession: (session, aiSide) =>
+    set({
+      session,
+      snapshot: null,
+      aiSide: { p1: !!aiSide?.p1, p2: !!aiSide?.p2 },
+      page: "battle",
+    }),
   pushSnapshot: (snapshot) => set({ snapshot }),
   finishBattle: (record) => {
     const records = [record, ...get().records].slice(0, 100);
@@ -107,7 +118,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
   detachSession: () => {
     get().session?.destroy();
-    set({ session: null, snapshot: null });
+    set({ session: null, snapshot: null, aiSide: { p1: false, p2: false } });
   },
   loadRecords: () => set({ records: storage.loadRecords() }),
   removeRecord: (id) => set({ records: storage.deleteRecord(id) }),
@@ -138,6 +149,11 @@ export const useApp = create<AppState>((set, get) => ({
     if (pos < 0 || target < 0 || target >= cur.length) return;
     [cur[pos], cur[target]] = [cur[target]!, cur[pos]!];
     picks[side] = cur;
+    set({ picks });
+  },
+  setPicks: (side, order) => {
+    const picks = { ...get().picks };
+    picks[side] = order;
     set({ picks });
   },
 }));

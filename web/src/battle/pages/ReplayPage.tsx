@@ -15,7 +15,9 @@ import type { StoredBattleRecord } from "../storage";
 import { ReplayFeedController } from "../replay-feed";
 import { importShowdown } from "../../team/showdown";
 import { dexFor } from "../../data";
+import { FORMAT_CATALOG } from "../../data/formats";
 import { BattleStagePane } from "../components/stage";
+import { ANIM_SPEED_PRESETS } from "../anim";
 import { turnGroups, TurnLogView } from "../turnLog";
 
 /** 记录的最大回合（进度条上界：choices 模式按指令回合，日志模式按分组数） */
@@ -37,6 +39,7 @@ export function ReplayPage(): JSX.Element {
   const record = useApp((s) => s.replayRecord);
   const closeReplay = useApp((s) => s.closeReplay);
   const settings = useApp((s) => s.settings);
+  const updateSettings = useApp((s) => s.updateSettings);
   const format = useApp((s) => s.format);
 
   const hasSim = !!(record?.seed && record?.choices?.length);
@@ -119,6 +122,59 @@ export function ReplayPage(): JSX.Element {
     return () => window.clearInterval(iv);
   }, [playing, hasSim, maxTurn, settings.animationSpeed, feedTo, applyTurn]);
 
+  /** 统一跳转：前进走单调 feed；向后跳转引擎不可回卷 = 重建会话后直灌到目标回合 */
+  const seek = useCallback(
+    (turn: number) => {
+      setPlaying(false);
+      const next = Math.max(0, Math.min(maxTurn, turn));
+      if (hasSim && next < curTurnRef.current) {
+        rebuildTargetRef.current = next > 0 ? next : null;
+        applyTurn(next);
+        setResetKey((k) => k + 1);
+        return;
+      }
+      applyTurn(next);
+      if (hasSim && next > curTurnRef.current) void feedTo(next);
+    },
+    [applyTurn, feedTo, hasSim, maxTurn],
+  );
+  const step = useCallback(
+    (delta: number) => {
+      seek(curTurnRef.current + delta);
+    },
+    [seek],
+  );
+  const jumpTo = useCallback(
+    (turn: number) => {
+      seek(turn);
+    },
+    [seek],
+  );
+
+  const done = curTurn >= maxTurn;
+
+  // 回放快捷键：←/→ 切换回合，空格 播放/暂停（无条件调用 hook，无记录时早退）
+  useEffect(() => {
+    if (!record) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        if (curTurnRef.current >= maxTurn) jumpTo(0);
+        else setPlaying((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [record, maxTurn, step, jumpTo]);
+
   if (!record) {
     return (
       <div className="page">
@@ -129,33 +185,21 @@ export function ReplayPage(): JSX.Element {
     );
   }
 
-  /** 统一跳转：前进走单调 feed；向后跳转引擎不可回卷 = 重建会话后直灌到目标回合 */
-  const seek = (turn: number) => {
-    setPlaying(false);
-    const next = Math.max(0, Math.min(maxTurn, turn));
-    if (hasSim && next < curTurnRef.current) {
-      rebuildTargetRef.current = next > 0 ? next : null;
-      applyTurn(next);
-      setResetKey((k) => k + 1);
-      return;
-    }
-    applyTurn(next);
-    if (hasSim && next > curTurnRef.current) void feedTo(next);
-  };
-  const step = (delta: number) => {
-    seek(curTurnRef.current + delta);
-  };
-  const jumpTo = (turn: number) => {
-    seek(turn);
-  };
-
-  const done = curTurn >= maxTurn;
+  const formatTitle =
+    FORMAT_CATALOG.find((f) => f.id === record.formatid)?.zhName ?? record.formatid;
+  const activePresetId = !settings.animation
+    ? "instant"
+    : settings.animationSpeed <= 240
+      ? "2x"
+      : settings.animationSpeed <= 340
+        ? "1.5x"
+        : "1x";
 
   return (
     <div className="page page-replay">
       <div className="page-head-row">
         <h1>
-          回放 · <span className="muted">{record.formatid}</span> · 第 {curTurn}/{maxTurn} 回合
+          回放 · <span className="muted">{formatTitle}</span> · 第 {curTurn}/{maxTurn} 回合
           {!hasSim && <span className="muted">（日志揭示模式：该记录无指令序列，不重演舞台）</span>}
         </h1>
         <div className="grow" />
@@ -170,7 +214,7 @@ export function ReplayPage(): JSX.Element {
         <button
           className="primary"
           onClick={() => (done ? jumpTo(0) : setPlaying((p) => !p))}
-          title={hasSim ? "" : "旧记录/官方日志无指令序列，仅逐回合步进日志"}
+          title={hasSim ? "空格键切换播放/暂停" : "旧记录/官方日志无指令序列，仅逐回合步进日志"}
         >
           {done ? "↺ 重播" : playing ? "⏸ 暂停" : "▶ 播放"}
         </button>
@@ -185,6 +229,18 @@ export function ReplayPage(): JSX.Element {
           onChange={(e) => jumpTo(Number(e.target.value))}
           style={{ flex: 1 }}
         />
+        <div className="speed-seg" role="group" aria-label="回放倍速">
+          {ANIM_SPEED_PRESETS.filter((p) => p.enabled).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={activePresetId === p.id ? "on" : ""}
+              onClick={() => updateSettings({ animation: true, animationSpeed: p.speedMs })}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
         <span className="muted">
           {record.winner} · {record.turns} 回合
         </span>

@@ -97,12 +97,81 @@ describe("M4 P2 金标准回放整局驱动", () => {
         if (s.popup) {
           popupCount += 1;
           expect(
-            s.popup.tone in { dmg: 1, heal: 1, crit: 1, super: 1, resisted: 1, immune: 1 },
+            s.popup.tone in
+              {
+                dmg: 1,
+                heal: 1,
+                crit: 1,
+                super: 1,
+                resisted: 1,
+                immune: 1,
+                boost: 1,
+                unboost: 1,
+                status: 1,
+                miss: 1,
+              },
           ).toBe(true);
         }
       }
     }
     // 样本应产出可观数量的飘字（replay 语料 -damage/-heal 行数百条）
     expect(popupCount).toBeGreaterThan(50);
+  });
+});
+
+describe("对战动画升级：属性着色 / 能力升降 / 状态 / 落空 / 反伤吸血 / 百分比", () => {
+  it("招式属性传递至出手与直接受击，但不污染 [from] 持续伤害", () => {
+    const steps = linesToSteps(
+      [
+        "|switch|p2a: Foe|Scizor, L50|100/100",
+        "|move|p1a: Charizard|Flamethrower|p2a: Foe",
+        "|-damage|p2a: Foe|20/100",
+        "|-damage|p2a: Foe|8/100|[from] brn",
+      ],
+      1,
+      {
+        categoryOf: () => "special",
+        typeOf: () => "火",
+      },
+    );
+    expect(steps[1]!.kind).toBe("lunge");
+    expect(steps[1]!.moveType).toBe("火");
+    expect(steps[2]!.kind).toBe("hit");
+    expect(steps[2]!.moveType).toBe("火");
+    expect(steps[3]!.kind).toBe("hit");
+    expect(steps[3]!.moveType).toBeUndefined();
+  });
+
+  it("能力升降 / 异常状态 / 未命中各自产生独立演出与可读飘字", () => {
+    const steps = linesToSteps([
+      "|-boost|p1a: Garchomp|atk|2",
+      "|-unboost|p2a: Incineroar|def|1",
+      "|-status|p2a: Incineroar|brn",
+      "|-miss|p1a: Garchomp|p2a: Incineroar",
+    ]);
+    expect(steps.map((s) => s.kind)).toEqual(["boost", "unboost", "status", "miss"]);
+    expect(steps.map((s) => [s.popup?.text, s.popup?.tone])).toEqual([
+      ["攻击 ↑↑", "boost"],
+      ["防御 ↓", "unboost"],
+      ["🔥 灼伤", "status"],
+      ["未命中!", "miss"],
+    ]);
+  });
+
+  it("反伤与吸血识别 variant，非 100 上限 HP 输出 pctText", () => {
+    const steps = eventsToSteps(
+      [
+        parseLogLine("|-damage|p1a: Garchomp|154/200|[from] item: Life Orb"),
+        parseLogLine("|-heal|p1a: Garchomp|194/200|[from] drain|[of] p2a: Foe"),
+      ],
+      1,
+      { initialHp: { "p1: Garchomp": [200, 200] } },
+    );
+    expect(steps[0]!.variant).toBe("recoil");
+    expect(steps[0]!.popup?.text).toBe("-46");
+    expect(steps[0]!.popup?.pctText).toBe("-23%");
+    expect(steps[1]!.variant).toBe("drain");
+    expect(steps[1]!.popup?.text).toBe("+40");
+    expect(steps[1]!.popup?.pctText).toBe("+20%");
   });
 });

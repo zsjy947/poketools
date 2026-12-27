@@ -1,35 +1,138 @@
-/* 指令面板组件（RM-12 自 BattleView.tsx 纯位移拆出，无行为变更）：
- * SideCommandPanel / liveMoveSlots / MoveOrders / ForceSwitchChoice /
- * TeamPreviewChoice / describeChoice 及其助手 */
+/* 指令面板组件（RM-12 自 BattleView.tsx 拆出 + 招式卡/相性提示/双打目标/键盘快捷键升级）：
+ * SideCommandPanel / liveMoveSlots / moveEffectiveness / MoveOrders /
+ * ForceSwitchChoice / TeamPreviewChoice / describeChoice 及其助手 */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { useApp } from "../store";
-import type { SideSlot } from "../../engine-adapter";
+import type { BattleSession, SideSlot } from "../../engine-adapter";
 import type { RequestChoice } from "../../engine-adapter/session";
-import { dexFor, moveView, speciesView, TYPE_ZH, zhLine } from "../../data";
+import { dexFor, moveView, speciesView, STATUS_ZH, TYPE_ZH, zhLine } from "../../data";
+import { CHART } from "../../data/damage";
 import type { Dex } from "../../data/dex-types";
+import { STATUS_ICON } from "../field";
+import type { TargetHighlight } from "./stage";
 
 type ActiveSlotData = NonNullable<NonNullable<RequestChoice["active"]>[number]>;
+
+/** 快捷属性相性计算（只读复用 data/damage.ts 的 CHART，供招式按钮展示克制提示）。
+ *  变化招式或属性缺失返回 null；其余返回倍率（0 / 0.25 / 0.5 / 1 / 2 / 4）。 */
+export function moveEffectiveness(
+  moveTypeZh: string | undefined,
+  category: "physical" | "special" | "status" | undefined,
+  defenderTypesZh: string[],
+): number | null {
+  if (!moveTypeZh || category === "status" || defenderTypesZh.length === 0) return null;
+  const row = CHART[moveTypeZh];
+  if (!row) return null;
+  let mult = 1;
+  for (const dt of defenderTypesZh) {
+    if (!dt) continue;
+    mult *= row[dt] ?? 1;
+  }
+  return mult;
+}
+
+function effBadgeOf(mult: number | null): { text: string; cls: string } | null {
+  if (mult === null || mult === 1) return null;
+  if (mult === 0) return { text: "0× 无效", cls: "eff-immune" };
+  if (mult >= 4) return { text: "4× 绝佳", cls: "eff-super4" };
+  if (mult >= 2) return { text: "2× 绝佳", cls: "eff-super" };
+  if (mult <= 0.25) return { text: "¼× 不好", cls: "eff-resist" };
+  return { text: "½× 不好", cls: "eff-resist" };
+}
+
+interface FieldMonMeta {
+  slotIdx: number;
+  nameZh: string;
+  typesZh: string[];
+  fainted: boolean;
+  hpPct: number;
+}
+
+/** 从快照与引擎窥视提取某侧在场宝可梦（按槽位序），供目标按钮显示实名与相性提示 */
+function activeMonsOf(
+  side: SideSlot,
+  snapshot: NonNullable<ReturnType<typeof useApp.getState>["snapshot"]>,
+  session: BattleSession | null,
+  dex: Dex,
+): FieldMonMeta[] {
+  const st = snapshot.sides[side];
+  const peek = session?.enginePeek();
+  const engList = peek?.mons[side] ?? [];
+  return st.active.map((ident, slotIdx) => {
+    const mon = st.bench.find((m) => m.ident === ident);
+    const eng = engList.find((e) => e.ident === ident);
+    const spName = mon?.details.split(",")[0]?.trim() ?? "";
+    const sp = dex.species.get(spName);
+    const nameId = sp.exists ? sp.id : spName.toLowerCase().replace(/ /g, "-");
+    const nameZh = mon ? zhNameOf(dex, nameId) : "空位";
+    let typesZh: string[] = [];
+    if (eng?.types?.length) {
+      typesZh = eng.types.map((t) => TYPE_ZH[t] ?? t);
+    } else if (mon?.terastallized && mon.teraType && mon.teraType !== "Stellar") {
+      typesZh = [TYPE_ZH[mon.teraType] ?? mon.teraType];
+    } else if (sp.exists) {
+      typesZh = sp.types.map((t) => TYPE_ZH[t] ?? t);
+    }
+    const hpPct = mon && mon.maxhp > 0 ? Math.round((mon.hp / mon.maxhp) * 100) : 0;
+    return { slotIdx, nameZh, typesZh, fainted: !mon || mon.fainted, hpPct };
+  });
+}
 
 export function SideCommandPanel(props: {
   side: SideSlot;
   snapshot: NonNullable<ReturnType<typeof useApp.getState>["snapshot"]>;
   dex: ReturnType<typeof dexFor>;
+  onHoverTarget?: ((t: TargetHighlight | null) => void) | undefined;
 }): JSX.Element {
-  const { side, snapshot, dex } = props;
+  const { side, snapshot, dex, onHoverTarget } = props;
   const session = useApp((s) => s.session);
+  const aiSide = useApp((s) => s.aiSide);
   const req = snapshot.requests[side];
   const awaiting = snapshot.pending.includes(side);
-  const label = side === "p1" ? "阵营 A" : "阵营 B";
+  const isAi = aiSide[side];
+  const isForceSwitch = awaiting && !!req?.forceSwitch;
+  const label = side === "p1" ? "阵营 A（我方）" : "阵营 B（对方）";
+  const otherSide: SideSlot = side === "p1" ? "p2" : "p1";
   const choose = (choice: string) => {
+    onHoverTarget?.(null);
     if (session) void session.choose(side, choice);
   };
 
+  // 本侧是否是当前唯一等待人工指令的侧（单人控单侧 / 另一侧已下达时启用 1-4/Enter 快捷键）
+  const soleHumanPending =
+    awaiting && !isAi && (!snapshot.pending.includes(otherSide) || aiSide[otherSide]);
+
+  const foeMons = useMemo(
+    () => activeMonsOf(otherSide, snapshot, session, dex),
+    [otherSide, snapshot, session, dex],
+  );
+  const allyMons = useMemo(
+    () => activeMonsOf(side, snapshot, session, dex),
+    [side, snapshot, session, dex],
+  );
+
+  const statusPill = (() => {
+    if (snapshot.phase === "finished") return { text: "对局结束", cls: "pill-done" };
+    if (isAi) return { text: "🤖 AI 托管", cls: "pill-ai" };
+    if (isForceSwitch) return { text: "🚨 被迫换人", cls: "pill-urgent" };
+    if (awaiting) return { text: "⚡ 等待下令", cls: "pill-wait" };
+    return { text: "✓ 已下达", cls: "pill-ready" };
+  })();
+
   return (
-    <div className={"side-panel sp-" + side + (awaiting ? " awaiting" : "")}>
+    <div
+      className={
+        "side-panel sp-" +
+        side +
+        (awaiting && !isAi ? " awaiting" : "") +
+        (isForceSwitch ? " force-switch" : "")
+      }
+    >
       <div className="side-panel-head">
-        <b>{label}</b>
-        <span className="muted">{awaiting ? "⏳待指令" : "已下达 / 等待结算"}</span>
+        <b className={"sp-title sp-title-" + side}>{label}</b>
+        <span className={"sp-pill " + statusPill.cls}>{statusPill.text}</span>
       </div>
       {snapshot.lastError && snapshot.lastError.side === side && (
         <div className="alert warn">
@@ -39,17 +142,30 @@ export function SideCommandPanel(props: {
       )}
       {snapshot.phase === "finished" ? (
         <div className="battle-result">
-          <b>对局结束：{snapshot.winner}</b>
-          <button
-            onClick={() => {
-              useApp.getState().detachSession();
-              useApp.getState().go("home");
-            }}
-          >
-            返回主页
-          </button>
-          <button onClick={() => useApp.getState().go("records")}>查看记录</button>
+          <div className="br-winner">🏆 对局结束：{snapshot.winner || "平局"}</div>
+          <div className="br-actions">
+            <button
+              className="primary"
+              onClick={() => {
+                useApp.getState().detachSession();
+                useApp.getState().go("preview");
+              }}
+            >
+              再来一局
+            </button>
+            <button onClick={() => useApp.getState().go("records")}>查看记录</button>
+            <button
+              onClick={() => {
+                useApp.getState().detachSession();
+                useApp.getState().go("home");
+              }}
+            >
+              返回主页
+            </button>
+          </div>
         </div>
+      ) : isAi ? (
+        <div className="choices locked ai-locked">🤖 由随机 AI 自动思考并下达指令…</div>
       ) : awaiting && req ? (
         <div className={"choices choices-" + side}>
           {req.teamPreview && (
@@ -60,10 +176,24 @@ export function SideCommandPanel(props: {
             />
           )}
           {req.forceSwitch && <ForceSwitchChoice req={req} dex={dex} onChoose={choose} />}
-          {req.active && <MoveOrders req={req} dex={dex} onChoose={choose} side={side} />}
+          {req.active && (
+            <MoveOrders
+              req={req}
+              dex={dex}
+              onChoose={choose}
+              side={side}
+              foeMons={foeMons}
+              allyMons={allyMons}
+              soleHumanPending={soleHumanPending}
+              onHoverTarget={onHoverTarget}
+            />
+          )}
         </div>
       ) : (
-        <div className="choices locked">等待该阵营收到新指令请求…</div>
+        <div className="choices locked">
+          <span className="locked-dot" aria-hidden="true" />
+          已提交本回合指令，等待另一侧或结算完成…
+        </div>
       )}
     </div>
   );
@@ -93,15 +223,26 @@ interface SlotSwitch {
 }
 type SlotChoice = SlotSel | SlotSwitch;
 
-/**
- * 招式回合指令（多槽合成）：双打时每只在场宝可梦一条指令，逐槽选择后统一「下达指令」。
- * 支持机制按钮（太晶/极巨用图标点亮，Mega/Z 为文字按钮；同一精灵的机制互斥）、
- * 目标选择（双打需目标的招式）、主动换人。
- */
+/** 解析 condition 字符串（"82/194 brn" / "0 fnt"）→ 百分比与状态码 */
+function parseCondInfo(cond: string): {
+  pct: number;
+  status?: string | undefined;
+  fainted: boolean;
+} {
+  if (!cond || cond.includes("fnt")) return { pct: 0, fainted: true };
+  const segs = cond.trim().split(/\s+/);
+  const nums = (segs[0] ?? "").split("/").map(Number);
+  const a = nums[0];
+  const b = nums[1];
+  const pct =
+    a !== undefined && b !== undefined && Number.isFinite(a) && Number.isFinite(b) && b > 0
+      ? Math.round((a / b) * 100)
+      : 100;
+  return { pct, status: segs[1], fainted: false };
+}
+
 /** 招式回合可行动槽位：req.active[i] 与场上第 i 只（含濒死，按槽序）对齐，
- *  只保留**该槽位宝可梦存活**的槽。不能按「前 N 个」截取——左侧（槽 0）阵亡时
- *  前槽恰好是濒死者的招式数据，会出现「名字=右侧存活者、招式=左侧阵亡者」的错位；
- *  引擎对濒死槽自动 pass（getChoiceIndex），指令仍按存活槽的场地序拼装。 */
+ *  只保留**该槽位宝可梦存活**的槽。 */
 export function liveMoveSlots(req: RequestChoice): Array<{
   a: ActiveSlotData;
   /** 场地槽位（0=左/单打位，1=右）；目标缺省与「左/右」标签按它取值 */
@@ -123,20 +264,19 @@ function MoveOrders(props: {
   dex: Dex;
   onChoose: (c: string) => void;
   side: SideSlot;
+  foeMons: FieldMonMeta[];
+  allyMons: FieldMonMeta[];
+  soleHumanPending: boolean;
+  onHoverTarget?: ((t: TargetHighlight | null) => void) | undefined;
 }): JSX.Element {
-  const { req, dex, onChoose } = props;
+  const { req, dex, onChoose, side, foeMons, allyMons, soleHumanPending, onHoverTarget } = props;
+  const otherSide: SideSlot = side === "p1" ? "p2" : "p1";
   const mons = req.side?.pokemon ?? [];
-  // 引擎对濒死槽自动 pass（side.getChoiceIndex）：只渲染存活宝可梦对应的槽，
-  // 多发指令会被拒（You sent more choices than unfainted Pokémon）
   const slots = liveMoveSlots(req);
-  // hooks 一律无条件调用：无可行动槽的早退转为渲染分支（原 return 位于 useState 之前
-  // 违反 hooks 规则；当前不可达纯防御，整理后行为不变）
   const noSlots = slots.length === 0;
   // 目标选择取决于场地槽位数（双打残局单在场仍需指定目标），而非存活数
   const doubles = mons.filter((m) => m.active).length > 1;
   const [sel, setSel] = useState<Record<number, SlotChoice>>({});
-  /** 机制声明独立于招式选择（槽位 → mega/zmove/dynamax/terastallize）：
-   *  先点机制再选招、或先选招再点机制均生效（引擎指令为 move N + mech 的后缀） */
   const [mechSel, setMechSel] = useState<Record<number, string | undefined>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -147,8 +287,8 @@ function MoveOrders(props: {
   }, [req]);
 
   const benchOf = (req.side?.pokemon ?? [])
-    .map((p, i) => ({ p, i }))
-    .filter((x) => !x.p.active && !x.p.condition.includes("fnt"));
+    .map((p, i) => ({ p, i, cond: parseCondInfo(p.condition) }))
+    .filter((x) => !x.p.active && !x.cond.fainted);
 
   const toggleMech = (slot: number, mech: string) => {
     setMechSel((prev) => ({ ...prev, [slot]: prev[slot] === mech ? undefined : mech }));
@@ -191,6 +331,34 @@ function MoveOrders(props: {
     onChoose(parts.join(", "));
   };
 
+  // 键盘快捷键（仅当本侧为唯一待人工操作侧时生效）：1~4 选招，Enter 确认下达
+  useEffect(() => {
+    if (!soleHumanPending || noSlots || submitted) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key >= "1" && e.key <= "4") {
+        const idx = Number(e.key) - 1;
+        const targetSlot = slots.find((s) => !sel[s.i]) ?? slots[0];
+        if (!targetSlot) return;
+        const mv = targetSlot.a.moves[idx];
+        if (!mv || mv.disabled) return;
+        e.preventDefault();
+        setSlot(targetSlot.i, {
+          kind: "move",
+          moveIdx: idx,
+          target: smartDefaultTarget(mv.target, targetSlot.i, foeMons),
+        });
+      } else if (e.key === "Enter" && allChosen) {
+        e.preventDefault();
+        submit();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   if (noSlots) {
     return (
       <div>
@@ -202,54 +370,111 @@ function MoveOrders(props: {
     );
   }
 
+  // 解析用于相性提示的防守方属性（双打按已选对手目标，否则取首只存活对手）
+  const defenderTypesFor = (cur: SlotChoice | undefined): string[] => {
+    if (cur?.kind === "move" && cur.target != null && cur.target > 0) {
+      const f = foeMons[cur.target - 1];
+      if (f && !f.fainted && f.typesZh.length > 0) return f.typesZh;
+    }
+    const alive = foeMons.find((f) => !f.fainted && f.typesZh.length > 0);
+    return alive?.typesZh ?? [];
+  };
+
+  const targetMetaOf = (
+    loc: number,
+  ): { label: string; name: string; disabled: boolean; hl: TargetHighlight } => {
+    const isFoe = loc > 0;
+    const idx = Math.abs(loc) - 1;
+    const m = isFoe ? foeMons[idx] : allyMons[idx];
+    const pos = `${isFoe ? "对手" : "己方"}${idx === 0 ? "左" : "右"}`;
+    const alive = !!m && !m.fainted;
+    return {
+      label: pos,
+      name: alive ? m.nameZh : "空位",
+      disabled: !alive,
+      hl: { side: isFoe ? otherSide : side, slot: idx },
+    };
+  };
+
   return (
     <div className="orders">
       {slots.map((s) => {
         const cur = sel[s.i];
-        // 槽位级目标行：作用于当前选中的招式（未选招 / 全体类招式时整行置灰）
         const curMove = cur?.kind === "move" ? s.a.moves[cur.moveIdx] : undefined;
         const targetUsable = doubles && !!curMove?.target && !NO_TARGET.includes(curMove.target);
+        const defTypes = defenderTypesFor(cur);
+        const chosenText = cur
+          ? describeChoice(cur, s.a.moves, dex, doubles, mechSel[s.i], foeMons, allyMons)
+          : "";
         return (
-          <div key={s.i} className="order-slot">
+          <div key={s.i} className={"order-slot" + (cur ? " chosen" : "")}>
             <div className="slot-head">
-              <b>{slots.length > 1 ? (s.i === 0 ? "左侧" : "右侧") : "行动"}</b>
-              <span className="muted">{zhDetails(s.mon.details, dex)}</span>
-              {cur && (
-                <span className="muted">
-                  → {describeChoice(cur, s.a.moves, dex, doubles, mechSel[s.i])}
-                </span>
-              )}
+              <span className="slot-pos">
+                {slots.length > 1 ? (s.i === 0 ? "左位" : "右位") : "出战"}
+              </span>
+              <b className="slot-mon-name">{zhDetails(s.mon.details, dex)}</b>
+              {chosenText && <span className="slot-chosen-tag">→ {chosenText}</span>}
             </div>
             <div className="move-grid">
               {s.a.moves.map((m, i) => {
-                // 走 data 层 moveView（category 已归一小写；直读引擎的首字母大写会让分类全落「变化」）
                 const mv = moveView(dex, m.id);
                 const on = cur?.kind === "move" && cur.moveIdx === i;
+                const eff = moveEffectiveness(mv?.type, mv?.category, defTypes);
+                const effBadge = effBadgeOf(eff);
+                const lowPp = m.maxpp > 0 && m.pp <= Math.max(1, Math.floor(m.maxpp * 0.25));
+                const catCls =
+                  mv?.category === "physical"
+                    ? "cat-phys"
+                    : mv?.category === "special"
+                      ? "cat-spec"
+                      : "cat-stat";
+                const catZh =
+                  mv?.category === "physical"
+                    ? "物理"
+                    : mv?.category === "special"
+                      ? "特殊"
+                      : "变化";
+                const typeStyle: CSSProperties = mv?.type
+                  ? ({ "--mv-type-color": `var(--type-${mv.type})` } as CSSProperties)
+                  : {};
                 return (
                   <div key={i} className="move-cell">
                     <button
                       disabled={m.disabled}
                       className={"move-btn" + (on ? " on" : "")}
+                      style={typeStyle}
                       onClick={() =>
                         setSlot(s.i, {
                           kind: "move",
                           moveIdx: i,
-                          target: defaultTarget(m.target, s.i),
+                          target: smartDefaultTarget(m.target, s.i, foeMons),
                         })
                       }
-                      title={mv?.desc ?? ""}
+                      title={
+                        `${zhMoveName(dex, m.id, m.move)}` +
+                        (mv?.type ? ` [${mv.type}/${catZh}]` : "") +
+                        (mv?.basePower ? ` 威力 ${mv.basePower}` : "") +
+                        (mv?.desc ? `\n${mv.desc}` : "")
+                      }
                     >
-                      <span className="mv-name">{zhMoveName(dex, m.id, m.move)}</span>
-                      <span className="mv-meta muted">
-                        {mv?.type ?? ""} ·{" "}
-                        {mv?.category === "physical"
-                          ? "物理"
-                          : mv?.category === "special"
-                            ? "特殊"
-                            : "变化"}
+                      <span className="mv-main">
+                        <span className="mv-name">
+                          {soleHumanPending && !doubles && <kbd className="mv-kbd">{i + 1}</kbd>}
+                          {zhMoveName(dex, m.id, m.move)}
+                        </span>
+                        {effBadge && (
+                          <span className={"mv-eff " + effBadge.cls}>{effBadge.text}</span>
+                        )}
                       </span>
-                      <span className="mv-pp muted">
-                        PP {m.pp}/{m.maxpp}
+                      <span className="mv-sub">
+                        {mv?.type && <span className="mv-type-pill">{mv.type}</span>}
+                        <span className={"mv-cat-pill " + catCls}>{catZh}</span>
+                        {mv && mv.basePower > 0 && (
+                          <span className="mv-power">威力 {mv.basePower}</span>
+                        )}
+                        <span className={"mv-pp" + (lowPp ? " low" : "")}>
+                          PP {m.pp}/{m.maxpp}
+                        </span>
                       </span>
                     </button>
                   </div>
@@ -286,25 +511,45 @@ function MoveOrders(props: {
                   mechBtn(mechSel[s.i], "zmove", "Z 招式", () => toggleMech(s.i, "zmove"))}
               </div>
             )}
-            {/* 槽位级目标选择：双打常驻一行（作用于已选招式；其余置灰） */}
+            {/* 槽位级目标选择：双打常驻，展示真实目标宝可梦名称 + 悬停联动舞台瞄准环 */}
             {doubles && (
               <div className={"target-row slot-target" + (targetUsable ? "" : " off")}>
-                <span className="muted">目标</span>
-                {[1, 2, -1, -2].map((loc) => (
-                  <button
-                    key={loc}
-                    disabled={!targetUsable}
-                    className={
-                      "mini" +
-                      (targetUsable && cur?.kind === "move" && cur.target === loc ? " on" : "")
-                    }
-                    onClick={() => {
-                      if (cur?.kind === "move") setSlot(s.i, { ...cur, target: loc });
-                    }}
-                  >
-                    {loc > 0 ? `对手${loc === 1 ? "左" : "右"}` : `己方${loc === -1 ? "左" : "右"}`}
-                  </button>
-                ))}
+                <span className="target-lbl">目标</span>
+                <div className="target-btns">
+                  {[1, 2, -1, -2].map((loc) => {
+                    const meta = targetMetaOf(loc);
+                    const isSelf = loc < 0 && Math.abs(loc) - 1 === s.i;
+                    const active = targetUsable && cur?.kind === "move" && cur.target === loc;
+                    const dis =
+                      !targetUsable ||
+                      meta.disabled ||
+                      (isSelf && curMove?.target === "adjacentAlly");
+                    return (
+                      <button
+                        key={loc}
+                        disabled={dis}
+                        className={
+                          "mini target-btn" +
+                          (loc > 0 ? " is-foe" : " is-ally") +
+                          (active ? " on" : "")
+                        }
+                        onMouseEnter={() => {
+                          if (!dis) onHoverTarget?.(meta.hl);
+                        }}
+                        onMouseLeave={() => onHoverTarget?.(null)}
+                        onClick={() => {
+                          if (cur?.kind === "move") {
+                            setSlot(s.i, { ...cur, target: loc });
+                            onHoverTarget?.(meta.hl);
+                          }
+                        }}
+                      >
+                        <span className="tb-pos">{meta.label}</span>
+                        <span className="tb-name">{meta.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {benchOf.length > 0 && (
@@ -315,10 +560,16 @@ function MoveOrders(props: {
                     {benchOf.map((b) => (
                       <button
                         key={b.i}
-                        className={"mini" + (cur.benchIdx === b.i ? " on" : "")}
+                        className={"mini switch-mon-btn" + (cur.benchIdx === b.i ? " on" : "")}
                         onClick={() => setSlot(s.i, { kind: "switch", benchIdx: b.i })}
                       >
-                        {zhDetails(b.p.details, dex)}
+                        <span>{zhDetails(b.p.details, dex)}</span>
+                        <span className="sm-hp">{b.cond.pct}%</span>
+                        {b.cond.status && (
+                          <span className="sm-st">
+                            {STATUS_ICON[b.cond.status] ?? STATUS_ZH[b.cond.status]}
+                          </span>
+                        )}
                       </button>
                     ))}
                     <button className="mini" onClick={() => setSlot(s.i, undefined)}>
@@ -338,7 +589,7 @@ function MoveOrders(props: {
                       if (free) setSlot(s.i, { kind: "switch", benchIdx: free.i });
                     }}
                   >
-                    改为换人
+                    ↻ 改为换人
                   </button>
                 )}
               </div>
@@ -346,16 +597,22 @@ function MoveOrders(props: {
           </div>
         );
       })}
-      <button className="primary" disabled={!allChosen || submitted} onClick={submit}>
-        {submitted ? "已下达，等待结算…" : "下达指令"}
+      <button
+        className="primary submit-order-btn"
+        disabled={!allChosen || submitted}
+        onClick={submit}
+      >
+        {submitted
+          ? "已下达，等待结算…"
+          : allChosen
+            ? `下达指令${soleHumanPending ? " (Enter)" : ""}`
+            : `请为全部槽位选择行动（${Object.keys(sel).length}/${slots.length}）`}
       </button>
     </div>
   );
 }
 
-/** 机制按钮：点亮 = 启用（对齐计算器交互）；同一槽位机制互斥（mechSel 单值）。
- *  与选招顺序无关——先点机制再选招、或先选招再点机制，提交时统一作为 move 指令后缀。
- *  太晶/极巨走图标（/assets/mechanism，点亮提亮），Mega/Z 为文字按钮。 */
+/** 机制按钮：点亮 = 启用；同一槽位机制互斥（mechSel 单值）。 */
 function mechBtn(
   current: string | undefined,
   mech: string,
@@ -394,9 +651,7 @@ function teraTypeOf(req: RequestChoice, slotOrdinal: number): string | undefined
   return TYPE_ZH[t] ?? (t === "Stellar" ? "星晶" : t);
 }
 
-/** 被迫换人（多槽）：forceSwitch 每个槽位一条 switch/pass。
- *  替补不足时空位数 > 存活替补数：可交互槽 = 存活替补数（每槽必选），其余空位自动 pass
- *  （引擎 choosePass 的 forcedPassesLeft 语义 = 空位数 − 可换上的替补数），不阻塞确认。 */
+/** 被迫换人（多槽）：forceSwitch 每个槽位一条 switch/pass，带替补 HP% 与状态提示。 */
 function ForceSwitchChoice(props: {
   req: RequestChoice;
   dex: ReturnType<typeof dexFor>;
@@ -405,8 +660,8 @@ function ForceSwitchChoice(props: {
   const { req, dex, onChoose } = props;
   const needs = (req.forceSwitch ?? []).map((n, i) => ({ n: !!n, i })).filter((x) => x.n);
   const benchOf = (req.side?.pokemon ?? [])
-    .map((p, i) => ({ p, i }))
-    .filter((x) => !x.p.active && !x.p.condition.includes("fnt"));
+    .map((p, i) => ({ p, i, cond: parseCondInfo(p.condition) }))
+    .filter((x) => !x.p.active && !x.cond.fainted);
   const [sel, setSel] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -415,7 +670,6 @@ function ForceSwitchChoice(props: {
     setSubmitted(false);
   }, [req]);
 
-  // 需要交互选择的槽（前 min(空位, 替补) 个）；其余空位提交时自动 pass
   const choosable = needs.slice(0, benchOf.length);
   const passCount = needs.length - choosable.length;
 
@@ -442,21 +696,20 @@ function ForceSwitchChoice(props: {
 
   return (
     <div className="switch-grid">
-      <b>
-        选择换上场的宝可梦{needs.length > 1 ? `（${needs.length} 个空位）` : ""}
+      <div className="force-switch-banner">
+        🚨 请选择换上场的宝可梦{needs.length > 1 ? `（需补 ${needs.length} 位）` : ""}
         {passCount > 0 && <span className="muted">（替补不足：{passCount} 个空位将自动跳过）</span>}
-        ：
-      </b>
+      </div>
       {choosable.map((x, ordinal) => (
         <div key={x.i} className="order-slot">
           <div className="slot-head">
-            <b>{choosable.length > 1 ? `第 ${ordinal + 1} 个空位` : "空位"}</b>
+            <b>{choosable.length > 1 ? `第 ${ordinal + 1} 个空位` : "换上替补"}</b>
           </div>
           <div className="switch-row">
             {benchOf.map((b) => (
               <button
                 key={b.i}
-                className={"mini" + (sel[x.i] === b.i ? " on" : "")}
+                className={"mini switch-mon-btn" + (sel[x.i] === b.i ? " on" : "")}
                 onClick={() =>
                   setSel((prev) => {
                     const next = { ...prev };
@@ -467,13 +720,23 @@ function ForceSwitchChoice(props: {
                   })
                 }
               >
-                {zhDetails(b.p.details, dex)}
+                <span>{zhDetails(b.p.details, dex)}</span>
+                <span className="sm-hp">{b.cond.pct}%</span>
+                {b.cond.status && (
+                  <span className="sm-st">
+                    {STATUS_ICON[b.cond.status] ?? STATUS_ZH[b.cond.status]}
+                  </span>
+                )}
               </button>
             ))}
           </div>
         </div>
       ))}
-      <button className="primary" disabled={!allChosen || submitted} onClick={submit}>
+      <button
+        className="primary submit-order-btn"
+        disabled={!allChosen || submitted}
+        onClick={submit}
+      >
         {submitted ? "已确认，等待结算…" : "确认换人"}
       </button>
     </div>
@@ -500,25 +763,30 @@ function TeamPreviewChoice(props: {
       <b>
         上阵预览（{order.length}/{max}，按出招顺序点击）：
       </b>
-      {mons.map((p, i) => (
-        <button
-          key={p.ident}
-          className={order.includes(i) ? "on" : ""}
-          disabled={submitted}
-          onClick={() => {
-            const next = order.includes(i)
-              ? order.filter((x) => x !== i)
-              : order.length >= max
-                ? order
-                : [...order, i];
-            setOrder(next);
-          }}
-        >
-          {zhDetails(p.details, dex)}
-        </button>
-      ))}
+      {mons.map((p, i) => {
+        const pos = order.indexOf(i);
+        return (
+          <button
+            key={p.ident}
+            className={pos >= 0 ? "on" : ""}
+            disabled={submitted}
+            onClick={() => {
+              const next =
+                pos >= 0
+                  ? order.filter((x) => x !== i)
+                  : order.length >= max
+                    ? order
+                    : [...order, i];
+              setOrder(next);
+            }}
+          >
+            {pos >= 0 ? `${pos + 1}. ` : ""}
+            {zhDetails(p.details, dex)}
+          </button>
+        );
+      })}
       <button
-        className="primary"
+        className="primary submit-order-btn"
         disabled={order.length !== max || submitted}
         onClick={() => {
           setSubmitted(true);
@@ -537,6 +805,8 @@ function describeChoice(
   dex: Dex,
   doubles: boolean,
   mechSel?: string | undefined,
+  foeMons?: FieldMonMeta[],
+  allyMons?: FieldMonMeta[],
 ): string {
   if (c.kind === "switch") return "换人";
   const m = moves[c.moveIdx];
@@ -551,20 +821,27 @@ function describeChoice(
           : mechSel === "zmove"
             ? "（Z）"
             : "";
-  const target =
-    doubles && c.target !== undefined
-      ? `→${c.target > 0 ? "对手" : "己方"}${Math.abs(c.target) === 1 ? "左" : "右"}`
-      : "";
+  let target = "";
+  if (doubles && c.target !== undefined) {
+    const idx = Math.abs(c.target) - 1;
+    const list = c.target > 0 ? foeMons : allyMons;
+    const monName = list?.[idx]?.nameZh;
+    const pos = `${c.target > 0 ? "对手" : "己方"}${idx === 0 ? "左" : "右"}`;
+    target = ` → ${monName ? `${pos}·${monName}` : pos}`;
+  }
   return name + mech + target;
 }
 
-/** 目标缺省值（getAtLoc：正=对手槽，负=己方槽；adjacentAlly 系招式缺省指向同伴/自己） */
-/** 目标缺省值（getAtLoc：正=对手槽，负=己方槽；slotOrdinal 为**场地槽位**：
- *  左槽(0)的同伴=右槽(-2)，右槽(1)的同伴/自己=左槽(-1)；adjacentAlly 系招式按此缺省） */
-function defaultTarget(target: string | undefined, slotOrdinal: number): number | undefined {
+/** 智能目标缺省值：优先指向存活对手槽（左槽阵亡时自动指向右槽），队友招式指向同伴 */
+function smartDefaultTarget(
+  target: string | undefined,
+  slotOrdinal: number,
+  foeMons: FieldMonMeta[],
+): number | undefined {
   if (!target) return undefined;
   if (target === "adjacentAlly") return slotOrdinal === 0 ? -2 : -1;
   if (target === "adjacentAllyOrSelf") return slotOrdinal === 0 ? -1 : -2;
+  if (foeMons[0]?.fainted && foeMons[1] && !foeMons[1].fainted) return 2;
   return 1;
 }
 

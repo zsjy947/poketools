@@ -52,28 +52,64 @@ export class BattleErrorBoundary extends Component<
 export function BattleApp(): JSX.Element {
   const page = useApp((s) => s.page);
   const go = useApp((s) => s.go);
+  const session = useApp((s) => s.session);
+  const format = useApp((s) => s.format);
 
   useEffect(() => {
     hydrateTeams();
     useApp.getState().loadRecords();
   }, []);
 
-  const NAV: Array<{ id: typeof page; label: string }> = [
-    { id: "home", label: "赛制选择" },
-    { id: "team", label: "队伍编辑" },
-    { id: "preview", label: "上阵预览" },
+  const FLOW: Array<{ id: typeof page; step: string; label: string; live?: boolean }> = [
+    { id: "home", step: "1", label: "赛制选择" },
+    { id: "team", step: "2", label: "队伍编辑" },
+    { id: "preview", step: "3", label: "上阵预览" },
+    ...(session ? [{ id: "battle" as const, step: "4", label: "对战中", live: true }] : []),
+  ];
+  const UTILS: Array<{ id: typeof page; label: string }> = [
     { id: "records", label: "对局记录" },
     { id: "settings", label: "设置" },
   ];
 
   return (
     <div className="battle-section">
-      <div className="section-nav">
-        {NAV.map((n) => (
-          <button key={n.id} className={page === n.id ? "on" : ""} onClick={() => go(n.id)}>
-            {n.label}
-          </button>
-        ))}
+      <div className="section-nav battle-flow-nav">
+        <div className="flow-steps" role="navigation" aria-label="对战流程">
+          {FLOW.map((n, idx) => (
+            <button
+              key={n.id}
+              className={
+                "flow-step-btn" + (page === n.id ? " on" : "") + (n.live ? " is-live" : "")
+              }
+              onClick={() => go(n.id)}
+            >
+              <span className="flow-step-num">{n.step}</span>
+              <span>{n.label}</span>
+              {idx < FLOW.length - 1 && (
+                <span className="flow-sep" aria-hidden="true">
+                  ›
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {format && page !== "home" && (
+          <span className="nav-format-tag" title={format.name}>
+            {format.zhName}
+          </span>
+        )}
+        <div className="grow" />
+        <div className="flow-utils">
+          {UTILS.map((n) => (
+            <button
+              key={n.id}
+              className={page === n.id || (n.id === "records" && page === "replay") ? "on" : ""}
+              onClick={() => go(n.id)}
+            >
+              {n.label}
+            </button>
+          ))}
+        </div>
       </div>
       <BattleErrorBoundary>
         {page === "home" && <HomePage />}

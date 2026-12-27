@@ -1,25 +1,29 @@
 /**
- * 动画演出（FR-08 → M4 P2 重构）：事件流 → 演出步骤**队列串播**（CSS 关键帧驱动）。
+ * 动画演出（FR-08 → M4 P2 → 对战表现升级）：事件流 → 演出步骤**队列串播**（CSS 关键帧 + 特效层驱动）。
  *
  * - eventsToSteps/linesToSteps 纯函数映射可单测（事件序 = 演出序，逐条串播）；
- * - useBattleAnimQueue 组件侧按队列顺序消费：当前步骤挂类 → 到时摘类 → 下一步骤，
- *   节奏对齐 Showdown 客户端演出观感（可整体跳过：动画关闭直落终态）；
- * - 位移风格（style）：按招式类别（物理=突进/特殊=蓄能/变化=低幅起手），
- *   方向由精灵 data-side 决定（CSS 侧）；
- * - 伤害飘字（popup）：从事件流的 HP 段（"82/194"）与 initialHp 种子推每次扣/回血量，
- *   命中要害/效果拔群/收效甚微/无效着色（-crit/-supereffective/-resisted/-immune 后置关联）。
+ * - useBattleAnimQueue 组件侧按队列顺序消费：当前步骤挂类 + 传递时长/属性色/变体 → 到时摘类 → 下一步骤，
+ *   节奏对齐 Showdown 客户端演出观感（支持 1×/1.5×/2×/瞬间，动画关闭直落终态）；
+ * - 位移风格（style）：按招式类别（物理=突进/特殊=蓄能/变化=低幅起手），附带属性着色（moveType）；
+ * - 伤害/回复/能力/状态/落空飘字（popup）：从事件流的 HP 段与 initialHp 种子推每次扣/回血量及百分比，
+ *   命中要害/效果绝佳/效果不好/没有效果后置关联着色。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BattleEvent } from "../engine-adapter";
 import { parseLogLine } from "../engine-adapter";
+import { STATUS_ZH } from "../data";
+import { STAT_BOOST_ZH, STATUS_ICON } from "./field";
 
 export type AnimKind =
-  | "lunge" // 出手（物理突进/特殊蓄能按 style 细分）
-  | "hit" // 受击闪红
+  | "lunge" // 出手（物理突进/特殊蓄能/变化起手按 style 细分）
+  | "hit" // 受击闪红 + 属性冲击环
   | "faint" // 濒死坠落
-  | "switch-in" // 换上入场
-  | "heal" // 回复绿光
+  | "switch-in" // 换上入场 + 精灵球闪光
+  | "heal" // 回复绿光（含吸取变体）
   | "status" // 异常状态脉冲
+  | "boost" // 能力提升光柱 ↑
+  | "unboost" // 能力下降脉冲 ↓
+  | "miss" // 闪避落空侧移
   | "tera" // 太晶辉光
   | "mega" // 超进化爆发
   | "max" // 极巨大体型
@@ -28,21 +32,42 @@ export type AnimKind =
 /** 位移风格：lunge 演出按招式类别分化（CSS 变体类） */
 export type AnimStyle = "lunge" | "cast" | "chant";
 
-export type PopupTone = "dmg" | "heal" | "crit" | "super" | "resisted" | "immune";
+export type PopupTone =
+  | "dmg"
+  | "heal"
+  | "crit"
+  | "super"
+  | "resisted"
+  | "immune"
+  | "boost"
+  | "unboost"
+  | "status"
+  | "miss";
 
 export interface AnimPopup {
   key: number;
   ident: string;
   text: string;
+  /** 百分比副文案（live 绝对值口径下同时提示扣/回血百分比，如 "-22%"） */
+  pctText?: string | undefined;
   tone: PopupTone;
   /** 效果角标文本（击中要害/效果绝佳/效果不好…；由后置 -crit/-supereffective… 回填合并） */
   label?: string | undefined;
+  /** 实际驻留时长（ms，随速度适度缩放且保底可读） */
+  liveMs: number;
 }
 
-/** 组件侧演出态：kind 驱动 keyframe，style 细分 lunge 位移（物理/特殊/变化） */
+/** 组件侧演出态：kind 驱动 keyframe，style 细分 lunge 位移，durMs 同步 CSS 动画时长 */
 export interface AnimRuntime {
   kind: AnimKind;
   style?: AnimStyle | undefined;
+  durMs: number;
+  /** 招式中文属性（火/水/电…），用于属性着色冲击/蓄能光效 */
+  moveType?: string | undefined;
+  /** 异常状态码（brn/par/psn/tox/slp/frz），用于状态环配色 */
+  statusCode?: string | undefined;
+  /** 受击/回复细分变体（反伤震动 / 吸血脉冲） */
+  variant?: "recoil" | "drain" | undefined;
 }
 
 export interface AnimStep {
@@ -52,11 +77,24 @@ export interface AnimStep {
   durMs: number;
   /** lunge 的位移风格（物理/特殊/变化） */
   style?: AnimStyle | undefined;
-  /** 目标 ident（预留方向化位移） */
+  /** 目标 ident（方向化位移/联动） */
   target?: string | undefined;
-  /** 伤害/回复飘字（数值来自 HP 段差量） */
-  popup?: { text: string; tone: PopupTone; label?: string | undefined } | undefined;
-  /** 纯飘字步骤（要害/效果关联修正，不阻塞演出节奏太久） */
+  /** 招式中文属性（驱动属性着色光效） */
+  moveType?: string | undefined;
+  /** 状态码（驱动状态特效色） */
+  statusCode?: string | undefined;
+  /** 变体（recoil 反伤 / drain 吸取） */
+  variant?: "recoil" | "drain" | undefined;
+  /** 伤害/回复/能力/状态/未命中飘字 */
+  popup?:
+    | {
+        text: string;
+        pctText?: string | undefined;
+        tone: PopupTone;
+        label?: string | undefined;
+      }
+    | undefined;
+  /** 纯飘字步骤（免疫/标记修正，不阻塞演出节奏太久） */
   markerOnly?: boolean;
 }
 
@@ -66,21 +104,34 @@ export const ANIM_BASE_MS: Record<AnimKind, number> = {
   hit: 420,
   faint: 700,
   "switch-in": 420,
-  heal: 420,
-  status: 380,
-  tera: 600,
-  mega: 600,
-  max: 600,
-  zmove: 520,
+  heal: 440,
+  status: 400,
+  boost: 360,
+  unboost: 360,
+  miss: 320,
+  tera: 620,
+  mega: 620,
+  max: 620,
+  zmove: 540,
 };
 
-export const POPUP_MS = 950;
+export const POPUP_MS = 1250;
+
+/** 对战页/设置页共用的动画节奏预设（animationSpeed 为 ms/事件，基准 420ms = 1×） */
+export const ANIM_SPEED_PRESETS = [
+  { id: "1x", label: "1×", speedMs: 420, enabled: true },
+  { id: "1.5x", label: "1.5×", speedMs: 280, enabled: true },
+  { id: "2x", label: "2×", speedMs: 210, enabled: true },
+  { id: "instant", label: "瞬间", speedMs: 420, enabled: false },
+] as const;
 
 export interface StepOpts {
   /** 开局 HP 种子（ident → [hp, maxhp]，request 快照；首击差量依赖它） */
   initialHp?: Record<string, [number, number]> | null;
   /** 招式名 → 类别（物理/特殊/变化；BattleView 注入 dex 查询） */
   categoryOf?: (moveName: string) => "physical" | "special" | "status" | undefined;
+  /** 招式名 → 中文属性（火/水/电…；BattleView 注入 dex 查询，驱动属性光效） */
+  typeOf?: (moveName: string) => string | undefined;
 }
 
 /** "82/194" / "0 fnt" HP 段 → [当前, 最大]（无最大段返回 cur,undefined） */
@@ -96,7 +147,11 @@ function parseHpSeg(seg: string | undefined): [number, number | undefined] {
   return [NaN, undefined] as [number, number | undefined];
 }
 
-/** 事件 → 演出步骤（含位移风格与伤害飘字）。串行播放：数组序即演出序。 */
+const RECOIL_RE =
+  /\[from\]\s*(?:Recoil|item:\s*Life Orb|Mind Blown|Steel Beam|Chloroblast|High Jump Kick|Jump Kick)/i;
+const DRAIN_RE = /\[from\]\s*drain/i;
+
+/** 事件 → 演出步骤（含位移风格、属性光效与多类飘字）。串行播放：数组序即演出序。 */
 export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts): AnimStep[] {
   const scale = speed > 0 ? speed : 1;
   const dur = (k: AnimKind) => Math.round(ANIM_BASE_MS[k] / scale);
@@ -107,6 +162,7 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
     hp.set(ident, { cur: pair[0], max: pair[1] });
   // 飘字着色后置关联：-crit/-supereffective… 跟在 -damage 之后 → 回填最近一条飘字
   const lastPopupIdx = new Map<string, number>();
+  let lastMoveType: string | undefined;
 
   const push = (step: AnimStep) => {
     out.push(step);
@@ -116,40 +172,69 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
   for (const ev of events) {
     switch (ev.kind) {
       case "move": {
-        const cat = opts?.categoryOf?.(ev.value ?? "");
+        const moveName = ev.value ?? "";
+        const cat = opts?.categoryOf?.(moveName);
+        const moveType = opts?.typeOf?.(moveName);
+        lastMoveType = moveType;
         const style: AnimStyle = cat === "special" ? "cast" : cat === "status" ? "chant" : "lunge";
-        push({ kind: "lunge", ident: ev.from!, durMs: dur("lunge"), style, target: ev.to });
+        push({
+          kind: "lunge",
+          ident: ev.from!,
+          durMs: dur("lunge"),
+          style,
+          target: ev.to,
+          moveType,
+        });
         // 受击不再预挂：实际伤害由 -damage 自带 hit（一次伤害只演一段受击，
         // 修复"单一招两段受击闪烁"）；未命中/无效不出受击动画，对齐 Showdown 观感
         break;
       }
       case "damage": {
         const [after, max] = parseHpSeg(ev.parts[3]);
-        const prev = hp.get(normAnimIdent(ev.from ?? ""));
+        const key = normAnimIdent(ev.from ?? "");
+        const prev = hp.get(key);
+        const effMax = max ?? prev?.max ?? after;
         let delta: number | undefined;
         if (prev && Number.isFinite(after)) delta = Math.max(0, prev.cur - after);
-        if (Number.isFinite(after))
-          hp.set(normAnimIdent(ev.from ?? ""), { cur: after, max: max ?? prev?.max ?? after });
+        if (Number.isFinite(after)) hp.set(key, { cur: after, max: effMax });
+        const isResidual = ev.raw.includes("[from]");
+        const isRecoil = RECOIL_RE.test(ev.raw);
+        let pctText: string | undefined;
+        if (delta != null && delta > 0 && effMax > 0 && effMax !== 100) {
+          const pct = Math.max(1, Math.round((delta / effMax) * 100));
+          pctText = `-${pct}%`;
+        }
         push({
           kind: "hit",
           ident: ev.from!,
           durMs: dur("hit"),
-          popup: delta != null ? { text: `-${delta}`, tone: "dmg" } : undefined,
+          moveType: isResidual ? undefined : lastMoveType,
+          variant: isRecoil ? "recoil" : undefined,
+          popup: delta != null ? { text: `-${delta}`, pctText, tone: "dmg" } : undefined,
         });
         break;
       }
       case "heal": {
         const [after, max] = parseHpSeg(ev.parts[3]);
-        const prev = hp.get(normAnimIdent(ev.from ?? ""));
+        const key = normAnimIdent(ev.from ?? "");
+        const prev = hp.get(key);
+        const effMax = max ?? prev?.max ?? after;
         let delta: number | undefined;
         if (prev && Number.isFinite(after)) delta = Math.max(0, after - prev.cur);
-        if (Number.isFinite(after))
-          hp.set(normAnimIdent(ev.from ?? ""), { cur: after, max: max ?? prev?.max ?? after });
+        if (Number.isFinite(after)) hp.set(key, { cur: after, max: effMax });
+        const isDrain = DRAIN_RE.test(ev.raw);
+        let pctText: string | undefined;
+        if (delta != null && delta > 0 && effMax > 0 && effMax !== 100) {
+          const pct = Math.max(1, Math.round((delta / effMax) * 100));
+          pctText = `+${pct}%`;
+        }
         push({
           kind: "heal",
           ident: ev.from!,
           durMs: dur("heal"),
-          popup: delta != null && delta > 0 ? { text: `+${delta}`, tone: "heal" } : undefined,
+          variant: isDrain ? "drain" : undefined,
+          popup:
+            delta != null && delta > 0 ? { text: `+${delta}`, pctText, tone: "heal" } : undefined,
         });
         break;
       }
@@ -164,14 +249,38 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
         push({ kind: "switch-in", ident: ev.from!, durMs: dur("switch-in") });
         break;
       }
-      case "status":
-        push({ kind: "status", ident: ev.from!, durMs: dur("status") });
+      case "status": {
+        const code = (ev.value ?? "").trim();
+        const stZh = STATUS_ZH[code] ?? code;
+        const ic = STATUS_ICON[code] ?? "";
+        push({
+          kind: "status",
+          ident: ev.from!,
+          durMs: dur("status"),
+          statusCode: code || undefined,
+          popup: stZh ? { text: `${ic ? ic + " " : ""}${stZh}`, tone: "status" } : undefined,
+        });
         break;
+      }
       case "boost":
-      case "unboost":
-        // 能力升降（招式的次级效果或威吓等）：轻量脉冲反馈（变化招去除预挂 hit 后的目标反应）
-        push({ kind: "status", ident: ev.from!, durMs: dur("status") });
+      case "unboost": {
+        const statKey = ev.parts[3] ?? "";
+        const stages = Math.max(1, Number(ev.parts[4]) || 1);
+        const statZh = STAT_BOOST_ZH[statKey] ?? (statKey || "能力");
+        const up = ev.kind === "boost";
+        const arrow = (up ? "↑" : "↓").repeat(Math.min(stages, 3));
+        const suffix = stages > 3 ? `${stages}` : "";
+        push({
+          kind: up ? "boost" : "unboost",
+          ident: ev.from!,
+          durMs: dur(up ? "boost" : "unboost"),
+          popup: {
+            text: `${statZh} ${arrow}${suffix}`,
+            tone: up ? "boost" : "unboost",
+          },
+        });
         break;
+      }
       case "tera":
         push({ kind: "tera", ident: ev.from!, durMs: dur("tera") });
         break;
@@ -191,7 +300,7 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
           const p = out[idx]!.popup!;
           const labels = p.label ? p.label.split("·") : [];
           if (!labels.includes("击中要害")) labels.unshift("击中要害");
-          out[idx]!.popup = { text: p.text, tone: "crit", label: labels.join("·") };
+          out[idx]!.popup = { ...p, tone: "crit", label: labels.join("·") };
         }
         break;
       }
@@ -209,16 +318,31 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
           if (!labels.includes(effLabel)) labels.push(effLabel);
           const tone: PopupTone =
             p.tone === "crit" ? "crit" : ev.eff === "super" ? "super" : "resisted";
-          out[idx]!.popup = { text: p.text, tone, label: labels.join("·") };
+          out[idx]!.popup = { ...p, tone, label: labels.join("·") };
         } else if (ev.eff === "immune") {
           // 无 -damage 行的免疫：独立飘字
           push({
             kind: "hit",
             ident: ev.from!,
-            durMs: 160,
+            durMs: 180,
             markerOnly: true,
             popup: { text: "没有效果", tone: "immune" },
           });
+        }
+        break;
+      }
+      case "raw": {
+        // 未命中（|-miss|attacker|target）：目标侧移 + 飘字「未命中!」
+        if (ev.parts[1] === "-miss") {
+          const targetIdent = ev.parts[3] || ev.parts[2];
+          if (targetIdent && /^p[12][ab]?: /.test(targetIdent)) {
+            push({
+              kind: "miss",
+              ident: targetIdent,
+              durMs: dur("miss"),
+              popup: { text: "未命中!", tone: "miss" },
+            });
+          }
         }
         break;
       }
@@ -280,21 +404,32 @@ export function useBattleAnimQueue(
     const hold = step.markerOnly ? Math.min(step.durMs, 200) : step.durMs;
     // 键归一：事件行 "p1a: X" → "p1: X"（与 request/MonState 同口径，消费侧直接命中）
     const key = normAnimIdent(step.ident);
-    setAnims((prev) => ({ ...prev, [key]: { kind: step.kind, style: step.style } }));
+    setAnims((prev) => ({
+      ...prev,
+      [key]: {
+        kind: step.kind,
+        style: step.style,
+        durMs: Math.max(80, hold),
+        moveType: step.moveType,
+        statusCode: step.statusCode,
+        variant: step.variant,
+      },
+    }));
     if (step.popup) {
       const pk = ++popupKeyRef.current;
+      const curScale = speedRef.current > 0 ? speedRef.current : 1;
+      // 飘字保底 780ms 可读，避免 2× 速度下还没看清就消失
+      const live = Math.max(780, Math.round(POPUP_MS / Math.sqrt(curScale)));
       const popup: AnimPopup = {
         key: pk,
         ident: key,
         text: step.popup.text,
+        pctText: step.popup.pctText,
         tone: step.popup.tone,
         label: step.popup.label,
+        liveMs: live,
       };
-      setPopups((prev) => [...prev.slice(-5), popup]);
-      const live = Math.max(
-        500,
-        Math.round(POPUP_MS / (speedRef.current > 0 ? speedRef.current : 1)),
-      );
+      setPopups((prev) => [...prev.slice(-6), popup]);
       setTimeout(() => {
         if (!mountedRef.current) return;
         setPopups((prev) => prev.filter((p) => p.key !== pk));

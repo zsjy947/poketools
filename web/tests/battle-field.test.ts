@@ -47,11 +47,36 @@ describe("场地状态推导", () => {
     expect(condLabel("trickroom")).toBe("戏法空间");
     expect(condLabel("auroraveil")).toBe("极光幕");
     expect(condLabel("tailwind")).toBe("顺风");
+    expect(condLabel("stealthrock")).toBe("隐形岩");
+    expect(condLabel("spikes")).toBe("撒菱");
+    expect(condLabel("toxicspikes")).toBe("毒菱");
+    expect(condLabel("stickyweb")).toBe("黏黏网");
+  });
+
+  it("场地钉叠加层数与清除：撒菱 2 层 / 清除归零", () => {
+    const a = fieldConditions(
+      feed([
+        "|-sidestart|p2: 阵营 B|move: Stealth Rock",
+        "|-sidestart|p2: 阵营 B|Spikes",
+        "|-sidestart|p2: 阵营 B|Spikes",
+      ]),
+    );
+    expect(a.sideStatus.p2).toEqual(["stealthrock", "spikes"]);
+    expect(a.sideLayers.p2.spikes).toBe(2);
+    const b = fieldConditions(
+      feed([
+        "|-sidestart|p2: 阵营 B|Spikes",
+        "|-sidestart|p2: 阵营 B|Spikes",
+        "|-sideend|p2: 阵营 B|Spikes",
+      ]),
+    );
+    expect(b.sideStatus.p2).toEqual([]);
+    expect(b.sideLayers.p2.spikes).toBeUndefined();
   });
 });
 
-/* 招式槽位映射（濒死槽裁剪）回归：双打左槽阵亡时名字/招式不得错位 */
-import { liveMoveSlots } from "../src/battle/components/command-panel";
+/* 招式槽位映射（濒死槽裁剪）与快捷相性提示回归 */
+import { liveMoveSlots, moveEffectiveness } from "../src/battle/components/command-panel";
 import type { RequestChoice } from "../src/engine-adapter/session";
 
 const mon = (ident: string, active: boolean, cond: string) => ({
@@ -104,5 +129,16 @@ describe("招式槽位映射（liveMoveSlots）", () => {
     const out = liveMoveSlots(mkReq("150/150", "150/150"));
     expect(out.map((x) => x.i)).toEqual([0, 1]);
     expect(out.map((x) => x.mon.ident)).toEqual(["p1a: Garchomp", "p1b: Corviknight"]);
+  });
+});
+
+describe("招式按钮快捷相性提示（moveEffectiveness）", () => {
+  it("4×/2×/1×/0.5×/0× 准确计算，变化招式返回 null", () => {
+    expect(moveEffectiveness("冰", "special", ["龙", "地面"])).toBe(4);
+    expect(moveEffectiveness("水", "special", ["火"])).toBe(2);
+    expect(moveEffectiveness("火", "special", ["水", "岩石"])).toBe(0.25);
+    expect(moveEffectiveness("地面", "physical", ["飞行"])).toBe(0);
+    expect(moveEffectiveness("龙", "physical", ["水"])).toBe(1);
+    expect(moveEffectiveness("草", "status", ["水"])).toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import type { ValidationResult } from "../../team/showdown";
 import { storage, type StoredTeamEntry } from "../storage";
 import { toast } from "../../components/toast";
 import { confirmBox } from "../../components/dialog";
+import { spriteUrl } from "../sprites";
 
 /**
  * 队伍构建器（FR-02~05）：A/B 双槽位；编辑器（等级/IV/EV/性格/特性/道具/招式/太晶）；
@@ -163,6 +164,9 @@ export function TeamBuilderPage(): JSX.Element {
       <div className="team-layout">
         <div className="team-list">
           {team.sets.map((s, i) => {
+            const sp = speciesView(dex, s.species);
+            const rawSp = dex.species.get(sp?.id ?? s.species);
+            const iconUrl = rawSp.exists ? spriteUrl(rawSp.spriteid, { dex: true }) : null;
             return (
               <div
                 key={i}
@@ -170,8 +174,22 @@ export function TeamBuilderPage(): JSX.Element {
                 onClick={() => setEditing(i)}
               >
                 <span className="idx">{i + 1}</span>
-                <span className="name">{speciesLabel(dex, s.species)}</span>
-                <span className="muted">{s.item ? `@ ${itemLabel(dex, s.item)}` : ""}</span>
+                {iconUrl && (
+                  <img
+                    className="team-mon-thumb"
+                    src={iconUrl}
+                    alt=""
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                )}
+                <span className="team-mon-info">
+                  <span className="name">{speciesLabel(dex, s.species)}</span>
+                  <span className="team-mon-sub muted">
+                    {s.item ? `@ ${itemLabel(dex, s.item)}` : "无道具"}
+                  </span>
+                </span>
                 <button
                   className="mini danger"
                   onClick={(e) => {
@@ -202,7 +220,9 @@ export function TeamBuilderPage(): JSX.Element {
           <div className="io-row">
             <button
               onClick={() => {
-                void navigator.clipboard?.writeText(exportShowdown(team.sets));
+                void navigator.clipboard
+                  ?.writeText(exportShowdown(team.sets))
+                  .then(() => toast("已复制 Showdown 队伍文本到剪贴板", "success"));
               }}
             >
               导出到剪贴板
@@ -456,6 +476,34 @@ export function TeamBuilderPage(): JSX.Element {
             </div>
 
             <div className="ed-stats">
+              <div className="ed-stats-summary">
+                {(() => {
+                  const totalEv = (["hp", "atk", "def", "spa", "spd", "spe"] as const).reduce(
+                    (acc, k) => acc + (current.evs?.[k] ?? 0),
+                    0,
+                  );
+                  const isChamp = format.mod === "champions";
+                  const limit = isChamp ? 66 : 510;
+                  const over = totalEv > limit;
+                  return (
+                    <>
+                      <span className={"ev-total" + (over ? " over" : "")}>
+                        努力值总计：<b>{totalEv}</b> / {limit}
+                        {isChamp ? "（冠军赛制单项 ≤32）" : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className="mini"
+                        onClick={() =>
+                          patchSet({ evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } })
+                        }
+                      >
+                        努力值清零
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
               <div className="st-head">
                 <span />
                 <span>种族</span>

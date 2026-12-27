@@ -4,7 +4,13 @@ import type { StoredBattleRecord } from "../storage";
 import { TurnLogView } from "../turnLog";
 import { importShowdown } from "../../team/showdown";
 import { Teams } from "../../engine-adapter";
+import { FORMAT_CATALOG } from "../../data/formats";
 import { toast } from "../../components/toast";
+import { confirmBox } from "../../components/dialog";
+
+function formatZh(formatid: string): string {
+  return FORMAT_CATALOG.find((f) => f.id === formatid)?.zhName ?? formatid;
+}
 
 /** RM-07：记录 → Showdown Replay 文本（>start + >player packed team + 协议日志）。
  *  种子字段损坏（JSON.parse 失败）时省略该字段并置 skippedSeed（F-16：导出不中断，
@@ -85,7 +91,7 @@ export function RecordsPage(): JSX.Element {
       <div className="page">
         <div className="page-head-row">
           <h1>
-            记录回看 · <span className="muted">{viewing.formatid}</span>
+            记录回看 · <span className="muted">{formatZh(viewing.formatid)}</span>
           </h1>
           <div className="grow" />
           <button onClick={() => setViewing(null)}>返回列表</button>
@@ -122,67 +128,76 @@ export function RecordsPage(): JSX.Element {
         </div>
       )}
       {records.length === 0 && <p className="muted">暂无记录——打完一局后自动保存。</p>}
-      <table className="records-table">
-        <thead>
-          <tr>
-            <th>时间</th>
-            <th>赛制</th>
-            <th>回合</th>
-            <th>胜者</th>
-            <th>双方</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {records.map((r) => (
-            <tr key={r.id}>
-              <td>{new Date(r.playedAt).toLocaleString("zh-CN")}</td>
-              <td>{r.formatid}</td>
-              <td>{r.turns}</td>
-              <td>
-                <b>{r.winner}</b>
-              </td>
-              <td className="muted">
-                {r.p1Name} vs {r.p2Name}
-              </td>
-              <td>
-                <button
-                  className="mini"
-                  disabled={!r.seed || !r.choices?.length}
-                  title={
-                    r.seed && r.choices?.length ? "" : "待补充：旧记录缺少指令序列/种子，无法重演"
-                  }
-                  onClick={() => openReplay(r)}
-                >
-                  回放
-                </button>{" "}
-                <button className="mini" onClick={() => setViewing(r)}>
-                  日志
-                </button>{" "}
-                <button
-                  className="mini"
-                  title="导出 Showdown Replay 文本（剪贴板）"
-                  onClick={async () => {
-                    const { text, skippedSeed } = exportReplayText(r);
-                    await navigator.clipboard?.writeText(text);
-                    toast(
-                      skippedSeed
-                        ? "Replay 文本已复制（该记录种子损坏已省略：1 条，回放可能不确定）"
-                        : "Replay 文本已复制到剪贴板",
-                      skippedSeed ? "warning" : "success",
-                    );
-                  }}
-                >
-                  导出
-                </button>{" "}
-                <button className="mini danger" onClick={() => removeRecord(r.id)}>
-                  删除
-                </button>
-              </td>
+      <div className="records-table-wrap">
+        <table className="records-table">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>赛制</th>
+              <th>回合</th>
+              <th>胜者</th>
+              <th>双方</th>
+              <th />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {records.map((r) => (
+              <tr key={r.id}>
+                <td>{new Date(r.playedAt).toLocaleString("zh-CN")}</td>
+                <td title={r.formatid}>{formatZh(r.formatid)}</td>
+                <td>{r.turns}</td>
+                <td>
+                  <b className="rec-winner">{r.winner}</b>
+                </td>
+                <td className="muted">
+                  {r.p1Name} vs {r.p2Name}
+                </td>
+                <td className="rec-ops">
+                  <button
+                    className="mini"
+                    disabled={!r.seed || !r.choices?.length}
+                    title={
+                      r.seed && r.choices?.length ? "" : "待补充：旧记录缺少指令序列/种子，无法重演"
+                    }
+                    onClick={() => openReplay(r)}
+                  >
+                    回放
+                  </button>{" "}
+                  <button className="mini" onClick={() => setViewing(r)}>
+                    日志
+                  </button>{" "}
+                  <button
+                    className="mini"
+                    title="导出 Showdown Replay 文本（剪贴板）"
+                    onClick={async () => {
+                      const { text, skippedSeed } = exportReplayText(r);
+                      await navigator.clipboard?.writeText(text);
+                      toast(
+                        skippedSeed
+                          ? "Replay 文本已复制（该记录种子损坏已省略：1 条，回放可能不确定）"
+                          : "Replay 文本已复制到剪贴板",
+                        skippedSeed ? "warning" : "success",
+                      );
+                    }}
+                  >
+                    导出
+                  </button>{" "}
+                  <button
+                    className="mini danger"
+                    onClick={() => {
+                      if (confirmBox("确定删除这条对局记录？删除后不可恢复。", "删除记录")) {
+                        removeRecord(r.id);
+                      }
+                    }}
+                  >
+                    删除
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

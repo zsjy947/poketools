@@ -1,5 +1,5 @@
 /**
- * 场地状态推导（天气 / 地形 / 空间 / 双方侧壁）：从会话事件流推导当前生效状态，
+ * 场地状态推导（天气 / 地形 / 空间 / 双方侧壁与场地钉）：从会话事件流推导当前生效状态，
  * 纯函数可单测。事件来源 parseLogLine：weather/fieldstart 已结构化；
  * sideend/fieldend/sidestart 未入解析子集，按原始行前缀匹配（协议稳定）。
  */
@@ -12,8 +12,10 @@ export interface FieldConditions {
   terrain?: string | undefined;
   /** 场地级持续招式（trickroom/gravity/magicroom/wonderroom） */
   fieldMoves: string[];
-  /** 双方侧壁（reflect/lightscreen/auroraveil/safeguard/tailwind/mist） */
+  /** 双方侧壁与场地钉（reflect/lightscreen/auroraveil/safeguard/tailwind/mist/stealthrock/spikes…） */
   sideStatus: { p1: string[]; p2: string[] };
+  /** 双方可叠加层数（如 spikes 1~3、toxicspikes 1~2） */
+  sideLayers: { p1: Record<string, number>; p2: Record<string, number> };
 }
 
 const idOf = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -25,7 +27,11 @@ const moveNameOf = (seg: string | undefined): string | undefined => {
 };
 
 export function fieldConditions(events: BattleEvent[]): FieldConditions {
-  const out: FieldConditions = { fieldMoves: [], sideStatus: { p1: [], p2: [] } };
+  const out: FieldConditions = {
+    fieldMoves: [],
+    sideStatus: { p1: [], p2: [] },
+    sideLayers: { p1: {}, p2: {} },
+  };
   for (const ev of events) {
     if (ev.kind === "weather") {
       out.weather = ev.value && idOf(ev.value) !== "none" ? idOf(ev.value) : undefined;
@@ -51,20 +57,38 @@ export function fieldConditions(events: BattleEvent[]): FieldConditions {
       const segs = raw.split("|");
       const side = segs[2]?.startsWith("p1") ? "p1" : segs[2]?.startsWith("p2") ? "p2" : undefined;
       const name = moveNameOf(segs[3]);
-      if (side && name && !out.sideStatus[side].includes(name)) out.sideStatus[side].push(name);
+      if (side && name) {
+        if (!out.sideStatus[side].includes(name)) out.sideStatus[side].push(name);
+        out.sideLayers[side][name] = (out.sideLayers[side][name] ?? 0) + 1;
+      }
       continue;
     }
     if (raw.startsWith("|-sideend|")) {
       const segs = raw.split("|");
       const side = segs[2]?.startsWith("p1") ? "p1" : segs[2]?.startsWith("p2") ? "p2" : undefined;
       const name = moveNameOf(segs[3]);
-      if (side && name) out.sideStatus[side] = out.sideStatus[side].filter((x) => x !== name);
+      if (side && name) {
+        out.sideStatus[side] = out.sideStatus[side].filter((x) => x !== name);
+        delete out.sideLayers[side][name];
+      }
     }
   }
   return out;
 }
 
 const TERRAINS = ["electricterrain", "grassyterrain", "mistyterrain", "psychicterrain"];
+
+/** 场地钉类侧状态（舞台上归为场地障碍分组，区分于壁/顺风等增益） */
+export const HAZARD_IDS = new Set([
+  "stealthrock",
+  "spikes",
+  "toxicspikes",
+  "stickyweb",
+  "gmaxsteelsurge",
+]);
+
+/** 可显示多层层数的侧状态 */
+export const LAYERED_SIDE_IDS = new Set(["spikes", "toxicspikes"]);
 
 /** 场地状态中文（chip 文案；未命中保留原文 id） */
 export const FIELD_COND_ZH: Record<string, string> = {
@@ -88,6 +112,49 @@ export const FIELD_COND_ZH: Record<string, string> = {
   safeguard: "神秘守护",
   tailwind: "顺风",
   mist: "白雾",
+  luckychant: "幸运咒语",
+  stealthrock: "隐形岩",
+  spikes: "撒菱",
+  toxicspikes: "毒菱",
+  stickyweb: "黏黏网",
+  gmaxsteelsurge: "钢之阵",
+  waterpledge: "湿原",
+  firepledge: "火海",
+  grasspledge: "彩虹",
+};
+
+/** 侧壁 / 场地钉图标（Showdown 风：精灵旁与侧边栏呼吸提示） */
+export const SIDE_COND_ICON: Record<string, string> = {
+  reflect: "🛡",
+  lightscreen: "🔆",
+  auroraveil: "🌈",
+  safeguard: "✨",
+  tailwind: "💨",
+  mist: "🌫",
+  luckychant: "🍀",
+  stealthrock: "🪨",
+  spikes: "📌",
+  toxicspikes: "🟣",
+  stickyweb: "🕸",
+  gmaxsteelsurge: "⚙️",
+};
+
+/** 天气 / 地形 / 空间图标 */
+export const FIELD_ICON: Record<string, string> = {
+  sunnyday: "☀️",
+  raindance: "🌧️",
+  sandstorm: "🏜️",
+  hail: "🌨️",
+  snow: "❄️",
+  snowscape: "❄️",
+  electricterrain: "⚡",
+  grassyterrain: "🌿",
+  mistyterrain: "🌸",
+  psychicterrain: "🔮",
+  trickroom: "🌀",
+  gravity: "⬇️",
+  magicroom: "🎩",
+  wonderroom: "🪞",
 };
 
 /** 状态异常图案（emoji 系统字体渲染，离线安全） */

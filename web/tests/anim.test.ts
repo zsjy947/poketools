@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseLogLine } from "../src/engine-adapter";
 import type { BattleEvent } from "../src/engine-adapter";
-import { eventsToSteps, linesToSteps, ANIM_BASE_MS } from "../src/battle/anim";
+import { eventsToSteps, linesToSteps, ANIM_BASE_MS, ANIM_SPEED_PRESETS } from "../src/battle/anim";
 import { dexFor, moveView, TYPE_ZH } from "../src/data";
 import { spriteUrl } from "../src/battle/sprites";
 
@@ -123,11 +123,13 @@ describe("M5 动画演出", () => {
     expect(counts.get("-weather") ?? 0).toBeGreaterThan(3);
   });
 
-  it("速度倍率缩放演出时长（speed=2 减半）", () => {
+  it("速度倍率缩放演出时长（speed=2 减半）且预设档位齐备", () => {
     const ev: BattleEvent[] = [parseLogLine("|faint|p1a: X")];
     const [base, fast] = [eventsToSteps(ev, 1)[0]!, eventsToSteps(ev, 2)[0]!];
     expect(base.durMs).toBe(ANIM_BASE_MS.faint);
     expect(fast.durMs).toBe(Math.round(ANIM_BASE_MS.faint / 2));
+    expect(ANIM_SPEED_PRESETS.map((p) => p.id)).toEqual(["1x", "1.5x", "2x", "instant"]);
+    expect(ANIM_SPEED_PRESETS.find((p) => p.id === "instant")?.enabled).toBe(false);
   });
 
   it("精灵资产覆盖：对局物种动画图全量存在；静态缺失时回退链不死路", () => {
