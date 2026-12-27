@@ -470,7 +470,7 @@ function MoveOrders(props: {
                         {mv?.type && <span className="mv-type-pill">{mv.type}</span>}
                         <span className={"mv-cat-pill " + catCls}>{catZh}</span>
                         {mv && mv.basePower > 0 && (
-                          <span className="mv-power">威力 {mv.basePower}</span>
+                          <span className="bmv-power">威力 {mv.basePower}</span>
                         )}
                         <span className={"mv-pp" + (lowPp ? " low" : "")}>
                           PP {m.pp}/{m.maxpp}

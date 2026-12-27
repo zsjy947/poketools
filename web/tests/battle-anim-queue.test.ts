@@ -174,4 +174,45 @@ describe("对战动画升级：属性着色 / 能力升降 / 状态 / 落空 / �
     expect(steps[1]!.popup?.text).toBe("+40");
     expect(steps[1]!.popup?.pctText).toBe("+20%");
   });
+
+  it("真实 Showdown 协议顺序：前置 -supereffective/-crit（含气势披带夹杂与双打 AOE 交错）准确挂到对应受击", () => {
+    const steps = linesToSteps([
+      "|switch|p1b: Demonio|Incineroar, L50|100/100",
+      "|switch|p2a: Dino|Raging Bolt, L50|100/100",
+      "|switch|p2b: Toe|Flutter Mane, L50|100/100",
+      // Focus Sash 夹在 -supereffective 与 -damage 之间
+      "|move|p2a: Dino|Brick Break|p1b: Demonio",
+      "|-supereffective|p1b: Demonio",
+      "|-enditem|p1b: Demonio|Focus Sash",
+      "|-damage|p1b: Demonio|1/100",
+      // 双打 AOE：p2b 的 -supereffective/-crit 在 p2a 的 -damage 之前
+      "|move|p1b: Demonio|Earthquake|p2b: Toe|[spread] p2a,p2b",
+      "|-supereffective|p2b: Toe",
+      "|-crit|p2b: Toe",
+      "|-damage|p2a: Dino|70/100",
+      "|-damage|p2b: Toe|0 fnt",
+    ]);
+    const hits = steps.filter((s) => s.kind === "hit");
+    expect(hits).toHaveLength(3);
+    expect(hits[0]!.popup).toMatchObject({ text: "-99", tone: "super", label: "效果绝佳" });
+    expect(hits[1]!.popup).toMatchObject({ text: "-30", tone: "dmg" });
+    expect(hits[2]!.popup).toMatchObject({
+      text: "-100",
+      tone: "crit",
+      label: "击中要害·效果绝佳",
+    });
+  });
+
+  it("真实 replay 语料：前置标记实际产出 super/resisted/crit 飘字（不再静默丢失）", () => {
+    const replayDir = join(ROOT, "tests", "replays");
+    const files = readdirSync(replayDir).filter((x) => x.endsWith(".log"));
+    const tones = new Set<string>();
+    for (const f of files) {
+      const steps = linesToSteps(readFileSync(join(replayDir, f), "utf8").split("\n"), 1);
+      for (const s of steps) if (s.popup) tones.add(s.popup.tone);
+    }
+    expect(tones.has("super")).toBe(true);
+    expect(tones.has("resisted")).toBe(true);
+    expect(tones.has("crit")).toBe(true);
+  });
 });

@@ -160,18 +160,67 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
   const hp = new Map<string, { cur: number; max: number }>();
   for (const [ident, pair] of Object.entries(opts?.initialHp ?? {}))
     hp.set(ident, { cur: pair[0], max: pair[1] });
-  // 飘字着色后置关联：-crit/-supereffective… 跟在 -damage 之后 → 回填最近一条飘字
-  const lastPopupIdx = new Map<string, number>();
+  // 飘字着色关联：真实 Showdown 协议中 -crit/-supereffective/-resisted 在 -damage 之前
+  // （可能夹杂 Focus Sash 等 -enditem 或双打 AOE 的其他槽位 -damage）；
+  // 兼容旧单测把标记写在 -damage 之后的情形。
+  const lastDmgIdx = new Map<string, number>();
+  const pendingMarks = new Map<
+    string,
+    { crit?: boolean | undefined; eff?: "super" | "resisted" | undefined }
+  >();
+  let inMove = false;
   let lastMoveType: string | undefined;
+
+  const hasUpcomingDamage = (fromIdx: number, targetKey: string): boolean => {
+    for (let j = fromIdx + 1; j < events.length; j++) {
+      const nxt = events[j]!;
+      if (
+        nxt.kind === "move" ||
+        nxt.kind === "turn" ||
+        nxt.kind === "switch" ||
+        nxt.kind === "faint"
+      )
+        return false;
+      if (nxt.kind === "damage" && normAnimIdent(nxt.from ?? "") === targetKey) return true;
+    }
+    return false;
+  };
+
+  const applyMarkToPopup = (
+    p: NonNullable<AnimStep["popup"]>,
+    mark: { crit?: boolean | undefined; eff?: "super" | "resisted" | undefined },
+  ): NonNullable<AnimStep["popup"]> => {
+    const labels = p.label ? p.label.split("·") : [];
+    let tone = p.tone;
+    if (mark.crit) {
+      if (!labels.includes("击中要害")) labels.unshift("击中要害");
+      tone = "crit";
+    }
+    if (mark.eff) {
+      const effLabel = mark.eff === "super" ? "效果绝佳" : "效果不好";
+      if (!labels.includes(effLabel)) labels.push(effLabel);
+      if (tone !== "crit") tone = mark.eff === "super" ? "super" : "resisted";
+    }
+    return { ...p, tone, label: labels.length ? labels.join("·") : p.label };
+  };
 
   const push = (step: AnimStep) => {
     out.push(step);
-    if (step.popup) lastPopupIdx.set(normAnimIdent(step.ident), out.length - 1);
   };
 
-  for (const ev of events) {
+  for (let idx = 0; idx < events.length; idx++) {
+    const ev = events[idx]!;
     switch (ev.kind) {
+      case "turn": {
+        inMove = false;
+        lastDmgIdx.clear();
+        pendingMarks.clear();
+        break;
+      }
       case "move": {
+        inMove = true;
+        lastDmgIdx.clear();
+        pendingMarks.clear();
         const moveName = ev.value ?? "";
         const cat = opts?.categoryOf?.(moveName);
         const moveType = opts?.typeOf?.(moveName);
@@ -204,14 +253,22 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
           const pct = Math.max(1, Math.round((delta / effMax) * 100));
           pctText = `-${pct}%`;
         }
+        let popup: AnimStep["popup"] =
+          delta != null ? { text: `-${delta}`, pctText, tone: "dmg" } : undefined;
+        const buffered = pendingMarks.get(key);
+        if (buffered) {
+          pendingMarks.delete(key);
+          if (popup) popup = applyMarkToPopup(popup, buffered);
+        }
         push({
           kind: "hit",
           ident: ev.from!,
           durMs: dur("hit"),
           moveType: isResidual ? undefined : lastMoveType,
           variant: isRecoil ? "recoil" : undefined,
-          popup: delta != null ? { text: `-${delta}`, pctText, tone: "dmg" } : undefined,
+          popup,
         });
+        if (popup) lastDmgIdx.set(key, out.length - 1);
         break;
       }
       case "heal": {
@@ -294,32 +351,21 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
         push({ kind: "zmove", ident: ev.from!, durMs: dur("zmove") });
         break;
       case "crit": {
-        // 后置关联：修正最近一条该 ident 的飘字（要害 > 效果着色），角标文本合并
-        const idx = lastPopupIdx.get(normAnimIdent(ev.from ?? ""));
-        if (idx != null && out[idx]?.popup) {
-          const p = out[idx]!.popup!;
-          const labels = p.label ? p.label.split("·") : [];
-          if (!labels.includes("击中要害")) labels.unshift("击中要害");
-          out[idx]!.popup = { ...p, tone: "crit", label: labels.join("·") };
+        const key = normAnimIdent(ev.from ?? "");
+        if ((inMove || !lastDmgIdx.has(key)) && hasUpcomingDamage(idx, key)) {
+          const cur = pendingMarks.get(key) ?? {};
+          pendingMarks.set(key, { ...cur, crit: true });
+        } else {
+          const prevIdx = lastDmgIdx.get(key);
+          if (prevIdx != null && out[prevIdx]?.popup) {
+            out[prevIdx]!.popup = applyMarkToPopup(out[prevIdx]!.popup!, { crit: true });
+          }
         }
         break;
       }
       case "effectiveness": {
-        const idx = lastPopupIdx.get(normAnimIdent(ev.from ?? ""));
-        const effLabel =
-          ev.eff === "super" ? "效果绝佳" : ev.eff === "resisted" ? "效果不好" : "没有效果";
-        if (
-          idx != null &&
-          out[idx]?.popup &&
-          (out[idx]!.popup!.tone === "dmg" || out[idx]!.popup!.tone === "crit")
-        ) {
-          const p = out[idx]!.popup!;
-          const labels = p.label ? p.label.split("·") : [];
-          if (!labels.includes(effLabel)) labels.push(effLabel);
-          const tone: PopupTone =
-            p.tone === "crit" ? "crit" : ev.eff === "super" ? "super" : "resisted";
-          out[idx]!.popup = { ...p, tone, label: labels.join("·") };
-        } else if (ev.eff === "immune") {
+        const key = normAnimIdent(ev.from ?? "");
+        if (ev.eff === "immune") {
           // 无 -damage 行的免疫：独立飘字
           push({
             kind: "hit",
@@ -328,6 +374,22 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
             markerOnly: true,
             popup: { text: "没有效果", tone: "immune" },
           });
+          break;
+        }
+        if (ev.eff === "super" || ev.eff === "resisted") {
+          if ((inMove || !lastDmgIdx.has(key)) && hasUpcomingDamage(idx, key)) {
+            const cur = pendingMarks.get(key) ?? {};
+            pendingMarks.set(key, { ...cur, eff: ev.eff });
+          } else {
+            const prevIdx = lastDmgIdx.get(key);
+            if (
+              prevIdx != null &&
+              out[prevIdx]?.popup &&
+              (out[prevIdx]!.popup!.tone === "dmg" || out[prevIdx]!.popup!.tone === "crit")
+            ) {
+              out[prevIdx]!.popup = applyMarkToPopup(out[prevIdx]!.popup!, { eff: ev.eff });
+            }
+          }
         }
         break;
       }

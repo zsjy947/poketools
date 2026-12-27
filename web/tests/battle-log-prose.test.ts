@@ -154,7 +154,7 @@ describe("Showdown 式整合日志", () => {
     expect(out[2]!.text).toContain("太晶化");
     expect(out[2]!.text).toContain("火");
     expect(out[3]!.category).toBe("field");
-    expect(out[3]!.text).toContain("隐形岩");
+    expect(out[3]!.text).toBe("阵营 B 展开了隐形岩！");
     expect(out[4]!.text).toContain("守住");
     expect(out[5]!.text).toContain("灼伤伤害");
     expect(out[6]!.category).toBe("item");
@@ -174,5 +174,39 @@ describe("Showdown 式整合日志", () => {
     expect(out[2]!.text).toContain("替身消失");
     expect(out[3]!.category).toBe("boost");
     expect(out[4]!.category).toBe("unboost");
+  });
+
+  it("真实 Showdown 协议顺序：前置 -supereffective/-crit/-resisted 并入伤害句（含披带与双打交错）", () => {
+    const out = flat([
+      "|switch|p1b: Demonio|Incineroar, L50|100/100",
+      "|switch|p2a: Dino|Raging Bolt, L50|100/100",
+      "|switch|p2b: Toe|Flutter Mane, L50|100/100",
+      "|move|p2a: Dino|Brick Break|p1b: Demonio",
+      "|-supereffective|p1b: Demonio",
+      "|-enditem|p1b: Demonio|Focus Sash",
+      "|-damage|p1b: Demonio|1/100",
+      "|move|p1b: Demonio|Earthquake|p2b: Toe|[spread] p2a,p2b",
+      "|-supereffective|p2b: Toe",
+      "|-crit|p2b: Toe",
+      "|-damage|p2a: Dino|70/100",
+      "|-damage|p2b: Toe|0 fnt",
+    ]);
+    // 不产出孤立的「效果绝佳！」「击中了要害！」行
+    expect(out.some((l) => l.text === "效果绝佳！" || l.text === "击中了要害！")).toBe(false);
+    const dmgLines = out.filter((l) => l.text.includes("损失了"));
+    expect(dmgLines).toHaveLength(3);
+    expect(dmgLines[0]!.text).toContain("效果绝佳");
+    expect(dmgLines[0]!.category).toBe("super");
+    expect(dmgLines[1]!.category).toBe("damage");
+    expect(dmgLines[2]!.text).toContain("击中要害，效果绝佳");
+    expect(dmgLines[2]!.category).toBe("super");
+  });
+
+  it("真实官方 replay 日志：-supereffective/-crit/-resisted 均合并入伤害句", () => {
+    const replayPath = path.join(ROOT, "web", "tests", "replays", "gen9doublesou-2690593180.log");
+    const lines = readFileSync(replayPath, "utf-8").split("\n");
+    const out = flat(lines);
+    expect(out.some((l) => l.text === "效果绝佳！" || l.text === "击中了要害！")).toBe(false);
+    expect(out.some((l) => l.category === "super" && l.text.includes("效果绝佳"))).toBe(true);
   });
 });

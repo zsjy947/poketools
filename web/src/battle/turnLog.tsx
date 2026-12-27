@@ -226,10 +226,24 @@ export function renderLine(kind: string, p: string[]): string {
     case "-fieldend":
     case "fieldend":
       return `${zhEffect(p[0])}的效果结束了。`;
-    case "-sidestart":
-      return `${who(p[0])}方展开了${zhEffect(p[1])}！`;
-    case "-sideend":
-      return `${who(p[0])}方的${zhEffect(p[1])}结束了。`;
+    case "-sidestart": {
+      const sideName = who(p[0]);
+      const prefix = !sideName
+        ? ""
+        : sideName.endsWith("方") || /^阵营\s*[AB]$/i.test(sideName)
+          ? `${sideName} `
+          : `${sideName}方`;
+      return `${prefix}展开了${zhEffect(p[1])}！`;
+    }
+    case "-sideend": {
+      const sideName = who(p[0]);
+      const prefix = !sideName
+        ? ""
+        : sideName.endsWith("方") || /^阵营\s*[AB]$/i.test(sideName)
+          ? `${sideName} 的`
+          : `${sideName}方的`;
+      return `${prefix}${zhEffect(p[1])}结束了。`;
+    }
     case "-start": {
       const eff = p[1] ?? "";
       if (eff === "typechange" && p[2]) {
@@ -729,6 +743,28 @@ export function proseTurns(lines: string[]): ProseTurn[] {
 
 function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
   const out: ProseLine[] = [];
+  // 真实 Showdown 协议中 -crit/-supereffective/-resisted 先于 -damage（且可能夹杂
+  // Focus Sash 等 -enditem 或双打 AOE 的其他槽位 -damage）；按 ident 暂存待合并至 -damage
+  const pendingMarks = new Map<
+    string,
+    { crit?: boolean | undefined; eff?: "super" | "resisted" | undefined }
+  >();
+  const lastDmgByIdent = new Map<string, number>();
+  let inMove = false;
+
+  const hasUpcomingDamage = (fromIdx: number, targetIdent: string): boolean => {
+    for (let j = fromIdx + 1; j < raw.length; j++) {
+      const l = raw[j]!;
+      if (!l.startsWith("|")) continue;
+      const k = kindOf(l);
+      if (k === "move" || k === "turn" || k === "switch" || k === "drag" || k === "faint") {
+        return false;
+      }
+      if (k === "-damage" && l.split("|")[2] === targetIdent) return true;
+    }
+    return false;
+  };
+
   let i = 0;
   while (i < raw.length) {
     const line = raw[i]!;
@@ -740,6 +776,9 @@ function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
     const kind = parts[1] ?? "";
     switch (kind) {
       case "move": {
+        inMove = true;
+        pendingMarks.clear();
+        lastDmgByIdent.clear();
         out.push({
           text: zhLine(`${zhWho(parts[2])} 使用了 ${parts[3] ?? ""}！`),
           cls: "move",
@@ -765,6 +804,9 @@ function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
       }
       case "switch":
       case "drag": {
+        inMove = false;
+        pendingMarks.clear();
+        lastDmgByIdent.clear();
         const seg = segPct(parts[4]);
         if (parts[2] && seg != null) hp.set(parts[2]!, seg);
         const text = zhLine(
@@ -778,6 +820,23 @@ function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
         i++;
         break;
       }
+      case "-crit":
+      case "-supereffective":
+      case "-resisted": {
+        const ident = parts[2] ?? "";
+        if ((inMove || !lastDmgByIdent.has(ident)) && hasUpcomingDamage(i, ident)) {
+          const cur = pendingMarks.get(ident) ?? {};
+          if (kind === "-crit") cur.crit = true;
+          else if (kind === "-supereffective") cur.eff = "super";
+          else cur.eff = "resisted";
+          pendingMarks.set(ident, cur);
+        } else {
+          const fb = fallbackProse(kind, line);
+          if (fb) out.push(fb);
+        }
+        i++;
+        break;
+      }
       case "-damage":
       case "-heal": {
         const ident = parts[2];
@@ -785,27 +844,25 @@ function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
         const prev = ident != null ? hp.get(ident) : undefined;
         if (ident != null && pct != null) hp.set(ident, pct);
         const fromReason = parseFromTag(parts.slice(4));
-        // 吸收紧随标记行：会心/效果/连击次数并入伤害句尾
-        let crit = false;
-        let eff = "";
+        // 先消费前置缓存（真实 Showdown 协议顺序），再吸收紧随后置标记（连击次数与兼容旧测试）
+        const buffered = kind === "-damage" && ident ? pendingMarks.get(ident) : undefined;
+        if (kind === "-damage" && ident) pendingMarks.delete(ident);
+        let crit = !!buffered?.crit;
+        let eff = buffered?.eff ?? "";
         let hits = "";
         let j = i + 1;
         while (j < raw.length) {
           const k = kindOf(raw[j]!);
-          if (k === "-crit") {
-            crit = true;
-            j++;
-            continue;
-          }
-          if (k === "-supereffective") {
-            eff = "super";
-            j++;
-            continue;
-          }
-          if (k === "-resisted") {
-            eff = "resisted";
-            j++;
-            continue;
+          const nextIdent = raw[j]!.split("|")[2] ?? "";
+          if (k === "-crit" || k === "-supereffective" || k === "-resisted") {
+            if (nextIdent === ident && (!inMove || !hasUpcomingDamage(j, nextIdent))) {
+              if (k === "-crit") crit = true;
+              else if (k === "-supereffective") eff = "super";
+              else eff = "resisted";
+              j++;
+              continue;
+            }
+            break;
           }
           if (k === "-hits") {
             hits = raw[j]!.split("|")[3] ?? "?";
@@ -849,6 +906,7 @@ function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
             side: identSide(ident),
             category,
           });
+          if (ident) lastDmgByIdent.set(ident, out.length - 1);
         } else {
           if (prev != null && pct != null && pct - prev <= 0) {
             // 差值为 0 的重复 -heal 行（满血时回复/同一回复二次结算）：无信息量，整行跳过
@@ -869,6 +927,7 @@ function proseLines(raw: string[], hp: Map<string, number>): ProseLine[] {
         break;
       }
       case "faint":
+        pendingMarks.delete(parts[2] ?? "");
         out.push({
           text: zhLine(`${zhWho(parts[2])} 倒下了！`),
           cls: "faint",
