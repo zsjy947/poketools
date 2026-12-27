@@ -178,12 +178,14 @@ export async function loadSpeciesInto(
     : {};
   const data = await fetchSpeciesData(sid);
   const s = { ...getSide() };
+  if (s.zLocked === "z" || s.zLocked === "mega") s.item = "";
   s.speciesId = sid;
   s.nameZh = names[sid] || "";
   s.zMarks = [false, false, false, false];
   s.zLocked = null;
   s.teraOn = false;
   s.maxOn = false;
+  s.varPowers = {};
   s.forms = data.forms;
   s.formId = s.forms.length ? s.forms[0].id : null;
   const f = s.forms.find((x) => x.id === s.formId);
@@ -212,7 +214,11 @@ export function pickDefaultAbility(s: SideState, f: any): void {
 export function syncFormDerived(s: SideState): void {
   const f = s.forms.find((x) => x.id === s.formId);
   if (!f) return;
-  if (isGmaxForm(f)) s.maxOn = true;
+  if (isGmaxForm(f)) {
+    s.maxOn = true;
+    s.teraOn = false;
+    s.zMarks = [false, false, false, false];
+  }
   if (isMegaForm(f)) {
     s.teraOn = false;
     s.maxOn = false;

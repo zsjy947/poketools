@@ -38,7 +38,7 @@ export function MoveChip({
       if (gmaxInfo && gmaxInfo.type_zh === move.type_zh) return gmaxInfo.gmax_move_name;
       return maxNameMap[move.type_zh] || move.name_zh;
     }
-    if (side.zMarks[idx] && move.power) {
+    if (side.zMarks[idx] && move.damage_class !== "status") {
       if (ex) return ex.z_move_name;
       const gz = ((zMeta && zMeta.generic) || []).find((x: any) => x.type === move.type_zh);
       if (gz) return gz.z_move_name;
@@ -47,13 +47,18 @@ export function MoveChip({
   })();
   const powerLabel = (() => {
     if (!move) return "";
-    if (!move.power) return move.damage_class === "status" ? "变化" : "—";
+    const manualPwr = side.varPowers[move.move_id];
+    if (!move.power && !manualPwr) {
+      if (move.damage_class === "status") return "变化";
+      if (side.maxOn || side.zMarks[idx]) return "威力自动";
+      return "—";
+    }
     if (side.maxOn) return "威力自动";
     if (side.zMarks[idx]) {
       if (ex && ex.power) return ex.power;
       return "威力自动";
     }
-    return move.power;
+    return manualPwr || move.power;
   })();
   const zIcon = (() => {
     if (!move) return "";

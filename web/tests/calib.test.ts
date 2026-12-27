@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 import { setLoader, table } from "../src/data/core";
-import { calcDamage, calcModernStats, rndHalfDown, zPower, maxPower } from "../src/data/damage";
+import { calcDamage, calcModernStats, zPower, maxPower } from "../src/data/damage";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DATA = path.join(ROOT, "web", "public", "data");
@@ -46,11 +46,7 @@ async function assemble(side: any, isAtk: boolean) {
   const nature = natures.find((n) => n.identifier === side.nature) || null;
   const evs = Object.assign({}, EV0, side.evs || {});
   const item = side.item !== undefined ? side.item : "";
-  const choice = item === "讲究头带" || item === "讲究眼镜" ? item : "";
-  const stats = calcModernStats(f2, side.level, nature, evs, IV, choice, Boolean(side.is_dynamax));
-  if (side.burn && side.ability === "毅力") {
-    stats.atk = rndHalfDown(stats.atk * 1.5);
-  }
+  const stats = calcModernStats(f2, side.level, nature, evs, IV, "", Boolean(side.is_dynamax));
   const evolutions = await tbl("evolutions");
   return {
     types: f2.types,
@@ -99,6 +95,7 @@ describe("calib：伤害引擎 vs @smogon/calc 基准", () => {
       const mv = (await tbl("moves")).find((m) => m.name_zh === MOVE_EN[c.move]);
       const opt: Record<string, any> = {};
       for (const k of OPT_KEYS) if (c[k] !== undefined && c[k] !== null) opt[k] = c[k];
+      if (c.atk.burn) opt.burn = true;
       if (c.hazards) opt.defender_full_hp = false;
       if (c.z_move && !c.z_generic_only) {
         const row = zExclusive.find(

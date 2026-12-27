@@ -88,6 +88,7 @@ export function CalcPage(): JSX.Element {
     });
     const sideFlags = (s: SideState) => ({
       burn: s.burn,
+      statuses: s.statuses,
       crit: s.crit,
       helping: s.helping,
       z_moves: s.zMarks.map(Boolean),
@@ -152,7 +153,6 @@ export function CalcPage(): JSX.Element {
     setFirstLoading(false);
     if (token === recalcToken.current) {
       setAtkWhich((cur) => cur || (stateRef.current.A.moves[0] != null ? "A" : cur));
-      setActiveMoveIdx(0);
     }
   }, []);
 
@@ -201,11 +201,13 @@ export function CalcPage(): JSX.Element {
   const activeHpText = useMemo(() => {
     if (!atkSide || !dfdSide) return "";
     const full = dfdSide.lastStats ? dfdSide.lastStats.hp : null;
+    const hHp = dfdSide.hazardHp;
     const r = activeResult;
+    if (full && hHp != null && hHp < full) return `${hHp}（钉子等进场扣减后，满血 ${full}）`;
     if (r && full && r.hp != null && r.hp < full)
       return `${r.hp}（钉子等进场扣减后，满血 ${full}）`;
     return full || (r ? r.hp : "");
-  }, [atkSide, activeResult, D.lastStats, A.lastStats]);
+  }, [atkSide, dfdSide, activeResult]);
 
   const resultDesc = useMemo(() => {
     const r = activeResult;
@@ -236,8 +238,21 @@ export function CalcPage(): JSX.Element {
     const defEv = (dfd.evs.hp ?? 0) > 0 ? dfd.evs.hp + "HP" : "";
     const defParts = [defEv, mechText(dfd), sideName(dfd)].filter(Boolean);
     const pct2 = r.pct_min === r.pct_max ? `${r.pct_min}%` : `${r.pct_min}~${r.pct_max}%`;
-    return `${parts.join(" ")} ${move ? move.name_zh : ""} VS. ${defParts.join(" ")}：${r.min}~${r.max}（${pct2}）`;
-  }, [activeResult, atkSide, natures, activeMoveIdx, A, D]);
+    let moveLabel = move ? move.name_zh : "";
+    if (atk.maxOn && move) {
+      const f = atk.forms.find((x) => x.id === atk.formId);
+      const ident = (f && f.identifier) || "";
+      const gm = ident.endsWith("-gmax")
+        ? (gmaxMeta || []).find((g) => g.form_identifier === ident && g.type_zh === move.type_zh)
+        : null;
+      const mm = (maxMeta || []).find((m) => m.type_zh === move.type_zh);
+      moveLabel = gm ? gm.gmax_move_name : mm ? mm.name_zh : moveLabel;
+    } else if (atk.zMarks[activeMoveIdx] && r.z_info?.name) {
+      moveLabel = r.z_info.name;
+    }
+    const hitsTxt = r.hits && r.hits > 1 ? `（${r.hits}段）` : "";
+    return `${parts.join(" ")} ${moveLabel}${hitsTxt} VS. ${defParts.join(" ")}：${r.min}~${r.max}（${pct2}）`;
+  }, [activeResult, atkSide, dfdSide, natures, maxMeta, gmaxMeta, activeMoveIdx]);
 
   /* ---- 机制切换 ---- */
   function toggleMechMark(which: "A" | "D", mech: "tera" | "max"): void {
@@ -247,6 +262,17 @@ export function CalcPage(): JSX.Element {
       if (isMegaForm(f)) {
         toast("已选择超级进化形态，与该机制互斥：请先改回普通形态", "warning");
         return s;
+      }
+      if (isGmaxForm(f)) {
+        if (mech === "tera") {
+          toast("已选择超极巨化形态，与太晶化互斥：请先改回普通形态", "warning");
+          return s;
+        }
+        if (s.maxOn) {
+          toast("超极巨化形态自带极巨化，如需关闭请改回普通形态", "warning");
+          return s;
+        }
+        return { ...s, maxOn: true };
       }
       if (mech === "tera") {
         if (s.maxOn || s.zMarks.some(Boolean)) {

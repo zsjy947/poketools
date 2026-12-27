@@ -1,5 +1,5 @@
 /* SideEditor（自 CalcPage.tsx 机械抽出，纯位移） */
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { STAT_KEYS, STAT_ZH, TYPE_LIST } from "../../data/api";
 import { BATTLE_ITEM_IDS } from "../../data/battle-items";
 import { toast } from "../../components/toast";
@@ -78,51 +78,98 @@ export function SideEditor({
   })();
   const evLeft = 510 - Object.values(side.evs).reduce((a, b) => a + b, 0);
 
+  const speciesReqToken = useRef(0);
+  const sideRef = useRef(side);
+  sideRef.current = side;
+
   async function onSpecies(sid: number): Promise<void> {
+    const token = ++speciesReqToken.current;
     await loadSpeciesInto(
-      (s) => setSide(which, s),
-      () => side,
+      (s) => {
+        if (token === speciesReqToken.current) setSide(which, s);
+      },
+      () => sideRef.current,
       sid,
     );
   }
   function onForm(fid: number): void {
     const f = side.forms.find((x) => x.id === fid);
-    const patch: Partial<SideState> = { formId: fid, zLocked: null };
-    if (f && isMegaForm(f) && !(f.identifier || "").startsWith("rayquaza")) {
-      const stone = findStone(f);
-      if (stone) {
-        patch.item = stone;
-        patch.zLocked = "mega";
-      }
-    }
-    /* 超级进化形态重置互斥机制 */
-    if (f && isMegaForm(f)) {
-      patch.teraOn = false;
-      patch.maxOn = false;
-      patch.zMarks = [false, false, false, false];
-    }
-    if (f && isGmaxForm(f)) patch.maxOn = true;
-    /* 换形态重选默认特性（首个非隐藏） */
-    patch.ability =
+    const prevF = side.forms.find((x) => x.id === side.formId);
+    const newIsMega = isMegaForm(f);
+    const newIsGmax = isGmaxForm(f);
+    const prevWasGmax = isGmaxForm(prevF);
+    const defaultAbility =
       f && f.ability_list && f.ability_list.length
         ? (f.ability_list.find((a: any) => !a.hidden) || f.ability_list[0]).name
         : "";
-    setSide(which, (s) => ({
-      ...patch,
-      moves: s.moves.map((id) =>
-        id != null && s.moveOptions.some((m) => m.move_id === id) ? id : null,
-      ),
-    }));
+    setSide(which, (s) => {
+      const patch: Partial<SideState> = { formId: fid, ability: defaultAbility };
+      if (newIsMega) {
+        patch.teraOn = false;
+        patch.maxOn = false;
+        patch.zMarks = [false, false, false, false];
+        if (!(f?.identifier || "").startsWith("rayquaza")) {
+          const stone = findStone(f);
+          if (stone) {
+            patch.item = stone;
+            patch.zLocked = "mega";
+          } else if (s.zLocked === "mega" || s.zLocked === "z") {
+            patch.item = "";
+            patch.zLocked = null;
+          }
+        } else if (s.zLocked === "mega" || s.zLocked === "z") {
+          patch.item = "";
+          patch.zLocked = null;
+        }
+      } else if (newIsGmax) {
+        patch.maxOn = true;
+        patch.teraOn = false;
+        patch.zMarks = [false, false, false, false];
+        if (s.zLocked === "mega" || s.zLocked === "z") {
+          patch.item = "";
+          patch.zLocked = null;
+        }
+      } else {
+        if (prevWasGmax) patch.maxOn = false;
+        if (s.zLocked === "mega") {
+          patch.item = "";
+          patch.zLocked = null;
+        } else if (s.zLocked === "z") {
+          // 普通/地区形态切换时重算 Z 纯晶（例如雷丘↔阿罗拉雷丘、帽子皮卡丘、奈克洛兹玛）
+          const zi = s.zMarks.findIndex(Boolean);
+          const mv = zi >= 0 ? s.moveOptions.find((m) => m.move_id === s.moves[zi]) : null;
+          const nextState = { ...s, formId: fid };
+          const stone = mv ? zCrystalFor(nextState, mv, items, zMeta) : "";
+          patch.item = stone;
+          if (!stone) patch.zLocked = null;
+        }
+      }
+      return {
+        ...patch,
+        moves: s.moves.map((id) =>
+          id != null && s.moveOptions.some((m) => m.move_id === id) ? id : null,
+        ),
+      };
+    });
     if ((f?.identifier || "").startsWith("rayquaza-mega")) ensureDragonAscent();
   }
   function findStone(f: any): string {
+    const ident = f?.identifier || "";
+    if (ident === "kyogre-primal") {
+      const orb = (items || []).find((i) => i.identifier === "blue-orb");
+      return orb ? orb.name_zh : "";
+    }
+    if (ident === "groudon-primal") {
+      const orb = (items || []).find((i) => i.identifier === "red-orb");
+      return orb ? orb.name_zh : "";
+    }
     const sp = side.nameZh;
     if (!sp) return "";
-    const suf = /mega-x$/.test(f.identifier || "")
+    const suf = /mega-x$/.test(ident)
       ? "Ｘ"
-      : /mega-y$/.test(f.identifier || "")
+      : /mega-y$/.test(ident)
         ? "Ｙ"
-        : /mega-z$/.test(f.identifier || "")
+        : /mega-z$/.test(ident)
           ? "Ｚ"
           : "";
     const hit = (items || []).find(
@@ -241,6 +288,10 @@ export function SideEditor({
             max={100}
             value={side.level}
             onChange={(e) => setSide(which, { level: Number(e.target.value) })}
+            onBlur={(e) => {
+              const clamped = Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 50)));
+              if (clamped !== side.level) setSide(which, { level: clamped });
+            }}
           />
         </span>
       </div>
@@ -330,7 +381,24 @@ export function SideEditor({
                 setSide(which, (s: SideState) => {
                   const moves = [...s.moves];
                   moves[i] = v;
-                  return { moves };
+                  const patch: Partial<SideState> = { moves };
+                  if (s.zMarks[i]) {
+                    if (!v) {
+                      const zMarks = [...s.zMarks];
+                      zMarks[i] = false;
+                      patch.zMarks = zMarks;
+                      if (s.zLocked === "z") {
+                        patch.item = "";
+                        patch.zLocked = null;
+                      }
+                    } else if (s.zLocked === "z") {
+                      const mv = s.moveOptions.find((x) => x.move_id === v);
+                      const stone = mv ? zCrystalFor(s, mv, items, zMeta) : "";
+                      patch.item = stone;
+                      if (!stone) patch.zLocked = null;
+                    }
+                  }
+                  return patch;
                 })
               }
               options={side.moveOptions}
@@ -371,9 +439,13 @@ export function SideEditor({
                 placeholder="威力"
                 value={side.varPowers[side.moves[i]!] ?? ""}
                 onChange={(e) =>
-                  setSide(which, (s: SideState) => ({
-                    varPowers: { ...s.varPowers, [s.moves[i]!]: Number(e.target.value) },
-                  }))
+                  setSide(which, (s: SideState) => {
+                    const next = { ...s.varPowers };
+                    const raw = e.target.value.trim();
+                    if (raw === "") delete next[s.moves[i]!];
+                    else next[s.moves[i]!] = Number(raw);
+                    return { varPowers: next };
+                  })
                 }
               />
             ) : (

@@ -12,17 +12,24 @@ export function SideStatusCol({
 }): JSX.Element {
   const s = side;
   const toggleStatus = (st: string) =>
-    set(which, (cur: SideState) => ({
-      statuses: cur.statuses.includes(st)
-        ? cur.statuses.filter((x) => x !== st)
-        : [...cur.statuses, st],
-    }));
+    set(which, (cur: SideState) => {
+      const on = !cur.statuses.includes(st);
+      return {
+        statuses: on ? [st] : [],
+        burn: on ? false : cur.burn,
+      };
+    });
   return (
     <div className="fp-col">
       <div className="fp-row">
         <button
           className={"fp-btn" + (s.burn ? " on" : "")}
-          onClick={() => set(which, (cur: SideState) => ({ burn: !cur.burn }))}
+          onClick={() =>
+            set(which, (cur: SideState) => ({
+              burn: !cur.burn,
+              statuses: !cur.burn ? [] : cur.statuses,
+            }))
+          }
         >
           灼伤
         </button>
