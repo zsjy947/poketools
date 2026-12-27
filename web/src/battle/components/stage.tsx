@@ -1,5 +1,5 @@
-/* 舞台组件（RM-12 自 BattleView.tsx 拆出 + 动画/血条拖影/场地氛围升级）：
- * BattleStagePane / CondChip / SideBoard / MonStage / HpBarWithGhost */
+/* 舞台组件（RM-12 自 BattleView.tsx 拆出 + Showdown 式先动画后落状态编排 + 跨舞台招式特效）：
+ * BattleStagePane / StageAttackFx / CondChip / SideBoard / MonStage / HpBarWithGhost */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -8,16 +8,18 @@ import type {
   EngineMonView,
   SessionSnapshot,
   BattleSession,
+  SideSlot,
 } from "../../engine-adapter";
-import type { MonState } from "../../engine-adapter/session";
+import type { MonState, SideState } from "../../engine-adapter/session";
 import { dexFor, moveView, STATUS_ZH, TYPE_ZH } from "../../data";
 import type { Dex } from "../../data/dex-types";
 import { zhNameOf } from "./command-panel";
 import { spriteUrl } from "../sprites";
-import { useBattleAnimQueue, normAnimIdent } from "../anim";
+import { normAnimIdent } from "../anim";
 import type { AnimRuntime, AnimPopup } from "../anim";
+import { useStagedBattlePlayback } from "../playback";
+import type { FieldBanner, StageProjectile } from "../playback";
 import {
-  fieldConditions,
   condLabel,
   STATUS_ICON,
   SIDE_COND_ICON,
@@ -27,7 +29,7 @@ import {
   STAT_BOOST_ZH,
 } from "../field";
 import { buildMonInfo, HoverHost, MonHoverCard } from "../MonHover";
-import { lastLogText, TurnLogView } from "../turnLog";
+import { TurnLogView } from "../turnLog";
 import { useApp } from "../store";
 
 export interface TargetHighlight {
@@ -61,14 +63,16 @@ export function BattleStagePane(props: {
   animation: boolean;
   /** ms/事件（设置页口径） */
   animationSpeed: number;
-  /** 日志行（默认 snapshot.logTail；回放传完整记录日志） */
+  /** 日志行（默认使用实时渐进日志；回放传完整记录日志） */
   logLines?: string[] | undefined;
   /** 高亮并滚动定位的回合（回放进度） */
   highlightTurn?: number | null;
   /** 指令面板悬停目标时，在舞台对应站位显示瞄准高亮环 */
   highlightedTarget?: TargetHighlight | null;
+  /** 演出忙闲变化通知（回放器自动播放等待本回合演完再推下一回合） */
+  onPlayingChange?: ((playing: boolean) => void) | undefined;
 }): JSX.Element {
-  const { snapshot, session, dex, animation, highlightedTarget } = props;
+  const { snapshot, session, dex, animation, highlightedTarget, onPlayingChange } = props;
   // 闪回：点击回合指示/天气 chip → 日志面板滚动至该回合块并高亮（2.5s 后熄灭）
   const [flashTurn, setFlashTurn] = useState<number | null>(null);
   useEffect(() => {
@@ -76,21 +80,11 @@ export function BattleStagePane(props: {
     const t = window.setTimeout(() => setFlashTurn(null), 2500);
     return () => window.clearTimeout(t);
   }, [flashTurn]);
+
   // 速度：设置为 ms/事件（基准 420），动画契约为倍率——420ms→1x，越大越慢
   const animSpeed = props.animationSpeed > 0 ? 420 / props.animationSpeed : 1;
-  // 飘字 HP 种子：首个带完整 bench 且尚无 HP 事件的快照（一次性捕获开局血量）
-  const initialHpRef = useRef<Record<string, [number, number]> | null>(null);
-  if (
-    !initialHpRef.current &&
-    snapshot.sides.p1.bench.length > 0 &&
-    !snapshot.events.some((e) => e.kind === "damage" || e.kind === "heal")
-  ) {
-    const m: Record<string, [number, number]> = {};
-    for (const side of ["p1", "p2"] as const)
-      for (const mon of snapshot.sides[side].bench) m[mon.ident] = [mon.hp, mon.maxhp];
-    initialHpRef.current = m;
-  }
-  // 招式类别 & 属性缓存（位移风格分化 + 属性着色冲击光效）
+
+  // 招式类别 & 属性缓存（位移风格分化 + 属性着色冲击光效 + 跨舞台弹道原型）
   const moveCacheRef = useRef(
     new Map<
       string,
@@ -115,14 +109,6 @@ export function BattleStagePane(props: {
   );
   const typeOf = useCallback((moveName: string) => lookupMove(moveName)?.type, [lookupMove]);
 
-  const { anims: animMap, popups: animPopups } = useBattleAnimQueue(
-    snapshot.events,
-    animation,
-    animSpeed,
-    { initialHp: initialHpRef.current, categoryOf, typeOf },
-  );
-  // 场地状态（天气/地形/空间/侧壁与场地钉）：从事件流推导
-  const conds = useMemo(() => fieldConditions(snapshot.events), [snapshot.events]);
   // 引擎窥视（每次快照即时消费，不缓存）：悬浮框数据 + 场地剩余回合的引擎权威值
   const engine = useMemo(() => session.enginePeek(), [session, snapshot]);
   const engineMons = useMemo(() => {
@@ -132,12 +118,53 @@ export function BattleStagePane(props: {
     return m;
   }, [engine]);
 
+  // 分阶段演出状态机：先播动画，再落 HP/状态/能力微章/太晶/濒死/天气场地！
+  const stepOpts = useMemo(() => ({ categoryOf, typeOf }), [categoryOf, typeOf]);
+  const {
+    visual,
+    anims: animMap,
+    popups: animPopups,
+    projectile,
+    fieldBanner,
+    isPlaying,
+    revealedCount,
+    skipPlayback,
+  } = useStagedBattlePlayback({
+    session,
+    snapshot,
+    engine,
+    enabled: animation,
+    speed: animSpeed,
+    stepOpts,
+  });
+
+  useEffect(() => {
+    onPlayingChange?.(isPlaying);
+  }, [isPlaying, onPlayingChange]);
+
+  // 实时日志与演出进度同步：演出中只揭示到当前演出游标，演出结束/瞬间模式直出完整 logTail
+  const liveLogLines = useMemo(() => {
+    if (props.logLines) return props.logLines;
+    if (!isPlaying) return snapshot.logTail;
+    const sliced: string[] = [];
+    const end = Math.min(revealedCount, snapshot.events.length);
+    for (let i = 0; i < end; i++) {
+      const raw = snapshot.events[i]!.raw;
+      if (raw.startsWith("|") && !raw.startsWith("|request|")) sliced.push(raw);
+    }
+    return sliced.length > 400 ? sliced.slice(sliced.length - 400) : sliced;
+  }, [props.logLines, isPlaying, revealedCount, snapshot.events, snapshot.logTail]);
+
+  const conds = visual.field;
   const hasTrickRoom = conds.fieldMoves.includes("trickroom");
   const fieldCls =
     "stage-field" +
     (conds.weather ? " w-" + conds.weather : "") +
     (conds.terrain ? " t-" + conds.terrain : "") +
     (hasTrickRoom ? " f-trickroom" : "");
+
+  // 仅在演出空闲或条件已与视觉态一致时展示引擎剩余回合，避免剧透尚未演出的场地变化
+  const showEngDur = !isPlaying;
 
   return (
     <>
@@ -147,17 +174,28 @@ export function BattleStagePane(props: {
           <div className={"fx fx-terrain fx-t-" + conds.terrain} aria-hidden="true" />
         )}
         {hasTrickRoom && <div className="fx fx-room-warp" aria-hidden="true" />}
+        {projectile && (
+          <StageAttackFx
+            projectile={projectile}
+            p1Slots={Math.max(1, visual.sides.p1.active.length)}
+            p2Slots={Math.max(1, visual.sides.p2.active.length)}
+          />
+        )}
+        {fieldBanner && <StageFieldBanner banner={fieldBanner} />}
         <SideBoard
           side="p2"
+          sideState={visual.sides.p2}
           snapshot={snapshot}
           dex={dex}
           animated={animation}
           animMap={animMap}
           sideConds={conds.sideStatus.p2}
           sideLayers={conds.sideLayers.p2}
+          visualBoosts={visual.boosts}
           engineMons={engineMons}
+          isPlaying={isPlaying}
           popups={animPopups}
-          engineField={engine?.field ?? null}
+          engineField={showEngDur ? (engine?.field ?? null) : null}
           highlightedSlot={highlightedTarget?.side === "p2" ? highlightedTarget.slot : null}
         />
         <div className="field-strip">
@@ -166,14 +204,14 @@ export function BattleStagePane(props: {
               cls="cond-weather"
               id={conds.weather}
               icon={conds.weather ? FIELD_ICON[conds.weather] : undefined}
-              turns={engine ? engine.field.weatherDuration : undefined}
-              onClick={conds.weather ? () => setFlashTurn(snapshot.turn) : undefined}
+              turns={showEngDur && engine ? engine.field.weatherDuration : undefined}
+              onClick={conds.weather ? () => setFlashTurn(visual.turn) : undefined}
             />
             <CondChip
               cls="cond-terrain"
               id={conds.terrain}
               icon={conds.terrain ? FIELD_ICON[conds.terrain] : undefined}
-              turns={engine ? engine.field.terrainDuration : undefined}
+              turns={showEngDur && engine ? engine.field.terrainDuration : undefined}
             />
             {conds.fieldMoves.map((f) => (
               <CondChip
@@ -181,7 +219,7 @@ export function BattleStagePane(props: {
                 cls="cond-room"
                 id={f}
                 icon={FIELD_ICON[f]}
-                turns={engine ? engine.field.pseudoWeather[f]?.duration : undefined}
+                turns={showEngDur && engine ? engine.field.pseudoWeather[f]?.duration : undefined}
               />
             ))}
             {conds.sideStatus.p1.map((s) => (
@@ -192,7 +230,9 @@ export function BattleStagePane(props: {
                 icon={SIDE_COND_ICON[s]}
                 label={"我·" + condLabel(s)}
                 layers={LAYERED_SIDE_IDS.has(s) ? conds.sideLayers.p1[s] : undefined}
-                turns={engine ? engine.field.sideConditions.p1[s]?.duration : undefined}
+                turns={
+                  showEngDur && engine ? engine.field.sideConditions.p1[s]?.duration : undefined
+                }
               />
             ))}
             {conds.sideStatus.p2.map((s) => (
@@ -203,7 +243,9 @@ export function BattleStagePane(props: {
                 icon={SIDE_COND_ICON[s]}
                 label={"敌·" + condLabel(s)}
                 layers={LAYERED_SIDE_IDS.has(s) ? conds.sideLayers.p2[s] : undefined}
-                turns={engine ? engine.field.sideConditions.p2[s]?.duration : undefined}
+                turns={
+                  showEngDur && engine ? engine.field.sideConditions.p2[s]?.duration : undefined
+                }
               />
             ))}
           </div>
@@ -211,35 +253,48 @@ export function BattleStagePane(props: {
             <button
               className="turn-indicator"
               title="点击在日志中定位当前回合"
-              onClick={() => setFlashTurn(snapshot.turn)}
+              onClick={() => setFlashTurn(visual.turn)}
             >
-              第 {snapshot.turn} 回合
+              第 {visual.turn} 回合
             </button>
-            <span className="ticker">{lastLogText(snapshot.logTail)}</span>
+            {isPlaying && (
+              <button
+                type="button"
+                className="skip-anim-btn"
+                title="跳过当前回合剩余动画，立即同步终态"
+                onClick={skipPlayback}
+              >
+                演出中 · 跳过 ⏭
+              </button>
+            )}
+            <span className="ticker">{visual.lastLine}</span>
           </div>
         </div>
         <SideBoard
           side="p1"
+          sideState={visual.sides.p1}
           snapshot={snapshot}
           dex={dex}
           animated={animation}
           animMap={animMap}
           sideConds={conds.sideStatus.p1}
           sideLayers={conds.sideLayers.p1}
+          visualBoosts={visual.boosts}
           engineMons={engineMons}
+          isPlaying={isPlaying}
           popups={animPopups}
-          engineField={engine?.field ?? null}
+          engineField={showEngDur ? (engine?.field ?? null) : null}
           highlightedSlot={highlightedTarget?.side === "p1" ? highlightedTarget.slot : null}
           back
         />
-        {snapshot.phase === "finished" && (
+        {visual.finished && (
           <div className="victory-banner" role="status">
             <div className="victory-card">
-              <div className="victory-trophy">{snapshot.winner ? "🏆" : "🤝"}</div>
+              <div className="victory-trophy">{visual.winner ? "🏆" : "🤝"}</div>
               <div className="victory-title">
-                {snapshot.winner ? `${snapshot.winner} 获胜！` : "平局"}
+                {visual.winner ? `${visual.winner} 获胜！` : "平局"}
               </div>
-              <div className="victory-sub">共 {snapshot.turn} 回合 · 对局记录已自动保存</div>
+              <div className="victory-sub">共 {visual.turn} 回合 · 对局记录已自动保存</div>
             </div>
           </div>
         )}
@@ -247,11 +302,131 @@ export function BattleStagePane(props: {
       {/* 信息流日志（FR-09）—— 中列下半（唯一内部滚动区）：Showdown 式回合分组 */}
       <div className="battle-log">
         <TurnLogView
-          lines={props.logLines ?? snapshot.logTail}
+          lines={liveLogLines}
           highlightTurn={flashTurn ?? props.highlightTurn ?? null}
         />
       </div>
     </>
+  );
+}
+
+/** 根据站位槽数计算 SVG 舞台坐标（400×220 逻辑坐标系，与 .sb-p2 上右 / .sb-p1 下左对齐） */
+function slotPoint(side: SideSlot, slot: number, count: number): [number, number] {
+  if (side === "p2") {
+    if (count <= 1) return [295, 58];
+    return slot === 0 ? [242, 58] : [338, 58];
+  }
+  if (count <= 1) return [105, 166];
+  return slot === 0 ? [62, 166] : [158, 166];
+}
+
+/** 跨舞台招式特效层（自研 SVG/CSS：光束 / 能量球 / 斩击 / 重击 / 群攻波动 / 变化光环） */
+function StageAttackFx(props: {
+  projectile: StageProjectile;
+  p1Slots: number;
+  p2Slots: number;
+}): JSX.Element {
+  const { projectile, p1Slots, p2Slots } = props;
+  const fromCount = projectile.fromSide === "p1" ? p1Slots : p2Slots;
+  const toCount = projectile.toSide === "p1" ? p1Slots : p2Slots;
+  const [x1, y1] = slotPoint(projectile.fromSide, projectile.fromSlot, fromCount);
+  const [x2, y2] = slotPoint(projectile.toSide, projectile.toSlot, toCount);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.max(24, Math.hypot(dx, dy));
+  const fxColor = projectile.moveType ? `var(--type-${projectile.moveType}, #f97316)` : "#60a5fa";
+  const style: CSSProperties & Record<string, string> = {
+    "--fx-dur": `${projectile.durMs}ms`,
+    "--fx-color": fxColor,
+    "--fx-len": `${Math.round(len)}`,
+    "--fx-x1": `${(x1 / 400) * 100}%`,
+    "--fx-y1": `${(y1 / 220) * 100}%`,
+    "--fx-x2": `${(x2 / 400) * 100}%`,
+    "--fx-y2": `${(y2 / 220) * 100}%`,
+  };
+
+  return (
+    <div
+      key={projectile.key}
+      className={"stage-fx-overlay fx-arch-" + projectile.moveFx}
+      style={style}
+      aria-hidden="true"
+    >
+      <svg className="stage-fx-svg" viewBox="0 0 400 220" preserveAspectRatio="none">
+        {projectile.moveFx === "beam" && (
+          <g className="sfx-beam-group">
+            <line className="sfx-beam-glow" x1={x1} y1={y1} x2={x2} y2={y2} />
+            <line className="sfx-beam-core" x1={x1} y1={y1} x2={x2} y2={y2} />
+            <circle className="sfx-impact-ring" cx={x2} cy={y2} r="22" />
+          </g>
+        )}
+        {projectile.moveFx === "orb" && (
+          <g className="sfx-orb-group">
+            <line className="sfx-orb-trail" x1={x1} y1={y1} x2={x2} y2={y2} />
+            <circle className="sfx-impact-ring" cx={x2} cy={y2} r="20" />
+          </g>
+        )}
+        {projectile.moveFx === "slash" && (
+          <g className="sfx-slash-group" transform={`translate(${x2} ${y2})`}>
+            <path className="sfx-slash-a" d="M -28 -24 Q 0 -4 28 24" />
+            <path className="sfx-slash-b" d="M 26 -24 Q -2 -4 -26 24" />
+            <circle className="sfx-impact-ring" cx="0" cy="0" r="24" />
+          </g>
+        )}
+        {projectile.moveFx === "impact" && (
+          <g className="sfx-impact-group">
+            <line className="sfx-dash-streak" x1={x1} y1={y1} x2={x2} y2={y2} />
+            <g transform={`translate(${x2} ${y2})`}>
+              <polygon
+                className="sfx-starburst"
+                points="0,-24 6,-7 24,-6 10,5 16,22 0,12 -16,22 -10,5 -24,-6 -6,-7"
+              />
+            </g>
+          </g>
+        )}
+        {projectile.moveFx === "wave" && (
+          <g className="sfx-wave-group">
+            <ellipse
+              className="sfx-wave-ring sfx-wave-1"
+              cx={projectile.toSide === "p2" ? 280 : 120}
+              cy={projectile.toSide === "p2" ? 64 : 162}
+              rx="105"
+              ry="34"
+            />
+            <ellipse
+              className="sfx-wave-ring sfx-wave-2"
+              cx={projectile.toSide === "p2" ? 280 : 120}
+              cy={projectile.toSide === "p2" ? 64 : 162}
+              rx="135"
+              ry="46"
+            />
+          </g>
+        )}
+        {projectile.moveFx === "aura" && (
+          <g className="sfx-aura-group">
+            <circle className="sfx-aura-ring sfx-aura-1" cx={x1} cy={y1} r="26" />
+            <circle className="sfx-aura-ring sfx-aura-2" cx={x1} cy={y1} r="40" />
+          </g>
+        )}
+      </svg>
+      {projectile.moveFx === "orb" && <span className="sfx-orb-ball" />}
+    </div>
+  );
+}
+
+/** 场地/天气/障碍展开横幅（先出动画提示，结束后再标上场地覆盖与 chip） */
+function StageFieldBanner(props: { banner: FieldBanner }): JSX.Element {
+  const { banner } = props;
+  return (
+    <div
+      key={banner.key}
+      className={"stage-field-banner sfb-" + banner.tone}
+      style={{ "--fb-dur": `${banner.durMs}ms` } as CSSProperties}
+      aria-hidden="true"
+    >
+      <span className="sfb-icon">{banner.icon}</span>
+      <span className="sfb-text">{banner.text}</span>
+    </div>
   );
 }
 
@@ -271,7 +446,7 @@ function CondChip(props: {
   const layerSuffix = layers != null && layers > 1 ? `×${layers}` : "";
   return (
     <span
-      className={"cond " + cls + (low ? " low" : "") + (onClick ? " clickable" : "")}
+      className={"cond badge-pop " + cls + (low ? " low" : "") + (onClick ? " clickable" : "")}
       title={
         condLabel(id) +
         (layerSuffix ? `（${layers} 层）` : "") +
@@ -290,6 +465,7 @@ function CondChip(props: {
 /** 阵营舞台板：展示在场精灵、场地侧壁/场地钉徽章与替补球 */
 function SideBoard(props: {
   side: "p1" | "p2";
+  sideState: SideState;
   snapshot: NonNullable<ReturnType<typeof useApp.getState>["snapshot"]>;
   dex: ReturnType<typeof dexFor>;
   animated: boolean;
@@ -299,14 +475,18 @@ function SideBoard(props: {
   /** 该侧生效的侧壁与场地钉 */
   sideConds: string[];
   sideLayers: Record<string, number>;
-  /** 引擎窥视（ident → 引擎宝可梦视图；悬浮框与能力阶段数据源） */
+  /** 分阶段视觉能力变化（先动画、后更新） */
+  visualBoosts: Record<string, Record<string, number>>;
+  /** 引擎窥视（悬浮框属性/PP 补充） */
   engineMons: Record<string, EngineMonView>;
+  isPlaying: boolean;
   engineField: EngineFieldView | null;
   highlightedSlot?: number | null;
   back?: boolean;
 }): JSX.Element {
   const {
     side,
+    sideState: state,
     snapshot,
     dex,
     animated,
@@ -314,17 +494,34 @@ function SideBoard(props: {
     animMap,
     sideConds,
     sideLayers,
+    visualBoosts,
     engineMons,
+    isPlaying,
     popups,
     engineField,
     highlightedSlot,
   } = props;
-  const state = snapshot.sides[side];
   const payloadOf = (ident: string) =>
-    (snapshot.requests[side]?.side?.pokemon ?? []).find((p) => p.ident === ident);
+    (snapshot.requests[side]?.side?.pokemon ?? []).find(
+      (p) => normAnimIdent(p.ident) === normAnimIdent(ident),
+    );
+  const hoverEngineMon = (m: MonState): EngineMonView | undefined => {
+    const raw = engineMons[m.ident];
+    if (!raw) return undefined;
+    if (!isPlaying) return raw;
+    // 演出中悬浮框也遵守视觉态，不剧透尚未演出的 HP/状态/能力阶段
+    return {
+      ...raw,
+      hp: m.hp,
+      maxhp: m.maxhp,
+      fainted: m.fainted,
+      status: m.status ?? "",
+      boosts: visualBoosts[normAnimIdent(m.ident)] ?? {},
+    };
+  };
   const actives = state.active
     .map((ident, slotIdx) => ({
-      mon: state.bench.find((m) => m.ident === ident),
+      mon: state.bench.find((m) => normAnimIdent(m.ident) === normAnimIdent(ident)),
       slotIdx,
     }))
     .filter((x): x is { mon: MonState; slotIdx: number } => !!x.mon);
@@ -351,7 +548,7 @@ function SideBoard(props: {
             return (
               <span
                 key={h}
-                className={"hazard-pill hz-" + h}
+                className={"hazard-pill badge-pop hz-" + h}
                 title={`${condLabel(h)}${cnt > 1 ? ` ×${cnt} 层` : ""}`}
               >
                 {SIDE_COND_ICON[h] ?? "🪨"} {condLabel(h)}
@@ -374,7 +571,7 @@ function SideBoard(props: {
                     dex,
                     mon: m,
                     payload: payloadOf(m.ident),
-                    engineMon: engineMons[m.ident],
+                    engineMon: hoverEngineMon(m),
                   })}
                 />
               }
@@ -389,7 +586,7 @@ function SideBoard(props: {
                 popups={popupsOf(m.ident)}
                 sideConds={buffs}
                 sideCondDurs={sideCondDurs}
-                boosts={engineMons[m.ident]?.boosts}
+                boosts={visualBoosts[normAnimIdent(m.ident)]}
                 targeted={highlightedSlot === slotIdx}
               />
             </HoverHost>
@@ -410,7 +607,7 @@ function SideBoard(props: {
                   dex,
                   mon: m,
                   payload: payloadOf(m.ident),
-                  engineMon: engineMons[m.ident],
+                  engineMon: hoverEngineMon(m),
                 })}
               />
             }
@@ -419,7 +616,9 @@ function SideBoard(props: {
               className={
                 "bench-ball" +
                 (m.fainted ? " fainted" : m.status ? " has-status" : "") +
-                (state.active.includes(m.ident) ? " on-field" : "")
+                (state.active.some((a) => normAnimIdent(a) === normAnimIdent(m.ident))
+                  ? " on-field"
+                  : "")
               }
               title={`${m.details}${m.status ? `（${STATUS_ZH[m.status] ?? m.status}）` : ""}`}
             >
@@ -450,7 +649,7 @@ function HpBarWithGhost(props: { ident: string; pct: number }): JSX.Element {
     prevPctRef.current = pct;
     if (pct < prev) {
       setGhostPct(prev);
-      const t = window.setTimeout(() => setGhostPct(pct), 240);
+      const t = window.setTimeout(() => setGhostPct(pct), 280);
       return () => window.clearTimeout(t);
     }
     setGhostPct(pct);
@@ -464,6 +663,70 @@ function HpBarWithGhost(props: { ident: string; pct: number }): JSX.Element {
       <div className={"hp-fill " + tier} style={{ width: pct + "%" }} />
     </div>
   );
+}
+
+/** 异常状态与能力变化专属粒子层（播完动画后才会在血条上标出状态/能力微章） */
+function MonAnimParticles(props: { anim: AnimRuntime }): JSX.Element | null {
+  const { anim } = props;
+  if (anim.kind === "status") {
+    const code = anim.statusCode ?? "";
+    if (code === "brn") {
+      return (
+        <div className="vfx-particles vfx-st-brn" aria-hidden="true">
+          <span className="vp-ember e1" />
+          <span className="vp-ember e2" />
+          <span className="vp-ember e3" />
+          <span className="vp-ember e4" />
+        </div>
+      );
+    }
+    if (code === "par") {
+      return (
+        <svg className="vfx-particles vfx-st-par" viewBox="0 0 100 100" aria-hidden="true">
+          <polyline className="vp-bolt b1" points="22,12 10,44 26,48 16,84" />
+          <polyline className="vp-bolt b2" points="78,16 90,46 74,52 84,86" />
+        </svg>
+      );
+    }
+    if (code === "psn" || code === "tox") {
+      return (
+        <div className="vfx-particles vfx-st-psn" aria-hidden="true">
+          <span className="vp-bubble b1" />
+          <span className="vp-bubble b2" />
+          <span className="vp-bubble b3" />
+          <span className="vp-bubble b4" />
+        </div>
+      );
+    }
+    if (code === "slp") {
+      return (
+        <div className="vfx-particles vfx-st-slp" aria-hidden="true">
+          <span className="vp-zzz z1">Z</span>
+          <span className="vp-zzz z2">z</span>
+          <span className="vp-zzz z3">z</span>
+        </div>
+      );
+    }
+    if (code === "frz") {
+      return (
+        <div className="vfx-particles vfx-st-frz" aria-hidden="true">
+          <span className="vp-ice i1" />
+          <span className="vp-ice i2" />
+        </div>
+      );
+    }
+  }
+  if (anim.kind === "boost" || anim.kind === "unboost") {
+    const up = anim.kind === "boost";
+    return (
+      <div className={"vfx-particles " + (up ? "vfx-chev-up" : "vfx-chev-down")} aria-hidden="true">
+        <span className="vp-chev c1">{up ? "▲" : "▼"}</span>
+        <span className="vp-chev c2">{up ? "▲" : "▼"}</span>
+        <span className="vp-chev c3">{up ? "▲" : "▼"}</span>
+      </div>
+    );
+  }
+  return null;
 }
 
 function MonStage(props: {
@@ -539,15 +802,19 @@ function MonStage(props: {
       <div className="hp-panel">
         <div className="hp-head">
           <span className="hp-name">{zhNameOf(dex, nameId)}</span>
-          {mon.terastallized && <span className="tera-badge">太晶·{teraZh}</span>}
-          {mon.mega && <span className="mega-badge">超级进化</span>}
-          {mon.max && <span className="max-badge">极巨</span>}
+          {mon.terastallized && <span className="tera-badge badge-pop">太晶·{teraZh}</span>}
+          {mon.mega && <span className="mega-badge badge-pop">超级进化</span>}
+          {mon.max && <span className="max-badge badge-pop">极巨</span>}
         </div>
-        {/* 血条（含拖影）+ 异常状态图标 */}
+        {/* 血条（含拖影）+ 异常状态图标（在 status 动画完成后才标上并弹入） */}
         <div className="hp-row">
           <HpBarWithGhost ident={mon.ident} pct={pct} />
           {mon.status && (
-            <span className={"status st-" + mon.status} title={STATUS_ZH[mon.status] ?? mon.status}>
+            <span
+              key={mon.status}
+              className={"status badge-pop st-" + mon.status}
+              title={STATUS_ZH[mon.status] ?? mon.status}
+            >
               {STATUS_ICON[mon.status] ?? STATUS_ZH[mon.status]}
             </span>
           )}
@@ -558,13 +825,13 @@ function MonStage(props: {
           </span>
           <span className={"hp-pct" + (pct <= 20 && pct > 0 ? " low" : "")}>{pct}%</span>
         </div>
-        {/* 实时能力变化微章（无需悬停即可一眼看清攻防速升降） */}
+        {/* 实时能力变化微章（在 boost/unboost 动画完成后才标上并弹入） */}
         {activeBoosts.length > 0 && (
           <div className="stage-boosts">
             {activeBoosts.map(([k, v]) => (
               <span
-                key={k}
-                className={"sb-boost " + (v > 0 ? "up" : "down")}
+                key={`${k}-${v}`}
+                className={"sb-boost badge-pop " + (v > 0 ? "up" : "down")}
                 title={`${STAT_BOOST_ZH[k]} ${v > 0 ? "+" : ""}${v}`}
               >
                 {STAT_SHORT_ZH[k] ?? k}
@@ -581,7 +848,7 @@ function MonStage(props: {
               return (
                 <span
                   key={sc}
-                  className={"side-cond sc-" + sc}
+                  className={"side-cond badge-pop sc-" + sc}
                   title={condLabel(sc) + (dur ? `（剩余 ${dur} 回合）` : "")}
                 >
                   {SIDE_COND_ICON[sc] ?? "🛡"}
@@ -605,6 +872,7 @@ function MonStage(props: {
             aria-hidden="true"
           />
         )}
+        {anim && <MonAnimParticles anim={anim} />}
         {url ? (
           <img
             className={"mon-sprite" + (mon.fainted ? " fainted" : "") + animCls}
@@ -619,7 +887,7 @@ function MonStage(props: {
         ) : (
           <div className="mon-sprite placeholder" />
         )}
-        {/* 伤害/回复/能力/状态/未命中飘字：垂直堆叠不重叠，保底驻留时长清晰可读 */}
+        {/* 伤害/回复/能力/状态/特性/未命中飘字：垂直堆叠不重叠，保底驻留时长清晰可读 */}
         {(popups?.length ?? 0) > 0 && (
           <div className="popup-layer" aria-hidden="true">
             {popups!.map((p) => (

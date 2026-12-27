@@ -18,19 +18,25 @@ export type AnimKind =
   | "lunge" // 出手（物理突进/特殊蓄能/变化起手按 style 细分）
   | "hit" // 受击闪红 + 属性冲击环
   | "faint" // 濒死坠落
+  | "switch-out" // 换下收回（精灵球红光收缩）
   | "switch-in" // 换上入场 + 精灵球闪光
   | "heal" // 回复绿光（含吸取变体）
-  | "status" // 异常状态脉冲
-  | "boost" // 能力提升光柱 ↑
-  | "unboost" // 能力下降脉冲 ↓
+  | "status" // 异常状态专属粒子演出
+  | "boost" // 能力提升上升光柱 ↑
+  | "unboost" // 能力下降下沉脉冲 ↓
   | "miss" // 闪避落空侧移
   | "tera" // 太晶辉光
   | "mega" // 超进化爆发
   | "max" // 极巨大体型
-  | "zmove"; // Z 力量汇聚
+  | "zmove" // Z 力量汇聚
+  | "field" // 天气/场地/障碍展开
+  | "ability"; // 特性发动提示
 
 /** 位移风格：lunge 演出按招式类别分化（CSS 变体类） */
 export type AnimStyle = "lunge" | "cast" | "chant";
+
+/** 跨舞台招式特效原型（参考 Showdown 客户端分类，纯自研 SVG/CSS 实现） */
+export type MoveFxKind = "slash" | "impact" | "beam" | "orb" | "wave" | "aura";
 
 export type PopupTone =
   | "dmg"
@@ -42,7 +48,8 @@ export type PopupTone =
   | "boost"
   | "unboost"
   | "status"
-  | "miss";
+  | "miss"
+  | "ability";
 
 export interface AnimPopup {
   key: number;
@@ -64,7 +71,9 @@ export interface AnimRuntime {
   durMs: number;
   /** 招式中文属性（火/水/电…），用于属性着色冲击/蓄能光效 */
   moveType?: string | undefined;
-  /** 异常状态码（brn/par/psn/tox/slp/frz），用于状态环配色 */
+  /** 招式跨场特效原型（光束/能量球/波动/斩击/重击/光环） */
+  moveFx?: MoveFxKind | undefined;
+  /** 异常状态码（brn/par/psn/tox/slp/frz），用于状态专属粒子特效 */
   statusCode?: string | undefined;
   /** 受击/回复细分变体（反伤震动 / 吸血脉冲） */
   variant?: "recoil" | "drain" | undefined;
@@ -77,11 +86,17 @@ export interface AnimStep {
   durMs: number;
   /** lunge 的位移风格（物理/特殊/变化） */
   style?: AnimStyle | undefined;
-  /** 目标 ident（方向化位移/联动） */
+  /** 目标 ident（方向化位移/跨舞台弹道目标） */
   target?: string | undefined;
+  /** 招式原名（用于跨场特效原型判定） */
+  moveName?: string | undefined;
+  /** 跨场特效原型 */
+  moveFx?: MoveFxKind | undefined;
+  /** 是否群攻（[spread] 标记） */
+  isSpread?: boolean | undefined;
   /** 招式中文属性（驱动属性着色光效） */
   moveType?: string | undefined;
-  /** 状态码（驱动状态特效色） */
+  /** 状态码（驱动状态特效色与专属粒子） */
   statusCode?: string | undefined;
   /** 变体（recoil 反伤 / drain 吸取） */
   variant?: "recoil" | "drain" | undefined;
@@ -98,24 +113,32 @@ export interface AnimStep {
   markerOnly?: boolean;
 }
 
-/** 各演出基准时长（ms），speed 倍率缩放（settings.animationSpeed） */
+/** 各演出基准时长（ms，1× 档刻意放慢并留足呼吸感，对齐 Showdown 普通速度观感） */
 export const ANIM_BASE_MS: Record<AnimKind, number> = {
-  lunge: 340,
-  hit: 420,
-  faint: 700,
-  "switch-in": 420,
-  heal: 440,
-  status: 400,
-  boost: 360,
-  unboost: 360,
-  miss: 320,
-  tera: 620,
-  mega: 620,
-  max: 620,
-  zmove: 540,
+  lunge: 560,
+  hit: 620,
+  faint: 880,
+  "switch-out": 360,
+  "switch-in": 580,
+  heal: 600,
+  status: 680,
+  boost: 580,
+  unboost: 580,
+  miss: 500,
+  tera: 860,
+  mega: 860,
+  max: 860,
+  zmove: 760,
+  field: 560,
+  ability: 460,
 };
 
-export const POPUP_MS = 1250;
+/** 步间默认呼吸间隔（ms，1× 基准） */
+export const STEP_GAP_MS = 160;
+/** 出招 → 命中受击衔接间隔（紧凑衔接，避免弹道到位后卡顿） */
+export const MOVE_TO_HIT_GAP_MS = 60;
+/** 飘字基准驻留时长（ms） */
+export const POPUP_MS = 1550;
 
 /** 对战页/设置页共用的动画节奏预设（animationSpeed 为 ms/事件，基准 420ms = 1×） */
 export const ANIM_SPEED_PRESETS = [
@@ -124,6 +147,38 @@ export const ANIM_SPEED_PRESETS = [
   { id: "2x", label: "2×", speedMs: 210, enabled: true },
   { id: "instant", label: "瞬间", speedMs: 420, enabled: false },
 ] as const;
+
+const BEAM_RE =
+  /beam|ray|cannon|flamethrower|thunderbolt|thunder|hydro|solar|hyper|flash|electro|psystrike|laser|ice|fireblast|overheat|scald|watergun|dragonpulse|darkpulse|aurasphere|moonblast|dazzling|draco|leafstorm|giga|bolt|zap/i;
+const WAVE_RE =
+  /earthquake|surf|wave|blizzard|rockslide|storm|gleam|barrage|voice|eruption|discharge|muddy|sludgewave|lava|snarl|icywind|bulldoze|magnitude|boomburst|makeitrain|bleakwind|sandsear|wildbolt|springtide|matchagotcha|expandingforce|glaciallance|astralb|precipice|originpulse/i;
+const SLASH_RE =
+  /claw|slash|cut|blade|edge|fang|bite|scratch|chop|scissor|cleave|slicer|rend|aerial|sacredsword|behemothblade|kowtow|bitterblade|aquacutter|psychocut|leafblade|nightslash|xscissor|crosspoison|razor/i;
+const ORB_RE =
+  /ball|bomb|shot|pulse|blast|orb|star|sphere|spore|powder|seed|puff|sludge|focus|shadow|energy|weather|pollen|aura|mist|bolt|cannon/i;
+
+/** 按招式名/类别/群攻特征归类跨舞台特效原型（用于原创 SVG/CSS 招式演出） */
+export function classifyMoveFx(
+  moveName: string,
+  category?: "physical" | "special" | "status" | undefined,
+  isSpread?: boolean,
+): MoveFxKind {
+  if (category === "status") return "aura";
+  const compact = moveName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (isSpread || WAVE_RE.test(compact)) return "wave";
+  if (category === "physical") {
+    return SLASH_RE.test(compact) ? "slash" : "impact";
+  }
+  if (category === "special") {
+    if (ORB_RE.test(compact) && !/beam|ray|cannon|flamethrower|thunderbolt|laser/i.test(compact))
+      return "orb";
+    if (BEAM_RE.test(compact)) return "beam";
+    return "orb";
+  }
+  if (SLASH_RE.test(compact)) return "slash";
+  if (BEAM_RE.test(compact)) return "beam";
+  return "impact";
+}
 
 export interface StepOpts {
   /** 开局 HP 种子（ident → [hp, maxhp]，request 快照；首击差量依赖它） */
@@ -135,7 +190,7 @@ export interface StepOpts {
 }
 
 /** "82/194" / "0 fnt" HP 段 → [当前, 最大]（无最大段返回 cur,undefined） */
-function parseHpSeg(seg: string | undefined): [number, number | undefined] {
+export function parseHpSeg(seg: string | undefined): [number, number | undefined] {
   const first = (seg ?? "").split(" ")[0] ?? "";
   const nums = first.split("/").map(Number);
   const a = nums[0];
@@ -224,6 +279,8 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
         const moveName = ev.value ?? "";
         const cat = opts?.categoryOf?.(moveName);
         const moveType = opts?.typeOf?.(moveName);
+        const isSpread = ev.raw.includes("[spread]");
+        const moveFx = classifyMoveFx(moveName, cat, isSpread);
         lastMoveType = moveType;
         const style: AnimStyle = cat === "special" ? "cast" : cat === "status" ? "chant" : "lunge";
         push({
@@ -232,6 +289,9 @@ export function eventsToSteps(events: BattleEvent[], speed = 1, opts?: StepOpts)
           durMs: dur("lunge"),
           style,
           target: ev.to,
+          moveName,
+          moveFx,
+          isSpread,
           moveType,
         });
         // 受击不再预挂：实际伤害由 -damage 自带 hit（一次伤害只演一段受击，

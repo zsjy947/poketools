@@ -1119,6 +1119,7 @@
   flex: 1;
   min-width: 0;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   color: #4c6350;
   font-size: 11.5px;
@@ -1237,7 +1238,7 @@
   bottom: 0;
   z-index: 0;
   background: linear-gradient(90deg, #fb923c, #ef4444);
-  transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.58s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mon-stage .hp-bar .hp-fill {
   height: 100%;
@@ -1245,8 +1246,8 @@
   z-index: 1;
   background: linear-gradient(#62dd8f, #2fb861);
   transition:
-    width 0.26s ease-out,
-    background 0.25s ease;
+    width 0.36s ease-out,
+    background 0.28s ease;
 }
 .mon-stage .hp-bar .hp-fill.hp-mid {
   background: linear-gradient(#fcd34d, #eab308);
@@ -1675,7 +1676,656 @@
   animation: anim-max var(--anim-dur, 620ms) ease;
 }
 .mon-sprite.anim-zmove {
-  animation: anim-zmove var(--anim-dur, 540ms) ease;
+  animation: anim-zmove var(--anim-dur, 760ms) ease;
+}
+.mon-sprite.anim-switch-out {
+  animation: anim-switch-out var(--anim-dur, 360ms) ease-in forwards;
+}
+.mon-sprite.anim-ability {
+  animation: anim-ability var(--anim-dur, 460ms) ease;
+}
+@keyframes anim-switch-out {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+    filter: none;
+  }
+  55% {
+    transform: scale(0.72);
+    opacity: 0.85;
+    filter: brightness(2) saturate(0.2) drop-shadow(0 0 12px #ef4444);
+  }
+  100% {
+    transform: scale(0.18);
+    opacity: 0;
+    filter: brightness(2.5) drop-shadow(0 0 16px #ef4444);
+  }
+}
+@keyframes anim-ability {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+  45% {
+    transform: scale(1.06);
+    filter: brightness(1.32) drop-shadow(0 0 10px #60a5fa);
+  }
+}
+
+/* 状态/能力/太晶/场地徽章落定弹入动效（先动画、后标上时的视觉落点） */
+.battle-section .badge-pop {
+  animation: battle-badge-pop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+@keyframes battle-badge-pop {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 演出中跳过按钮 */
+.battle-section .skip-anim-btn {
+  flex: none;
+  margin: 0 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.5;
+  transition: background-color 0.14s ease;
+}
+.battle-section .skip-anim-btn:hover {
+  background: #fef3c7;
+}
+
+/* ===== 跨舞台招式特效层（自研 SVG/CSS：光束/能量球/斩击/重击/群攻波/光环） ===== */
+.battle-section .stage-fx-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.battle-section .stage-fx-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.battle-section .sfx-beam-glow {
+  stroke: var(--fx-color, #60a5fa);
+  stroke-width: 14;
+  stroke-linecap: round;
+  opacity: 0.72;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  filter: drop-shadow(0 0 8px var(--fx-color, #60a5fa));
+  animation: sfx-beam-shoot var(--fx-dur, 560ms) ease-out forwards;
+}
+.battle-section .sfx-beam-core {
+  stroke: #ffffff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: sfx-beam-shoot var(--fx-dur, 560ms) ease-out forwards;
+}
+@keyframes sfx-beam-shoot {
+  0% {
+    stroke-dashoffset: 420;
+    opacity: 0.25;
+  }
+  42% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  78% {
+    stroke-dashoffset: 0;
+    opacity: 0.92;
+  }
+  100% {
+    stroke-dashoffset: -120;
+    opacity: 0;
+  }
+}
+.battle-section .sfx-orb-trail {
+  stroke: var(--fx-color, #60a5fa);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  opacity: 0.5;
+  animation: sfx-beam-shoot var(--fx-dur, 560ms) ease-in-out forwards;
+}
+.battle-section .sfx-orb-ball {
+  position: absolute;
+  left: var(--fx-x1, 25%);
+  top: var(--fx-y1, 75%);
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, var(--fx-color, #60a5fa) 55%, transparent 100%);
+  box-shadow:
+    0 0 12px var(--fx-color, #60a5fa),
+    0 0 22px var(--fx-color, #60a5fa);
+  animation: sfx-orb-fly var(--fx-dur, 560ms) cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+}
+@keyframes sfx-orb-fly {
+  0% {
+    left: var(--fx-x1, 25%);
+    top: var(--fx-y1, 75%);
+    transform: scale(0.5);
+    opacity: 0.2;
+  }
+  18% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  78% {
+    left: var(--fx-x2, 74%);
+    top: var(--fx-y2, 26%);
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    left: var(--fx-x2, 74%);
+    top: var(--fx-y2, 26%);
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+.battle-section .sfx-impact-ring {
+  fill: none;
+  stroke: var(--fx-color, #f97316);
+  stroke-width: 4;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sfx-impact-pop var(--fx-dur, 560ms) ease-out forwards;
+}
+@keyframes sfx-impact-pop {
+  0%,
+  45% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.05);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+.battle-section .sfx-slash-a,
+.battle-section .sfx-slash-b {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--fx-color, #ef4444));
+  stroke-dasharray: 96;
+  stroke-dashoffset: 96;
+}
+.battle-section .sfx-slash-a {
+  animation: sfx-slash-draw var(--fx-dur, 560ms) ease-out forwards;
+}
+.battle-section .sfx-slash-b {
+  animation: sfx-slash-draw-b var(--fx-dur, 560ms) ease-out forwards;
+}
+@keyframes sfx-slash-draw {
+  0%,
+  20% {
+    stroke-dashoffset: 96;
+    opacity: 0;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: -40;
+    opacity: 0;
+  }
+}
+@keyframes sfx-slash-draw-b {
+  0%,
+  36% {
+    stroke-dashoffset: 96;
+    opacity: 0;
+  }
+  62% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  86% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: -40;
+    opacity: 0;
+  }
+}
+.battle-section .sfx-dash-streak {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  filter: drop-shadow(0 0 6px var(--fx-color, #f97316));
+  animation: sfx-beam-shoot var(--fx-dur, 560ms) ease-out forwards;
+}
+.battle-section .sfx-starburst {
+  fill: #fff7ed;
+  stroke: var(--fx-color, #f97316);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sfx-impact-pop var(--fx-dur, 560ms) ease-out forwards;
+}
+.battle-section .sfx-wave-ring {
+  fill: none;
+  stroke: var(--fx-color, #38bdf8);
+  stroke-width: 5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.battle-section .sfx-wave-1 {
+  animation: sfx-wave-expand var(--fx-dur, 560ms) ease-out forwards;
+}
+.battle-section .sfx-wave-2 {
+  stroke-width: 3;
+  animation: sfx-wave-expand var(--fx-dur, 560ms) 90ms ease-out forwards;
+}
+@keyframes sfx-wave-expand {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+.battle-section .sfx-aura-ring {
+  fill: none;
+  stroke: var(--fx-color, #818cf8);
+  stroke-width: 3.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.battle-section .sfx-aura-1 {
+  animation: sfx-aura-rise var(--fx-dur, 560ms) ease-out forwards;
+}
+.battle-section .sfx-aura-2 {
+  stroke-dasharray: 6 5;
+  animation: sfx-aura-rise var(--fx-dur, 560ms) 100ms ease-out forwards;
+}
+@keyframes sfx-aura-rise {
+  0% {
+    transform: scale(0.55) translateY(8px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.32) translateY(-10px);
+    opacity: 0;
+  }
+}
+
+/* ===== 场地/天气/障碍展开横幅 ===== */
+.battle-section .stage-field-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 28;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(30, 41, 59, 0.88);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+  white-space: nowrap;
+  animation: stage-banner-pop var(--fb-dur, 560ms) ease-in-out forwards;
+}
+.battle-section .stage-field-banner.sfb-weather {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.94), rgba(245, 158, 11, 0.92));
+}
+.battle-section .stage-field-banner.sfb-terrain {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.94), rgba(16, 185, 129, 0.92));
+}
+.battle-section .stage-field-banner.sfb-room {
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.94), rgba(139, 92, 246, 0.92));
+}
+.battle-section .stage-field-banner.sfb-side-p1 {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.94), rgba(59, 130, 246, 0.92));
+}
+.battle-section .stage-field-banner.sfb-side-p2 {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.94), rgba(239, 68, 68, 0.92));
+}
+.battle-section .stage-field-banner.sfb-hazard {
+  background: linear-gradient(135deg, rgba(146, 64, 14, 0.94), rgba(180, 83, 9, 0.92));
+}
+@keyframes stage-banner-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.84);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.95);
+  }
+}
+
+/* ===== 异常状态与能力升降专属粒子（先播完动画，再标状态/微章） ===== */
+.battle-section .vfx-particles {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  z-index: 18;
+}
+/* 灼伤火焰火花 */
+.battle-section .vp-ember {
+  position: absolute;
+  width: 12px;
+  height: 16px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 65%, #fef08a 0%, #f97316 55%, #dc2626 100%);
+  box-shadow: 0 0 8px #f97316;
+  animation: vp-rise-fade var(--anim-dur, 680ms) ease-out forwards;
+}
+.battle-section .vp-ember.e1 {
+  left: 18%;
+  bottom: 12%;
+}
+.battle-section .vp-ember.e2 {
+  left: 42%;
+  bottom: 6%;
+  animation-delay: 70ms;
+}
+.battle-section .vp-ember.e3 {
+  left: 66%;
+  bottom: 14%;
+  animation-delay: 120ms;
+}
+.battle-section .vp-ember.e4 {
+  left: 30%;
+  bottom: 20%;
+  animation-delay: 160ms;
+}
+/* 麻痹闪电弧 */
+.battle-section .vfx-st-par {
+  width: 100%;
+  height: 100%;
+}
+.battle-section .vp-bolt {
+  fill: none;
+  stroke: #facc15;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px #eab308);
+  animation: vp-spark-flash var(--anim-dur, 680ms) ease-in-out forwards;
+}
+.battle-section .vp-bolt.b2 {
+  animation-delay: 90ms;
+}
+@keyframes vp-spark-flash {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  20%,
+  55% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  38% {
+    opacity: 0.35;
+  }
+  80% {
+    opacity: 0.9;
+  }
+}
+/* 中毒/剧毒上升气泡 */
+.battle-section .vp-bubble {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #d8b4fe;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(243, 232, 255, 0.9),
+    rgba(147, 51, 234, 0.78)
+  );
+  animation: vp-rise-fade var(--anim-dur, 680ms) ease-out forwards;
+}
+.battle-section .vp-bubble.b1 {
+  left: 20%;
+  bottom: 16%;
+  width: 12px;
+  height: 12px;
+}
+.battle-section .vp-bubble.b2 {
+  left: 48%;
+  bottom: 10%;
+  width: 16px;
+  height: 16px;
+  animation-delay: 80ms;
+}
+.battle-section .vp-bubble.b3 {
+  left: 68%;
+  bottom: 18%;
+  width: 11px;
+  height: 11px;
+  animation-delay: 140ms;
+}
+.battle-section .vp-bubble.b4 {
+  left: 36%;
+  bottom: 26%;
+  width: 13px;
+  height: 13px;
+  animation-delay: 190ms;
+}
+/* 睡眠漂浮 Zzz */
+.battle-section .vp-zzz {
+  position: absolute;
+  font-weight: 900;
+  color: #6366f1;
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.95);
+  animation: vp-zzz-float var(--anim-dur, 680ms) ease-out forwards;
+}
+.battle-section .vp-zzz.z1 {
+  left: 52%;
+  top: 38%;
+  font-size: 16px;
+}
+.battle-section .vp-zzz.z2 {
+  left: 66%;
+  top: 24%;
+  font-size: 13px;
+  animation-delay: 110ms;
+}
+.battle-section .vp-zzz.z3 {
+  left: 76%;
+  top: 12%;
+  font-size: 11px;
+  animation-delay: 210ms;
+}
+@keyframes vp-zzz-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 12px) scale(0.7);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(4px, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -22px) scale(0.95);
+  }
+}
+/* 冰冻晶体 */
+.battle-section .vp-ice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  margin-top: -27px;
+  border: 2.5px solid #38bdf8;
+  background: linear-gradient(135deg, rgba(224, 242, 254, 0.68), rgba(56, 189, 248, 0.25));
+  transform: rotate(45deg);
+  animation: vp-ice-lock var(--anim-dur, 680ms) ease-out forwards;
+}
+.battle-section .vp-ice.i2 {
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  margin-top: -19px;
+  transform: rotate(22deg);
+  animation-delay: 70ms;
+}
+@keyframes vp-ice-lock {
+  0% {
+    opacity: 0;
+    transform: rotate(45deg) scale(1.4);
+  }
+  35% {
+    opacity: 0.92;
+    transform: rotate(45deg) scale(0.96);
+  }
+  75% {
+    opacity: 0.85;
+    transform: rotate(45deg) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(45deg) scale(1.1);
+  }
+}
+/* 能力升降流光箭头 */
+.battle-section .vp-chev {
+  position: absolute;
+  left: 50%;
+  font-size: 15px;
+  font-weight: 900;
+  margin-left: -7px;
+  opacity: 0;
+}
+.battle-section .vfx-chev-up .vp-chev {
+  color: #10b981;
+  text-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+  animation: vp-chev-up var(--anim-dur, 580ms) ease-out forwards;
+}
+.battle-section .vfx-chev-down .vp-chev {
+  color: #ef4444;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+  animation: vp-chev-down var(--anim-dur, 580ms) ease-out forwards;
+}
+.battle-section .vp-chev.c1 {
+  left: 28%;
+}
+.battle-section .vp-chev.c2 {
+  left: 50%;
+  animation-delay: 80ms;
+}
+.battle-section .vp-chev.c3 {
+  left: 72%;
+  animation-delay: 150ms;
+}
+@keyframes vp-rise-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.85);
+  }
+}
+@keyframes vp-chev-up {
+  0% {
+    opacity: 0;
+    top: 72%;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    top: 8%;
+    transform: scale(0.95);
+  }
+}
+@keyframes vp-chev-down {
+  0% {
+    opacity: 0;
+    top: 8%;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    top: 72%;
+    transform: scale(0.95);
+  }
 }
 
 /* ===== 精灵特效叠加层（属性冲击环 / 治疗光圈 / 能力升降流光 / 精灵球闪光 / 瞄准环） ===== */
@@ -1947,6 +2597,12 @@
   background: #f8fafc;
   border-color: #cbd5e1;
   font-size: 12px;
+}
+.dmg-popup.tone-ability {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #93c5fd;
+  font-size: 11.5px;
 }
 @keyframes dmg-popup-rise {
   0% {

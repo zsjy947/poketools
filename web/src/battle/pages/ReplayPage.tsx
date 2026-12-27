@@ -47,6 +47,7 @@ export function ReplayPage(): JSX.Element {
   const [session, setSession] = useState<BattleSession | null>(null);
   const [curTurn, setCurTurn] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [stagePlaying, setStagePlaying] = useState(false);
   const [resetKey, setResetKey] = useState(0); // 重播/向后跳转 = 重建复现会话（引擎不可回退）
   const feedRef = useRef(new ReplayFeedController()); // 指令推进状态机（世代失效防旧循环触碰新会话游标）
   const curTurnRef = useRef(0); // curTurn 镜像：seek/播放循环直读，避免副作用入 setState updater
@@ -106,11 +107,13 @@ export function ReplayPage(): JSX.Element {
     [record, session],
   );
 
-  // 播放循环：倍速节拍逐回合推进（动画队列按自身节奏串播，回合推进略超前后台自然追上）
+  // 播放循环：等待当前回合舞台演出播完，再停顿一个呼吸节拍推进下一回合（避免慢速演出被下回合打断）
   useEffect(() => {
-    if (!playing || !hasSim) return;
-    const beat = Math.max(400, settings.animationSpeed * 2.2);
-    const iv = window.setInterval(() => {
+    if (!playing || !hasSim || stagePlaying) return;
+    const beat = settings.animation
+      ? Math.max(420, Math.round(settings.animationSpeed * 1.4))
+      : 450;
+    const t = window.setTimeout(() => {
       const next = curTurnRef.current + 1;
       if (next > maxTurn) {
         setPlaying(false);
@@ -119,8 +122,18 @@ export function ReplayPage(): JSX.Element {
       applyTurn(next);
       void feedTo(next);
     }, beat);
-    return () => window.clearInterval(iv);
-  }, [playing, hasSim, maxTurn, settings.animationSpeed, feedTo, applyTurn]);
+    return () => window.clearTimeout(t);
+  }, [
+    playing,
+    hasSim,
+    stagePlaying,
+    curTurn,
+    maxTurn,
+    settings.animation,
+    settings.animationSpeed,
+    feedTo,
+    applyTurn,
+  ]);
 
   /** 统一跳转：前进走单调 feed；向后跳转引擎不可回卷 = 重建会话后直灌到目标回合 */
   const seek = useCallback(
@@ -260,6 +273,7 @@ export function ReplayPage(): JSX.Element {
                 animationSpeed={settings.animationSpeed}
                 logLines={record.log}
                 highlightTurn={curTurn}
+                onPlayingChange={setStagePlaying}
               />
             ) : (
               <div className="empty-hint replay-booting">复现会话启动中…</div>
