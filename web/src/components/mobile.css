@@ -1,8 +1,11 @@
-/* ===== 移动端竖屏统一断点层（安卓迁移线，重写对齐统一壳） =====
-   档位：≤768 竖屏主档 / ≤480 小屏收紧档；桌面（>768）零影响。
-   适配对象 = 当前统一壳（app-shell/app-header/app-main）+ 各 feature 页类名；
-   旧 Vue 栈残留（.el-*）已随架构迁移移除。
-   触控规范：交互热区 ≥40px；底部导航含 safe-area；hash 路由天然兼容系统返回键。 */
+/* ===== 移动端竖屏通用断点层（共享桌面 DOM 的响应式规则） =====
+   职责分工：
+   - mobile.css（本文件）：面向复用桌面 DOM 的统一壳与各 feature 页（顶栏/底栏 Tab、
+     游戏内 rail 转底栏、详情页、特化页、努力值卡片流、计算器手风琴、弹层）。
+   - mobile-native.css：专责 useIsMobile() 独立渲染的原生手机分支（mx- / sif- 前缀）。
+   - battle.css 末尾：对战分区窄屏规则（chunk 晚于全局样式加载，须就近覆盖）。
+   档位：≤768 竖屏主档 / ≤480 小屏收紧档 / ≥769 隐藏仅移动端元素；桌面（>768）零影响。
+   触控规范：交互热区 ≥40px；底部导航含 safe-area；兼容 Chromium 83（无 :has() / :focus-visible）。 */
 
 /* 底部 Tab 栏（桌面隐藏；JSX 常驻渲染于 App.tsx） */
 .tab-bar {
@@ -43,7 +46,7 @@
     z-index: 120;
     height: calc(58px + env(safe-area-inset-bottom));
     padding: 6px 8px env(safe-area-inset-bottom);
-    background: #1f2533;
+    background: var(--chrome);
     justify-content: space-around;
     align-items: center;
     box-shadow: 0 -4px 16px rgba(20, 26, 44, 0.16);
@@ -58,9 +61,9 @@
     gap: 2px;
     min-width: 56px;
     min-height: 44px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: transparent;
-    color: #8d97ab;
+    color: var(--chrome-muted);
     cursor: pointer;
     border: none;
     border-bottom: 2.5px solid transparent;
@@ -159,9 +162,6 @@
     line-height: 1.2;
     white-space: nowrap;
   }
-  .rail-item:focus {
-    outline: none;
-  }
 
   /* ---------- 三层吸顶：返回钮 → 分段锚点 → 形态条 ----------
      返回钮做成整条不透明带（定高 44px，与 mx-tools 的 top 严格对齐）：
@@ -175,7 +175,7 @@
     margin: 0;
     padding: 0 12px;
     justify-content: flex-start;
-    background: #fff;
+    background: var(--surface);
     border: none;
     border-radius: 0;
     box-shadow: 0 1px 6px rgba(31, 42, 68, 0.08);
@@ -293,6 +293,12 @@
     gap: 10px;
     padding: 14px;
   }
+  .detail-head .kv {
+    row-gap: 6px;
+  }
+  .detail-head .kv > span {
+    flex-shrink: 0;
+  }
   .detail-art {
     width: auto;
   }
@@ -326,8 +332,8 @@
     right: 0;
     bottom: calc(58px + env(safe-area-inset-bottom));
     z-index: 110;
-    background: #fff;
-    border-top: 1.5px solid #dfe4ee;
+    background: var(--surface);
+    border-top: 1.5px solid var(--line);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(31, 42, 68, 0.18);
     padding: 14px 16px 16px;
@@ -355,9 +361,9 @@
   .ev-card {
     display: flex;
     gap: 12px;
-    background: #fff;
-    border: 1px solid #e4e8f0;
-    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
     padding: 10px 12px;
     cursor: pointer;
     align-items: center;
@@ -372,16 +378,16 @@
   }
   .ev-card .evc-en {
     font-size: 11px;
-    color: #98a1b3;
+    color: var(--muted-2);
   }
   .ev-card .evc-locs {
     margin-top: 6px;
     font-size: 12.5px;
-    color: #556;
+    color: var(--ink-2);
     line-height: 1.7;
   }
   .ev-card .evc-more {
-    color: #2a7be4;
+    color: var(--p1);
     cursor: pointer;
     font-size: 12.5px;
     user-select: none;
@@ -406,9 +412,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #fff;
-    border: 1.5px solid #e4e8f0;
-    border-radius: 12px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-md);
     padding: 12px 14px;
     cursor: pointer;
     user-select: none;
@@ -416,7 +422,7 @@
   }
   .acc-head .acc-arrow {
     transition: transform 0.18s;
-    color: #2a7be4;
+    color: var(--p1);
     font-weight: 800;
   }
   .acc-item {
@@ -430,7 +436,7 @@
     display: block;
   }
   .acc-item.open .acc-head {
-    border-color: #c8d4f0;
+    border-color: var(--p1-border);
   }
   .acc-item.open .acc-head .acc-arrow {
     transform: rotate(90deg);
@@ -474,13 +480,13 @@
   /* 单方状态并入宝可梦配置（仅手机端）：SideEditor 内嵌的 SideStatusCol 容器 */
   .side-status-block {
     margin-top: 12px;
-    border-top: 1px dashed #dfe4ee;
+    border-top: 1px dashed var(--line);
     padding-top: 10px;
   }
   .side-status-title {
     font-size: 13px;
     font-weight: 700;
-    color: #556;
+    color: var(--ink-2);
     margin: 0 0 8px;
   }
 
@@ -586,7 +592,7 @@
   .sc-details .sc-head .mini {
     display: block;
     font-size: 11px;
-    color: #98a1b3;
+    color: var(--muted-2);
   }
   /* 性格行保持 flex，但下拉改弹性宽防溢出 */
   .sc-details .fld-row:not(.sc-stat):not(.sc-head) .pkt-select {

@@ -14,8 +14,8 @@
   margin-bottom: 18px;
 }
 .game-card {
-  background: #fff;
-  border: 1px solid #e4e8f0;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 20px 18px;
   cursor: pointer;
@@ -24,7 +24,7 @@
 .game-card:hover {
   box-shadow: 0 6px 18px rgba(31, 42, 68, 0.14);
   transform: translateY(-2px);
-  border-color: #c8d4f0;
+  border-color: var(--p1-border);
 }
 .game-icon-imgs {
   display: flex;
@@ -37,7 +37,7 @@
   font-weight: 700;
 }
 .game-sub {
-  color: #8a93a8;
+  color: var(--muted-2);
   font-size: 12.5px;
   margin-top: 4px;
 }
@@ -51,7 +51,7 @@
   flex: 1;
   height: 6px;
   border-radius: 999px;
-  background: #edf1f7;
+  background: var(--bg);
   overflow: hidden;
 }
 .game-prog-track.compact {
@@ -61,31 +61,31 @@
 .game-prog-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #4cb87b, #2f9e66);
+  background: linear-gradient(90deg, #4cb87b, var(--ok));
   transition: width 0.25s ease;
 }
 .game-prog-txt {
   font-size: 11.5px;
-  color: #6b768c;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 /* 全国图鉴 */
 .national-card {
-  background: linear-gradient(135deg, #f7faff 0%, #f2f8ff 70%, #eef6ff 100%);
+  background: linear-gradient(135deg, #f7faff 0%, #f2f8ff 70%, var(--p1-bg) 100%);
   border-style: dashed;
-  border-color: #b8cdf2;
+  border-color: var(--p1-border);
 }
 .national-card:hover {
-  border-color: #409eff;
+  border-color: var(--p1);
 }
 .national-ic-wrap {
   display: flex;
   align-items: center;
   height: 50px;
   margin-bottom: 10px;
-  color: #409eff;
+  color: var(--p1);
 }
 .nat-badges {
   display: flex;
@@ -114,8 +114,8 @@
   color: #c85a10;
 }
 .nb-cosmetic {
-  background: #eef2ff;
-  color: #4a5fd0;
+  background: var(--indigo-bg);
+  color: var(--indigo);
 }
 
 /* 图鉴 tabs 与进度 */
@@ -195,7 +195,7 @@
   align-items: center;
 }
 .dex-card .ndex {
-  color: #8f99ad;
+  color: var(--muted-2);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -205,7 +205,7 @@
   margin-top: 2px;
 }
 .dex-card .en {
-  color: #a8b0c0;
+  color: var(--muted-2);
   font-size: 11px;
   min-height: 14px;
 }
@@ -220,7 +220,7 @@
 .poke-toggle {
   display: inline-flex;
   cursor: pointer;
-  color: #b6bdc9;
+  color: var(--muted-2);
   transition: transform 0.12s;
   padding: 4px;
   margin: -4px;
@@ -236,7 +236,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #667;
+  color: var(--muted);
 }
 
 /* 详情页：形态 tab 条 + PC 两栏 */
@@ -251,16 +251,16 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  background: #fff;
-  border: 1.5px solid #e4e8f0;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 8px 12px 6px;
   cursor: pointer;
   min-width: 88px;
   transition: all 0.14s;
 }
 .form-chip:hover {
-  border-color: #409eff;
+  border-color: var(--p1);
 }
 .form-chip.active {
   border-color: var(--accent);
@@ -269,14 +269,14 @@
 }
 .form-chip .fname {
   font-size: 12px;
-  color: #555;
+  color: var(--ink-2);
   max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .form-chip.active .fname {
-  color: #8a6a00;
+  color: var(--warn-deep);
   font-weight: 600;
 }
 
@@ -350,16 +350,8 @@
   font-size: 26px;
 }
 .detail-head .names .en {
-  color: #98a1b3;
+  color: var(--muted-2);
   font-size: 14px;
-}
-.chip {
-  display: inline-block;
-  background: #f0f3fa;
-  color: #4a5b82;
-  border-radius: 10px;
-  padding: 2px 10px;
-  font-size: 12.5px;
 }
 .kv {
   display: flex;
@@ -367,10 +359,10 @@
   flex-wrap: wrap;
   margin-top: 9px;
   font-size: 13px;
-  color: #555;
+  color: var(--ink-2);
 }
 .kv b {
-  color: #333;
+  color: var(--ink);
 }
 
 .flavor-item {
@@ -404,7 +396,7 @@
   display: flex;
   gap: 10px;
   padding: 5px 0;
-  border-bottom: 1px dashed #eef0f5;
+  border-bottom: 1px dashed var(--line);
   font-size: 14px;
   flex-wrap: wrap;
 }
@@ -412,14 +404,14 @@
   border-bottom: none;
 }
 .gm-loc {
-  color: #222;
+  color: var(--ink);
   font-weight: 600;
 }
 .gm-method {
-  color: #2a7be4;
+  color: var(--p1);
 }
 .gm-note {
-  color: #999;
+  color: var(--muted-2);
   font-size: 13px;
 }
 
@@ -436,9 +428,9 @@
   align-items: center;
 }
 .evo-node {
-  background: #f7f9fd;
-  border: 1.5px solid #dbe4f5;
-  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--p1-border);
+  border-radius: var(--radius-md);
   padding: 8px 12px;
   text-align: center;
   cursor: pointer;
@@ -448,7 +440,7 @@
   gap: 3px;
 }
 .evo-node:hover {
-  border-color: #409eff;
+  border-color: var(--p1);
 }
 .evo-node.cur {
   border-color: var(--accent);
@@ -468,7 +460,7 @@
   padding: 0 4px;
 }
 .evo-arrow {
-  color: #409eff;
+  color: var(--p1);
   font-size: 19px;
   font-weight: 700;
   line-height: 1;
@@ -485,7 +477,7 @@
 }
 .evo-cond {
   font-size: 11.5px;
-  color: #98a1b3;
+  color: var(--muted-2);
   max-width: 130px;
   text-align: center;
   line-height: 1.4;
@@ -495,7 +487,7 @@
 /* 种族值 + 能力值合并卡 */
 .stat-level-lbl {
   font-size: 13px;
-  color: #2a7be4;
+  color: var(--p1);
   font-weight: 700;
 }
 .stat-rows {
@@ -510,7 +502,7 @@
 .stat-k {
   width: 38px;
   font-size: 12.5px;
-  color: #666;
+  color: var(--muted);
   flex-shrink: 0;
 }
 .stat-base {
@@ -518,14 +510,14 @@
   text-align: right;
   font-size: 13px;
   font-weight: 700;
-  color: #364152;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .stat-track {
   flex: 1;
   height: 11px;
-  background: #edf1f7;
+  background: var(--bg);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -540,7 +532,7 @@
   width: 84px;
   text-align: right;
   font-size: 12px;
-  color: #8a93a8;
+  color: var(--muted-2);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -549,19 +541,19 @@
   text-align: right;
   font-size: 13.5px;
   font-weight: 700;
-  color: #2a7be4;
+  color: var(--p1);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .stat-sum {
   margin-top: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--muted);
 }
 .stat-actual-hint {
   margin-left: 10px;
   font-size: 11.5px;
-  color: #b0b8c8;
+  color: var(--muted-2);
 }
 
 /* 属性相性：倍率块固定左列悬挂，属性方块容器独立换行 */
@@ -587,8 +579,8 @@
   margin-bottom: 10px;
 }
 .eff-m.atk-src {
-  background: #eef2ff;
-  color: #4a5fd0;
+  background: var(--indigo-bg);
+  color: var(--indigo);
 }
 .eff-atk-list {
   display: flex;
@@ -614,20 +606,20 @@
   white-space: nowrap;
 }
 .eff-m.bad {
-  background: #fde2e2;
-  color: #c45656;
+  background: var(--p2-bg);
+  color: var(--p2-deep);
 }
 .eff-m.good {
-  background: #d9ecff;
-  color: #337ecc;
+  background: var(--p1-bg);
+  color: var(--p1);
 }
 .eff-m.neutral {
-  background: #f0f1f4;
-  color: #909399;
+  background: var(--surface-3);
+  color: var(--muted);
 }
 .eff-m.immune {
-  background: #e8e8ec;
-  color: #666;
+  background: var(--bg);
+  color: var(--muted);
   text-decoration: line-through;
 }
 
@@ -638,14 +630,14 @@
   gap: 8px;
 }
 .ab-card {
-  border: 1px solid #e4e8f0;
-  border-left: 3px solid #ccd6f6;
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--indigo-border);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
-  background: #fafbfe;
+  background: var(--surface-2);
 }
 .ab-card.hidden {
-  border-left-color: #ecd9a0;
+  border-left-color: var(--warn-border);
 }
 .ab-card .ab-head {
   display: flex;
@@ -655,20 +647,20 @@
 .ab-card .ab-name {
   font-weight: 700;
   font-size: 14px;
-  color: #4a5fd0;
+  color: var(--indigo);
 }
 .ab-card.hidden .ab-name {
-  color: #b06a1a;
+  color: var(--warn-deep);
 }
 .ab-card .ab-effect {
   font-size: 13px;
-  color: #333;
+  color: var(--ink);
   margin-top: 4px;
   line-height: 1.55;
 }
 .ab-card .ab-intro {
   font-size: 12.5px;
-  color: #78808f;
+  color: var(--muted);
   margin-top: 4px;
   line-height: 1.5;
 }
@@ -676,7 +668,7 @@
   margin: 4px 0 0;
   padding-left: 18px;
   font-size: 12.5px;
-  color: #555;
+  color: var(--ink-2);
   line-height: 1.6;
 }
 
@@ -685,8 +677,8 @@
   display: inline-block;
   margin-left: 4px;
   font-size: 10.5px;
-  color: #b06a1a;
-  background: #fdf3e7;
+  color: var(--warn-deep);
+  background: var(--warn-bg);
   border-radius: 3px;
   padding: 0 4px;
 }
@@ -699,9 +691,9 @@
   padding: 8px 0;
 }
 .chain-box {
-  background: #f5f8ff;
-  border: 1px solid #d5e2f7;
-  border-radius: 8px;
+  background: var(--p1-soft);
+  border: 1px solid var(--p1-border);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
 }
 .chain-box .nm {
@@ -709,26 +701,26 @@
 }
 .chain-box .sub {
   font-size: 12px;
-  color: #777;
+  color: var(--muted);
 }
 .chain-arrow {
-  color: #409eff;
+  color: var(--p1);
   font-size: 18px;
   font-weight: 700;
 }
 .chain-target {
-  background: #f2fbef;
-  border-color: #b8e5a3;
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
 }
 
 .tm-how {
   margin: 4px 0 10px 18px;
-  background: #fffbee;
-  border: 1px dashed #ecd9a0;
+  background: var(--warn-bg);
+  border: 1px dashed var(--warn-border);
   border-radius: 6px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #6b5b1e;
+  color: var(--warn-deep);
 }
 
 /* 传说 / 幻之宝可梦稀有徽章 */
@@ -754,24 +746,24 @@
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  color: #23292f;
+  color: var(--ink);
   font-weight: 500;
 }
 .move-name-btn:hover,
 .move-name-btn.open {
-  color: #2a7be4;
+  color: var(--p1);
 }
 .move-info-dot {
   font-size: 10px;
-  color: #9aa3b5;
+  color: var(--muted-2);
 }
 .move-name-btn:hover .move-info-dot,
 .move-name-btn.open .move-info-dot {
-  color: #2a7be4;
+  color: var(--p1);
 }
 .move-flavor-row > td {
-  background: #f6f9ff;
-  color: #4f5d75;
+  background: var(--p1-soft);
+  color: var(--ink-2);
   font-size: 12.5px;
   line-height: 1.55;
   padding: 7px 12px;
@@ -779,10 +771,10 @@
 .mvx-flavor {
   margin: 0 10px 8px;
   padding: 7px 10px;
-  border-radius: 8px;
-  background: #f6f9ff;
-  border: 1px solid #e2ecfc;
-  color: #4f5d75;
+  border-radius: var(--radius-sm);
+  background: var(--p1-soft);
+  border: 1px solid var(--p1-border);
+  color: var(--ink-2);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -792,7 +784,7 @@
   cursor: pointer;
 }
 .tm-chip:hover {
-  border-color: #b8c6e4;
+  border-color: var(--p1-border);
   filter: brightness(0.97);
 }
 .tm-how-row > td {
@@ -851,13 +843,13 @@
   font-size: 30px;
 }
 .nd-hero .names .en {
-  color: #98a1b3;
+  color: var(--muted-2);
   font-size: 15px;
 }
 .nd-hero .names .ndex {
   font-size: 16px;
   letter-spacing: 1px;
-  color: #6f7d99;
+  color: var(--muted);
 }
 .nd-hero-tags {
   margin-top: 10px;
@@ -918,9 +910,9 @@
   gap: 6px;
 }
 .mvx-item {
-  border: 1px solid #e4e8f0;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
 }
 .mvx-row {
@@ -947,14 +939,14 @@
 .mvx-lv {
   font-size: 12.5px;
   font-weight: 700;
-  color: #4a576e;
+  color: var(--ink-2);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .mvx-mastery {
   font-size: 10px;
-  color: #b06a1a;
-  background: #fdf3e7;
+  color: var(--warn-deep);
+  background: var(--warn-bg);
   border-radius: 4px;
   padding: 0 4px;
   white-space: nowrap;
@@ -970,20 +962,20 @@
 .mvx-name {
   font-size: 13.5px;
   font-weight: 700;
-  color: #23292f;
+  color: var(--ink);
 }
 .mvx-meta {
   font-size: 11px;
-  color: #98a1b3;
+  color: var(--muted-2);
   font-variant-numeric: tabular-nums;
 }
 .mvx-chain {
   align-self: flex-start;
   margin-top: 2px;
-  border: 1px solid #cfe0fb;
-  background: #f0f6ff;
-  color: #2a7be4;
-  border-radius: 8px;
+  border: 1px solid var(--p1-border);
+  background: var(--p1-bg);
+  color: var(--p1);
+  border-radius: var(--radius-sm);
   font-size: 11.5px;
   padding: 2px 8px;
   cursor: pointer;
@@ -1081,8 +1073,8 @@
   color: var(--ink);
 }
 .detail-catch-btn.caught {
-  border-color: #f2c4c4;
-  background: #fff5f5;
-  color: #c83333;
+  border-color: var(--p2-border);
+  background: var(--p2-bg);
+  color: var(--p2-deep);
   font-weight: 600;
 }

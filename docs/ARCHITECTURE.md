@@ -38,8 +38,15 @@ python scripts/fetch_feature_images.py / fetch_sandwich_images.py   # 特化页�
 python scripts/make_icon.py           # 精灵球应用图标
 python scripts/export_static_data.py  # db 读侧 -> web/public/data/ JSON 分片（本地模式数据源；含全表 diff 硬门禁）
 python scripts/check_web_assets.py    # web/public 资产清单核对（表行数 vs DB/绘图/精灵图/资产族）
+python scripts/sync_zh_patches.py --check  # poketools.db ↔ web/src/data 中文补丁覆盖率/分歧审计（另支持 --report-json / --export-missing）
 cd web && pnpm test                   # 公式对拍门禁：calib.test.ts 读 tools 基准（51 案例 + 41 威力表）
 ```
+
+桌面瘦身构包（可选，~433 MB 体积缩减）：构建前设置环境变量 `POKETOOLS_LITE_SPRITES=1`（`web/vite.config.ts`
+内 `liteSpritesPlugin` 在 `vite build` 收尾阶段剔除 `dist/sprites/{ani,ani-back,ani-shiny}`，运行时由
+`battle/sprites.ts` 回退至 `sprites/dex` 静态图，与安卓端口径一致；默认未设置时保持全量动画）。配合
+`python scripts/package_release.py --lite` 可在 `release/` 中与标准版共存归档为
+`宝可梦工具助手_{ver}_x64-lite-setup.exe` / `_x64-lite-portable.exe` 并统一重算 `SHA256SUMS`。
 
 build_db 重建采用**连接内就地 DROP 重建**：Windows 下直接删除 `poketools.db` 可能遇 unlink 幻影锁
 （文件句柄未释放），就地 DROP 各表再建对句柄占用免疫——重建失败勿只想着删文件。
@@ -419,6 +426,14 @@ battle 增强 T1-T8 与主应用工程债全部实现（见 §10 2026-11-01 条�
 - **数据类缺口**：以 `DATA-GAPS.md` 为准（无源待补与变体建模两项仍开放）。
 
 ## §10 变更历史
+- **2026-12-27 样式令牌收敛、中文补丁审计与桌面瘦身构包**：
+  `app/styles.css` `:root` 补齐语义/中性/深色顶栏令牌，全量收敛 `app/styles.css`、`components/*.css` 与
+  `battle/battle.css` 重复硬编码十六进制色值（零 `:has()`、保留 `color-mix()` `@supports` 兜底、§7.2
+  `calc.css ∩ battle.css` 白名单零新增），明确 `mobile.css`（共享桌面 DOM 竖屏断点）与
+  `mobile-native.css`（`mx-`/`sif-` 原生手机分支）职责边界并去重工具类；新增 `scripts/sync_zh_patches.py`
+  （`--check`/`--report-json`/`--export-missing`）从 `poketools.db` 驱动前端中文补丁审计；
+  `web/vite.config.ts` 新增 `POKETOOLS_LITE_SPRITES=1` 瘦身构包插件及 `scripts/package_release.py --lite`
+  精简版归档支持。
 - **2026-11-03 手机端原生 UI 重设计（android 分支）**：图鉴列表/游戏中心换原生布局分支
   （列表行 + 吸顶工具 + 底部抽屉 + 批量操作条 / 全宽横幅卡，桌面零改动）；实机冒烟三修：
   vite es2020（老 WebView `??=` SyntaxError 致对战分区加载失败）、type-badge color-mix

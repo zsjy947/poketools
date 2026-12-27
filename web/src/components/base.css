@@ -24,11 +24,6 @@
 * {
   box-sizing: border-box;
 }
-body {
-  margin: 0;
-  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-  background: var(--bg);
-}
 
 /* ---- 游戏分区壳：左侧窄栏 + 右侧内容（显式 .is-game 类，兼容 Chromium 83 无 :has()） ---- */
 .app-main.is-game {
@@ -50,7 +45,7 @@ body {
 /* ---- 84px 图标窄栏（进入游戏后出现；无文字，hover 用原生 title 提示） ---- */
 .rail {
   width: 84px;
-  background: #1f2533;
+  background: var(--chrome);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -93,14 +88,14 @@ body {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  color: #8d97ab;
+  color: var(--chrome-muted);
   cursor: pointer;
   border-left: 2px solid transparent;
   margin-left: -2px;
   transition: all 0.14s;
 }
 .rail-item:hover {
-  background: #2a3245;
+  background: var(--chrome-hover);
   color: #cfd6e4;
 }
 /* 功能短标签：仅手机端底栏显示（mobile.css 放开），桌面窄栏保持纯图标 */
@@ -108,7 +103,7 @@ body {
   display: none;
 }
 .rail-item.active {
-  background: #2a3245;
+  background: var(--chrome-hover);
   color: var(--accent);
   border-left-color: var(--accent);
 }
@@ -121,17 +116,17 @@ body {
   margin: 0 0 10px 0;
   padding: 5px 12px 5px 9px;
   font-size: 13px;
-  color: #4a576e;
-  background: #fff;
-  border: 1px solid #dfe4ee;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.14s;
 }
 .back-btn:hover {
-  border-color: #b8c6e4;
-  color: #2a7be4;
-  background: #f7fafd;
+  border-color: var(--p1-border);
+  color: var(--p1);
+  background: var(--p1-soft);
 }
 
 /* ---- 计算器编辑器：标签+控件成对包裹（防 flex-wrap 拆行；标签收窄为文字宽） ---- */
@@ -239,22 +234,22 @@ body {
 /* 特性徽章 */
 .ab-badge {
   display: inline-block;
-  background: #eef2ff;
-  color: #4a5fd0;
-  border: 1px solid #ccd6f6;
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  border: 1px solid var(--indigo-border);
   border-radius: 5px;
   padding: 1px 8px;
   font-size: 12.5px;
   margin-right: 6px;
 }
 .ab-badge.hidden {
-  background: #fdf3e7;
-  color: #b06a1a;
-  border-color: #ecd9a0;
+  background: var(--warn-bg);
+  color: var(--warn-deep);
+  border-color: var(--warn-border);
 }
 .ab-hidden-chip {
   display: inline-block;
-  background: #b06a1a;
+  background: var(--warn-deep);
   color: #fff;
   border-radius: 3px;
   padding: 0 5px;
@@ -264,9 +259,9 @@ body {
 }
 .ev-badge {
   display: inline-block;
-  background: #eef2ff;
-  color: #4a5fd0;
-  border: 1px solid #ccd6f6;
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  border: 1px solid var(--indigo-border);
   border-radius: 4px;
   padding: 1px 7px;
   font-size: 12px;
@@ -292,8 +287,8 @@ body {
 }
 .chip {
   display: inline-block;
-  background: #f0f3fa;
-  color: #4a5b82;
+  background: var(--surface-3);
+  color: var(--ink-2);
   border-radius: 10px;
   padding: 2px 10px;
   font-size: 12.5px;
@@ -307,15 +302,15 @@ body {
 }
 .fld-row .lbl {
   font-size: 13px;
-  color: #667;
+  color: var(--muted);
   min-width: 56px;
 }
 .fld-row .mini {
   font-size: 11.5px;
-  color: #98a1b3;
+  color: var(--muted-2);
 }
 .fld-row .mini.result b {
-  color: #2a7be4;
+  color: var(--p1);
   font-size: 14px;
 }
 
@@ -324,26 +319,26 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1.5px solid #d5dae5;
+  border: 1.5px solid var(--line-2);
   border-radius: 14px;
   padding: 2px 11px;
   font-size: 12.5px;
   cursor: pointer;
   user-select: none;
-  color: #6b7487;
-  background: #fff;
+  color: var(--muted);
+  background: var(--surface);
   transition: all 0.12s;
 }
 .toggle-chip .dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #c9cfda;
+  background: var(--line-2);
 }
 .toggle-chip.on {
-  border-color: #e0962f;
-  color: #8a5a00;
-  background: #fff7e6;
+  border-color: var(--warn);
+  color: var(--warn-deep);
+  background: var(--warn-bg);
   font-weight: 700;
 }
 .toggle-chip.on .dot {
@@ -359,17 +354,18 @@ body {
   cursor: not-allowed;
 }
 
-/* ---- 通用工具类（O4：收敛视图内联样式）---- */
+/* ---- 通用工具类（O4：收敛视图内联样式；单源定义，widgets.css 不再重复）---- */
 .muted-13 {
   font-size: 13px;
-  color: #888;
+  color: var(--muted);
 }
 .muted-12 {
   font-size: 12px;
-  color: #98a1b3;
+  color: var(--muted-2);
 }
 .flex1 {
   flex: 1;
+  min-width: 0;
 }
 .w-full {
   width: 100%;

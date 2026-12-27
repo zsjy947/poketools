@@ -1,7 +1,10 @@
-/* ===== 手机原生布局层（mx- 前缀）=====
-   图鉴列表/游戏中心等页在 ≤768 由 useIsMobile() 渲染独立 JSX 分支，
-   本文件为其专属样式；桌面端不存在这些 DOM，规则全部无条件书写。
-   交互母型：吸顶工具区 + 列表行 + 底部抽屉 + 批量操作条（拇指热区优先）。 */
+/* ===== 手机原生布局层（mx- / sif- 前缀）=====
+   职责分工：
+   - mobile-native.css（本文件）：仅服务 useIsMobile()（≤768）条件渲染的独立手机 JSX 分支
+     （DexPage / NationalDexPage / GamesPage 的 mx-* 列表与抽屉、三明治食材卡 sif-*）；
+     桌面端不存在这些 DOM，规则全部无条件书写，不放共享桌面 DOM 的媒体查询微调。
+   - 共享桌面 DOM 的竖屏断点规则（含 .detail-head 等）一律归属 mobile.css。
+   交互母型：吸顶工具区 + 列表行 + 底部抽屉 + 批量操作条（拇指热区优先；兼容 Chromium 83 无 :has()）。 */
 
 /* ---------- 页面骨架 ---------- */
 .mx-page {
@@ -16,7 +19,7 @@
 }
 .mx-empty {
   text-align: center;
-  color: #98a1b3;
+  color: var(--muted-2);
   padding: 48px 0;
 }
 
@@ -36,31 +39,31 @@
 }
 .mx-head-num {
   font-size: 13px;
-  color: #556;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 .mx-head-num b {
   font-size: 15px;
-  color: #23292f;
+  color: var(--ink);
 }
 .mx-head-bar {
   margin-top: 8px;
   height: 6px;
   border-radius: 3px;
-  background: #dfe4ee;
+  background: var(--line);
   overflow: hidden;
 }
 .mx-head-bar span {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: #67c23a;
+  background: var(--ok);
   transition: width 0.25s;
 }
 .mx-head-hint {
   margin-top: 6px;
   font-size: 11.5px;
-  color: #98a1b3;
+  color: var(--muted-2);
 }
 
 /* ---------- 吸顶工具区：搜索 / 图鉴 pills / 状态分段 / 筛选 ----------
@@ -70,7 +73,7 @@
   position: sticky;
   top: 44px; /* 让位于吸顶返回钮 */
   z-index: 45;
-  background: #eef1f6;
+  background: var(--bg);
   padding-bottom: 8px;
   margin-bottom: 0;
 }
@@ -83,22 +86,22 @@
   flex: 1;
   min-width: 0;
   height: 40px;
-  border: 1px solid #dfe4ee;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   padding: 0 14px;
   font-size: 14px;
 }
 .mx-search:focus {
   outline: none;
-  border-color: #2f6fd8;
+  border-color: var(--p1);
 }
 .mx-btn {
   height: 40px;
   padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid #dfe4ee;
-  background: #fff;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
   font-size: 13.5px;
   cursor: pointer;
   white-space: nowrap;
@@ -110,23 +113,23 @@
   background: transparent;
 }
 .mx-btn.ghost.on {
-  border-color: #2f6fd8;
-  color: #2f6fd8;
+  border-color: var(--p1);
+  color: var(--p1);
   font-weight: 700;
 }
 .mx-btn.dark {
-  background: #1f2533;
-  border-color: #1f2533;
+  background: var(--chrome);
+  border-color: var(--chrome);
   color: #fff;
 }
 .mx-btn.primary {
-  background: #2f6fd8;
-  border-color: #2f6fd8;
+  background: var(--p1);
+  border-color: var(--p1);
   color: #fff;
 }
 .mx-btn.danger {
-  color: #c0392b;
-  border-color: #eac6c1;
+  color: var(--p2);
+  border-color: var(--p2-border);
 }
 .mx-btn:focus {
   outline: none;
@@ -149,14 +152,14 @@
   height: 36px;
   padding: 0 13px;
   border-radius: 18px;
-  border: 1px solid #dfe4ee;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--surface);
   font-size: 13.5px;
   cursor: pointer;
 }
 .mx-pill.on {
-  background: #1f2533;
-  border-color: #1f2533;
+  background: var(--chrome);
+  border-color: var(--chrome);
   color: var(--accent);
   font-weight: 700;
 }
@@ -174,14 +177,14 @@
 .mx-count {
   margin: 0 0 0 auto;
   font-size: 11.5px;
-  color: #98a1b3;
+  color: var(--muted-2);
   white-space: nowrap;
 }
 .mx-seg {
   display: inline-flex;
-  background: #fff;
-  border: 1px solid #dfe4ee;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 3px;
   gap: 2px;
 }
@@ -192,12 +195,12 @@
   padding: 0 12px;
   border-radius: 9px;
   font-size: 13px;
-  color: #556;
+  color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
 }
 .mx-seg button.on {
-  background: #1f2533;
+  background: var(--chrome);
   color: #fff;
   font-weight: 700;
 }
@@ -207,22 +210,21 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  /* 预留底部空间，避免吸底 .mx-bulkbar 遮挡末行（不依赖 :has()，全 WebView/Chromium 83 一致） */
+  padding-bottom: 72px;
 }
 .mx-list.loading {
   opacity: 0.55;
   pointer-events: none;
-}
-.mx-page:has(.mx-bulkbar) .mx-list {
-  padding-bottom: 130px; /* 批量条不遮末行（旧 WebView 忽略 :has 也不影响功能） */
 }
 .mx-row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 54px;
-  background: #fff;
-  border: 1px solid #e4e8f0;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 5px 10px;
   cursor: pointer;
 }
@@ -230,14 +232,14 @@
   border-style: dashed;
 }
 .mx-row.checked {
-  border-color: #2f6fd8;
-  background: #f0f5fd;
+  border-color: var(--p1);
+  background: var(--p1-bg);
 }
 .mx-ndex {
   width: 36px;
   flex-shrink: 0;
   font-size: 10px;
-  color: #98a1b3;
+  color: var(--muted-2);
   font-variant-numeric: tabular-nums;
 }
 .mx-row .poke-img {
@@ -263,7 +265,7 @@
   flex-wrap: wrap;
   gap: 4px 6px;
   font-size: 11px;
-  color: #98a1b3;
+  color: var(--muted-2);
 }
 .mx-sub .type-badge {
   margin-left: 2px;
@@ -289,7 +291,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 2px solid #c6cede;
+  border: 2px solid var(--line-2);
   color: transparent;
   display: inline-flex;
   align-items: center;
@@ -298,8 +300,8 @@
   font-weight: 800;
 }
 .mx-check.on {
-  background: #2f6fd8;
-  border-color: #2f6fd8;
+  background: var(--p1);
+  border-color: var(--p1);
   color: #fff;
 }
 
@@ -316,7 +318,7 @@
   right: 0;
   bottom: 0;
   z-index: 130;
-  background: #fff;
+  background: var(--surface);
   border-radius: 18px 18px 0 0;
   padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
   max-height: 74vh;
@@ -333,17 +335,17 @@
 }
 .mx-sheet-x {
   border: none;
-  background: #f1f3f8;
+  background: var(--surface-3);
   width: 30px;
   height: 30px;
   border-radius: 50%;
   font-size: 14px;
-  color: #556;
+  color: var(--ink-2);
   cursor: pointer;
 }
 .mx-sheet-lbl {
   font-size: 12.5px;
-  color: #98a1b3;
+  color: var(--muted-2);
   margin: 10px 0 6px;
 }
 .mx-chip-grid {
@@ -354,21 +356,21 @@
 .mx-type-chip {
   height: 38px;
   border-radius: 10px;
-  border: 1px solid #dfe4ee;
-  background: #f7f9fc;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
 }
 .mx-type-chip.on {
-  background: var(--t, #2f6fd8);
-  border-color: var(--t, #2f6fd8);
+  background: var(--t, var(--p1));
+  border-color: var(--t, var(--p1));
   color: #fff;
   font-weight: 700;
 }
 .mx-sheet-div {
   height: 1px;
-  background: #ebeef5;
+  background: var(--line);
   margin: 14px 0;
 }
 .mx-sheet-btns {
@@ -386,7 +388,7 @@
   right: 0;
   bottom: calc(58px + env(safe-area-inset-bottom));
   z-index: 115;
-  background: #1f2533;
+  background: var(--chrome);
   box-shadow: 0 -6px 24px rgba(20, 26, 44, 0.3);
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   display: flex;
@@ -394,7 +396,7 @@
   gap: 10px;
 }
 .mx-bulkbar-num {
-  color: #aeb8cc;
+  color: var(--chrome-ink);
   font-size: 12.5px;
   white-space: nowrap;
 }
@@ -405,7 +407,7 @@
   justify-content: flex-end;
 }
 .mx-bulkbar .mx-btn {
-  background: #2a3245;
+  background: var(--chrome-hover);
   border-color: #3a445e;
   color: #fff;
   padding: 0 13px;
@@ -413,7 +415,7 @@
 .mx-bulkbar .mx-btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #1f2533;
+  color: var(--chrome);
   font-weight: 700;
 }
 
@@ -427,14 +429,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
-  border: 1px solid #e4e8f0;
-  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   padding: 14px 14px;
   cursor: pointer;
 }
 .mx-game-card:active {
-  background: #f4f6fb;
+  background: var(--surface-3);
 }
 .mx-game-card.national {
   border-style: dashed;
@@ -453,7 +455,7 @@
   object-fit: contain;
 }
 .mx-game-logo.national {
-  color: #2f6fd8;
+  color: var(--p1);
 }
 .mx-game-info {
   flex: 1;
@@ -466,13 +468,13 @@
 .mx-game-sub {
   margin-top: 4px;
   font-size: 12px;
-  color: #98a1b3;
+  color: var(--muted-2);
   line-height: 1.5;
 }
 .mx-game-arrow {
   flex-shrink: 0;
   font-size: 22px;
-  color: #c6cede;
+  color: var(--line-2);
   padding: 0 2px;
 }
 
@@ -483,9 +485,9 @@
   gap: 8px;
 }
 .sif-item {
-  background: #fff;
-  border: 1px solid #e4e8f0;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
 }
 .sif-item-top {
@@ -496,7 +498,7 @@
 }
 .sif-item-price {
   font-size: 12px;
-  color: #98a1b3;
+  color: var(--muted-2);
   font-variant-numeric: tabular-nums;
 }
 .sif-item-name {
@@ -507,21 +509,11 @@
 .sif-item-desc {
   margin-top: 4px;
   font-size: 12px;
-  color: #556;
+  color: var(--ink-2);
   line-height: 1.6;
 }
 .sif-item-how {
   margin-top: 4px;
   font-size: 11.5px;
-  color: #98a1b3;
-}
-
-/* ---------- 详情/表单行微调（沿用桌面 DOM，只修手机观感） ---------- */
-@media (max-width: 768px) {
-  .detail-head .kv {
-    row-gap: 6px;
-  }
-  .detail-head .kv > span {
-    flex-shrink: 0;
-  }
+  color: var(--muted-2);
 }

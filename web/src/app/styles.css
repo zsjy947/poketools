@@ -5,20 +5,36 @@
 :root {
   --p1: #2f6fd8;
   --p1-hover: #245cc0;
+  --p1-deep: #2c5588;
   --p1-bg: #eef4ff;
+  --p1-soft: #f5f8ff;
   --p1-border: #bfd4fa;
   --p2: #d0392e;
+  --p2-deep: #b91c1c;
   --p2-bg: #fdecec;
+  --p2-border: #f3c4c0;
   --ok: #2f9e66;
+  --ok-deep: #15803d;
   --ok-bg: #ecf8f1;
+  --ok-border: #bbf7d0;
   --warn: #d4821a;
+  --warn-deep: #b45309;
   --warn-bg: #fff7e6;
+  --warn-border: #f0d8a8;
+  --indigo: #4a5fd0;
+  --indigo-bg: #eef2ff;
+  --indigo-border: #ccd6f6;
+  --chrome: #1f2533;
+  --chrome-hover: #2a3245;
+  --chrome-ink: #aeb8cc;
+  --chrome-muted: #8d97ab;
   --ink: #1e293b;
   --ink-2: #475569;
   --muted: #64748b;
   --muted-2: #94a3b8;
   --surface: #ffffff;
   --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
   --line: #e2e8f0;
   --line-2: #cbd5e1;
   --bg: #eef2f7;
@@ -78,7 +94,7 @@ body {
 .app-nav button {
   background: transparent;
   border: none;
-  color: #aeb8cc;
+  color: var(--chrome-ink);
   padding: 6px 13px;
   border-radius: 8px;
   cursor: pointer;
@@ -124,20 +140,20 @@ body {
 }
 button {
   font-family: inherit;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 7px 14px;
   cursor: pointer;
 }
 button:hover {
-  border-color: #b8c6e4;
+  border-color: var(--p1-border);
 }
 button.primary {
   background: var(--p1);
   border: none;
   color: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 18px;
   font-size: 14px;
   cursor: pointer;
@@ -152,8 +168,8 @@ button.mini {
 }
 button.danger,
 button.mini.danger {
-  color: #c0392b;
-  border-color: #eac6c1;
+  color: var(--p2);
+  border-color: var(--p2-border);
 }
 
 .page-head-row {
@@ -169,9 +185,9 @@ button.mini.danger {
   margin: 8px 0 12px;
 }
 .alert.warn {
-  background: #fff7e6;
-  border: 1px solid #f0dcae;
-  color: #7a5a00;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-deep);
 }
 .alert ul {
   margin: 6px 0 0;
@@ -251,40 +267,40 @@ button.mini.danger {
   margin-top: 14px;
   padding: 7px 16px;
   border-radius: 999px;
-  background: #fff;
-  border: 1px solid #dbe4f2;
+  background: var(--surface);
+  border: 1px solid var(--line);
   box-shadow: 0 2px 8px rgba(31, 42, 68, 0.05);
   font-size: 12.5px;
-  color: #556177;
+  color: var(--ink-2);
   cursor: pointer;
   transition:
     border-color 0.16s,
     box-shadow 0.16s;
 }
 .pkt-home-pill:hover {
-  border-color: #9ec0ff;
+  border-color: var(--p1-border);
   box-shadow: 0 4px 12px rgba(47, 111, 216, 0.1);
 }
 .pkt-home-pill b {
-  color: #23292f;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .pkt-home-pill-bar {
   width: 84px;
   height: 6px;
   border-radius: 999px;
-  background: #e8edf6;
+  background: var(--bg);
   overflow: hidden;
 }
 .pkt-home-pill-bar > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #4cb87b, #2f9e66);
+  background: linear-gradient(90deg, #4cb87b, var(--ok));
   border-radius: 999px;
   transition: width 0.25s ease;
 }
 .pkt-home-pill-pct {
-  color: #2f9e66;
+  color: var(--ok);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -302,8 +318,8 @@ button.mini.danger {
   align-items: center;
   gap: 8px;
   padding: 28px 18px 24px;
-  border-radius: 16px;
-  background: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   border: 1.5px solid var(--line);
   transition:
     transform 0.16s ease,
@@ -312,7 +328,7 @@ button.mini.danger {
 }
 .pkt-home-card:hover {
   transform: translateY(-2px);
-  border-color: #b8c6e4;
+  border-color: var(--p1-border);
   box-shadow: 0 8px 22px rgba(31, 42, 68, 0.1);
 }
 .pkt-home-ic-wrap {
@@ -321,7 +337,7 @@ button.mini.danger {
   height: 64px;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--p1-bg);
   color: var(--p1);
   transition: transform 0.16s ease;
@@ -330,16 +346,16 @@ button.mini.danger {
   transform: scale(1.05);
 }
 .pkt-home-card.theme-national .pkt-home-ic-wrap {
-  background: #e8f7ee;
-  color: #2b8a57;
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 .pkt-home-card.theme-calc .pkt-home-ic-wrap {
-  background: #fff4e5;
-  color: #d47b16;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 .pkt-home-card.theme-battle .pkt-home-ic-wrap {
-  background: #fdecec;
-  color: #cf3d35;
+  background: var(--p2-bg);
+  color: var(--p2);
 }
 .pkt-home-ic {
   width: 34px;

@@ -11,7 +11,7 @@
   font-size: 22px;
   font-weight: 800;
   color: #fff;
-  background: #1f2533;
+  background: var(--chrome);
   border-radius: 50%;
   width: 52px;
   height: 52px;
@@ -22,13 +22,13 @@
 }
 
 .sum-card {
-  background: #fff;
-  border: 1.5px solid #e4e8f0;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
   border-radius: 14px;
   padding: 14px 16px;
 }
 .sum-card.defending {
-  border-color: #f3c8c8;
+  border-color: var(--p2-border);
   background: #fffafa;
 }
 .sum-top {
@@ -69,13 +69,13 @@
   filter: grayscale(100%);
   opacity: 0.55;
   transition: all 0.14s;
-  background: #f4f6fa;
+  background: var(--surface-3);
   border-radius: 6px;
 }
 .calc-page .mech-icon.on {
   filter: none;
   opacity: 1;
-  background: #fff7e6;
+  background: var(--warn-bg);
   box-shadow: 0 0 0 1.5px var(--accent);
 }
 .calc-page .mech-icon:hover {
@@ -89,18 +89,18 @@
 }
 .sum-ev {
   font-size: 12px;
-  color: #7c879c;
+  color: var(--muted);
 }
 .sum-stats {
   font-size: 12.5px;
-  color: #444;
+  color: var(--ink-2);
   margin-top: 4px;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 .sum-stats .ss {
-  background: #f4f6fa;
+  background: var(--surface-3);
   border-radius: 4px;
   padding: 0 5px;
 }
@@ -108,7 +108,7 @@
   position: relative;
   height: 14px;
   background: #2ecc71;
-  border: 1.5px solid #24292f;
+  border: 1.5px solid var(--ink);
   border-radius: 7px;
   margin-top: 8px;
   overflow: hidden;
@@ -118,7 +118,7 @@
   left: 0;
   top: 0;
   bottom: 0;
-  background: #eef1f6;
+  background: var(--bg);
 }
 .hp-bar .hp-txt {
   position: absolute;
@@ -128,7 +128,7 @@
   justify-content: center;
   font-size: 11px;
   font-weight: 700;
-  color: #24292f;
+  color: var(--ink);
 }
 .sum-moves {
   display: flex;
@@ -138,7 +138,7 @@
 }
 .move-btn {
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 .move-btn.active {
   outline: 2px solid var(--accent);
@@ -147,9 +147,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #f7f9fd;
-  border: 1px solid #e4e8f0;
-  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 6px 8px;
   min-height: 46px;
 }
@@ -168,25 +168,25 @@
 }
 .move-chip .mc-meta {
   font-size: 11px;
-  color: #98a1b3;
+  color: var(--muted-2);
 }
 .move-chip .mc-dmg {
   font-size: 13px;
   font-weight: 800;
-  color: #d9534f;
+  color: var(--p2);
 }
 .move-chip .mc-dmg.miss {
-  color: #b6bdc9;
+  color: var(--muted-2);
   font-weight: 400;
 }
 .move-chip .mc-empty {
-  color: #b6bdc9;
+  color: var(--muted-2);
   font-size: 12px;
   align-self: center;
   margin: auto;
 }
 .move-btn:hover .move-chip {
-  border-color: #c8d4f0;
+  border-color: var(--p1-border);
 }
 /* Z 标记：纯晶道具图（同款点亮/灰化方案） */
 .z-mark {
@@ -198,7 +198,7 @@
   filter: grayscale(100%);
   opacity: 0.45;
   transition: all 0.14s;
-  background: #f4f6fa;
+  background: var(--surface-3);
 }
 .z-mark.on {
   filter: none;
@@ -210,13 +210,13 @@
 }
 
 .result-bar {
-  border-color: #f3d9a4;
+  border-color: var(--warn-border);
   background: #fffcf4;
 }
 .res-desc {
   font-size: 15px;
   font-weight: 700;
-  color: #333;
+  color: var(--ink);
   margin-bottom: 8px;
 }
 .res-rolls {
@@ -226,21 +226,21 @@
   margin: 8px 0;
 }
 .res-rolls .roll {
-  background: #f4f6fa;
+  background: var(--surface-3);
   border-radius: 4px;
   padding: 1px 7px;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 .res-rolls .roll.lo {
-  background: #d9ecff;
+  background: var(--p1-bg);
 }
 .res-rolls .roll.hi {
-  background: #fde2e2;
+  background: var(--p2-bg);
 }
 .z-effect-note {
   font-size: 12.5px;
-  color: #8a6a00;
+  color: var(--warn-deep);
   margin-top: 4px;
 }
 
@@ -275,13 +275,13 @@
 }
 .mv-power {
   font-size: 12px;
-  color: #8a93a8;
+  color: var(--muted-2);
   white-space: nowrap;
 }
 .stone-lock {
   font-size: 12px;
-  color: #8a6a00;
-  background: #fff7e6;
+  color: var(--warn-deep);
+  background: var(--warn-bg);
   border-radius: 4px;
   padding: 1px 6px;
 }
@@ -302,7 +302,7 @@
 }
 .stat-table .st-head {
   font-size: 11.5px;
-  color: #98a1b3;
+  color: var(--muted-2);
   padding-bottom: 4px;
 }
 .stat-table .st-row {
@@ -310,28 +310,28 @@
 }
 .stat-table .st-k {
   font-size: 12.5px;
-  color: #666;
+  color: var(--muted);
 }
 .stat-table .st-base {
   font-size: 13px;
   font-weight: 700;
-  color: #444;
+  color: var(--ink-2);
   text-align: center;
 }
 .stat-table .st-ev {
   font-size: 12px;
-  color: #8a93a8;
+  color: var(--muted-2);
   text-align: center;
 }
 .stat-table .st-actual {
   font-size: 13.5px;
   font-weight: 800;
-  color: #2a7be4;
+  color: var(--p1);
   text-align: center;
 }
 .ev-left {
   font-size: 12px;
-  color: #98a1b3;
+  color: var(--muted-2);
   text-align: right;
   margin-top: 4px;
 }
@@ -394,10 +394,10 @@
   justify-content: center;
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #dfe4ee;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
-  color: #3a4150;
+  background: var(--surface);
+  color: var(--ink-2);
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
@@ -406,13 +406,13 @@
   transition: all 0.12s;
 }
 .fp-btn:hover {
-  border-color: #b8c6e4;
-  background: #f7fafd;
+  border-color: var(--p1-border);
+  background: var(--p1-soft);
 }
 .fp-btn.on {
-  background: #e8f1fe;
-  border-color: #7fb0f5;
-  color: #2a7be4;
+  background: var(--p1-bg);
+  border-color: var(--p1-border);
+  color: var(--p1);
   font-weight: 600;
 }
 /* 连体分段控件：相邻共享边框（中段无左右圆角） */
@@ -438,7 +438,7 @@
   align-items: center;
   padding: 0 8px 0 4px;
   font-size: 12.5px;
-  color: #3a4150;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 /* 两行按钮（灾祸四件套）：第一行招式名，第二行效果标识 */
@@ -452,11 +452,11 @@
 .fp-btn.fp-btn-2l .l2 {
   font-size: 11px;
   line-height: 1.2;
-  color: #98a1b3;
+  color: var(--muted-2);
   margin-top: 2px;
 }
 .fp-btn.fp-btn-2l.on .l2 {
-  color: #2a7be4;
+  color: var(--p1);
 }
 
 .sum-art img.img-missing {
