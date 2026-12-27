@@ -25,22 +25,27 @@
   ""/original/mega/original-mega——旧值 "eternal" 对 801 的 forms 后缀永不命中（死键，静默丢弃）。
 - 精通等级（mastery）仅 52poke 主源提供（656/2209 行），PokemonDB 不提供；两源表现一致。
 
-### 3. ✅ 特性文案（2026-10-31 全量收口）
+### 3. 特性文案与 Z-A 超级进化未知特性（2026-12-27 审计更新）
 
-- 原 310 页 / 64 项解析失败；2026-10-31 重抓后 abilities 表 312 行、**effect 312/312 全覆盖、
-  TODO ability_parse_failed = 0**（52poke 已补页 + 解析器对缺「特性效果」标题的页回退用官方说明文本，
-  同源不编造）。
+- 原 310 页 / 64 项解析失败；2026-10-31 重抓后原 312 项全覆盖。
+- **2026-12-27 审计补齐**：
+  - `forms` 表原存在 2 处数字特性 ID 退化（`eelektross-mega`→`312`、`pyroar-mega`→`313`），现已在 `build_db.py` 对照 52poke 缓存补齐官方简中名 `312=鳗鳗高升`、`313=火焰鬃毛`（`forms` 数字退化清零，`abilities` 312→314 行）。
+  - `312 鳗鳗高升` 已从本地 52poke 缓存页完成简体解析入库（`intro` + `effect` 齐备）。
+  - **`313 火焰鬃毛`**（Pokémon Champions 超级火炎狮特性）：官方简中名来自 52poke `火炎狮` 页面，但 52poke 尚未建立独立特性页，文案留空并记录于 `data/curated/TODO.json#ability_parse_failed`（绝不编造）。
+- **9 个 Z-A 新增超级进化无特性**（`zygarde-mega`、`heatran-mega`、`darkrai-mega`、`magearna-mega`、`magearna-original-mega`、`zeraora-mega`、`tatsugiri-curly/droopy/stretchy-mega`）：Z-A 本作无特性机制，PokeAPI 与 52poke 均标注未知，维持空值。
 
-### 4. ✅ 形态独立图鉴介绍未挂靠段（原 276 段，2026-10-03 已全部解决）
+### 4. ✅ 形态独立图鉴介绍与多形态获取方式（2026-12-27 审计收口）
 
 - 根因：PokeAPI 新建模把纯外观形态（四季/花色/字母/花纹/命名蛋糕/东西海/真赝品等 228 行）
   只存于 `pokemon_forms.csv`（pokemon_id 指回基础行），build_db 只按 `pokemon.csv` 建形态行 →
   形态行缺失 + 基础行 label 被兄弟形态覆盖（四季鹿→winter 之类）。
 - U19 修复：build_db 按 `pokemon_forms` 补建（合成行 id=900000+forms_id，属性/种族值/特性继承基础行；
   form_meta 改取 is_default 行）；52poke FORM_MARKERS 补齐全部中文形态名→后缀映射（276 段清零）；
-  形态中文标签来自 PokeAPI 官方中文名 + curated 公式映射（花叶蒂=红花、未知图腾=Ａ 字形、
-  霜奶仙=香草奶油草莓等），52poke 无中文名者少量保留英文标识。
-- 配套：fetch_sprites 对 900000 段还原精灵图源 id；`web` 端 FORM_MARKER_TO_SUFFIX 三级解析不变。
+  配套 `fetch_sprites` 对 900000 段还原精灵图源 id。
+- **2026-12-27 审计收口**：
+  - 修复 `scrape_52poke.py` 形态图鉴匹配 74 条静默丢弃（基础形态 `identifier` 无后缀导致失配 + `FORM_MARKERS` 6 处映射错误：樱花儿晴天 `sunshine`、盖诺赛克特 4 卡带 `douse/shock/burn/chill`、密勒顿 `low-power-mode`、斯魔茶高档货 `artisan`、故勒顿 `apex-build`、小陨星核心 `red`）：`form_flavor` 805→877，LA（樱花儿）与 SV（密勒顿/斯魔茶）零缺口，**五作图鉴介绍覆盖率 100%**；仅剩 `#521 高傲雉鸡` 剑版雌雄 2 段因 PokeAPI 无独立雌性形态行未能挂靠（`dex_flavor` 已有剑盾基础介绍）。
+  - 修复 `parse_get_methods` 忽略 `{{获得方式/main||form=...}}` 多形态共用行（补回 32 物种 246 条行）：**五作获取方式覆盖率全部达 100%**（剑盾 584/584、BDSP 151/151、LA 242/242、SV 664/664、Z-A 364/364）。
+  - `forms.form_label` 启用 `build_db.py` 已读取但未使用的 PokeAPI 官方简中 `pokemon_form_names.csv`（并纠正上游 `poltchageist` 繁体错译）+ 52poke 核实译名：英文小写标签 160→21（残余 21 项全部为非 Switch / 隐藏形态：ORAS 换装皮卡丘 6 + 七代霸主 12 + 故勒顿隐藏骑乘 3；Switch 可见形态零英文标签）。
 
 ### 5. 道具图标（原缺 ~700，2026-10-31 收口至 19）
 
@@ -77,6 +82,18 @@
   build_z_moves `POKEMON_COL_MAP` 补「守护神」简体键（22 行护栏恢复）、
   scrape `FORM_MARKERS` 补简体「颜色」系列标记。
 - 影响面：全部 wikitext 来源文本（特性/图鉴/获取方式/TM/三明治等），以后重跑自动保持简体。
+
+### 8. 其他无源残余缺口与 2026-12-27 管线收口（全库普查确认）
+
+- **传说 阿尔宙斯（vg24）#233 多边兽２型学习集缺失**：PokeAPI 上游 `pokemon_moves.csv` 遗漏 `pokemon_id=233, version_group_id=24`（多边兽与多边兽乙型均有 8 条）；本地 52poke 与 PokemonDB 缓存无第八世代/PLA 招式子页，待上游补齐后重跑 `build_db.py`。
+- **招式说明残余 23 条无源（914/937 覆盖）**：
+  - 2026-12-27 修复 `build_db.py` 中剑盾「无法使用这个招式…」占位句覆盖前代官方简中说明的问题，恢复 **146 条**官方简中招式说明（含 BDSP/PLA 可学会的 15 个招式），并同步补齐 `moves.effect_zh`（88 条）；
+  - 残余 23 条均无官方简中招式说明：`896-900`（灼热/黑暗/剧毒/格斗/魔法暴冲，朱紫天星队车敌方专属，游戏内与 52poke 均无招式说明文本）、`10001-10018`（三代竞技场/XD 黑暗招式，无官方简中名与说明）。
+- **2026-12-27 其他已收口管线缺陷**：
+  - `learnsets` 11 条 `method=NULL`（洛托姆家电形态 `form-change` 招式）修复归入 `level-up(level=0)`，并同步进 `learnsets_all`（含皮丘伏特攻击 `light-ball-egg`、基格尔德多面体 `zygarde-cube` 与 Z-A `vg=30` 16,620 行，计算器净增 1,511 组 Z-A 物种-招式对）；
+  - BDSP `machines`（vg23）重复行 217→100（加主键 `(vg, machine_number)` 并先删后插）；SwSh TM00 获取地点编入 `scrape_52poke.py` 保重跑幂等；
+  - `evolutions` 13 处 PokeAPI 缺简中译名的进化地点补齐（含伽勒尔哭哭面具→死神板「沙尘洼地」）；
+  - `items` 补入 `2278=乐芭果`（52poke 核实）；残余 50 条未入库 PokeAPI 道具为旧世代邮件/重要道具、重复行 `2279 roseli-berry`（已有 `723 洛玫果`）及暂无本地缓存官方译名的 `2100 roto-stick` / `2118 fresh-start-mochi`。
 
 ## 二、人工 curated 已知账
 

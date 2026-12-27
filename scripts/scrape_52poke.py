@@ -17,6 +17,7 @@ Run AFTER scripts/build_db.py. All pages cached to data/raw/52poke-cache/.
 """
 from __future__ import annotations
 
+import csv
 import json
 import re
 import sqlite3
@@ -121,7 +122,24 @@ def parse_get_methods(wt: str) -> list[dict]:
         pos, named = parse_params(body)
         pos1 = (pos.get(1, "") or "").strip()
         ndex = re.sub(r"[^0-9]", "", pos1)
-        if not ndex:
+        markers: list[str] = []
+        if ndex:
+            # 形态标记行（如 0037A=阿罗拉六尾）：保留 marker 供形态可用性/获取方式过滤
+            m = re.match(r"^\d{3,4}[A-Za-z]+$", pos1)
+            markers = [re.sub(r"^\d{3,4}", "", pos1) if m else ""]
+        elif named.get("form"):
+            # 多形态共用行：{{获得方式/main||form=0592,592F|...}}（pos[1] 为空，编号+标记在 form 参数）
+            for tok in re.split(r"[,，]", named["form"]):
+                tok = tok.strip()
+                if not tok:
+                    continue
+                mm = re.match(r"^\d{3,4}([A-Za-z]+)", tok)
+                if mm:
+                    markers.append(mm.group(1))
+                elif re.match(r"^\d{3,4}$", tok):
+                    markers.append("")
+            markers = list(dict.fromkeys(markers))
+        if not markers:
             continue
         try:
             gen = int(pos.get(2, "0"))
@@ -147,14 +165,12 @@ def parse_get_methods(wt: str) -> list[dict]:
             if loc_raw.strip().lower() in ("evo", "baby", "进化", "進化", "培育", "生蛋"):
                 who = clean_wt(method_raw) or named.get("baby2", "")
                 method = f"由{who}{method}" if who else method
-        # 形态标记行（如 0037A=阿罗拉六尾）：保留 marker 供形态可用性/获取方式过滤
-        m = re.match(r"^\d{3,4}[A-Za-z]+$", pos1)
-        marker = re.sub(r"^\d{3,4}", "", pos1) if m else ""
-        rows.append({
-            "game": game, "version_label": vlabel, "location": loc,
-            "method": method, "note": note,
-            "form": marker,
-        })
+        for marker in markers:
+            rows.append({
+                "game": game, "version_label": vlabel, "location": loc,
+                "method": method, "note": note,
+                "form": marker,
+            })
     return rows
 
 
@@ -217,13 +233,13 @@ FORM_MARKERS = {
     "春天的样子": "spring", "夏天的样子": "summer", "秋天的样子": "autumn", "冬天的样子": "winter",
     "红花": "red", "黄花": "yellow", "橙花": "orange", "蓝花": "blue", "白花": "white",
     "西海": "west", "东海": "east", "東海": "east",
-    "阴天形态": "overcast", "晴天形态": "sunny",
+    "阴天形态": "overcast", "晴天形态": ["sunny", "sunshine"],
     "真品形态": "antique", "真品形態": "antique",
     "赝品形态": "phony", "贗品形態": "phony",
-    "冒牌货的样子": "counterfeit", "高档货的样子": "counterfeit",
+    "冒牌货的样子": "counterfeit", "高档货的样子": "artisan",
     "凡作的样子": "unremarkable", "杰作的样子": "masterpiece",
     "宝箱形态": "chest", "流浪形态": "roaming",
-    "制限形态": "limited-build", "受限模式": "limited-build", "完整模式": "ultimate-mode",
+    "制限形态": "limited-build", "受限模式": ["limited-build", "low-power-mode"], "完整模式": "ultimate-mode",
     "碧草面具": "teal-mask",
     # 玛机雅娜（Z-A：颜色两型 × 超级进化；wiki_client t2s 后缓存为简体「颜色」。
     # 旧值 "eternal" 是死键——对 801 的 forms 后缀永不命中而被静默丢弃，改挂真实形态）
@@ -233,8 +249,8 @@ FORM_MARKERS = {
     "超级进化、上弓姿势": "curly", "超级进化、下垂姿势": "droopy", "超级进化、平挺姿势": "stretchy",
     "超级进化、现在的颜色": "mega", "超级进化、現在的顏色": "mega",
     "超级进化、５００年前的颜色": "original-mega", "超级进化、５００年前的顏色": "original-mega",
-    "冰冻卡带": "ice", "水流卡带": "water", "火焰卡带": "fire", "闪电卡带": "electric",
-    "花园花纹": "garden", "骤雨花纹": "monsoon", "核心": "core", "流星的样子": "red-meteor",
+    "冰冻卡带": "chill", "水流卡带": "douse", "火焰卡带": "burn", "闪电卡带": "shock",
+    "花园花纹": "garden", "骤雨花纹": "monsoon", "核心": ["core", "red"], "流星的样子": "red-meteor",
     "洛托姆的样子": "rotom", "普通形态": "terapagos",
     "奶香香草": "vanilla-cream-strawberry-sweet", "奶香抹茶": "matcha-cream-strawberry-sweet",
     "奶香柠檬": "lemon-cream-strawberry-sweet", "奶香红钻": "ruby-cream-strawberry-sweet",
@@ -261,7 +277,7 @@ FORM_MARKERS = {
     "阿爸": "dada",
     "平凡形态": "zero", "全能形态": "hero",
     "二节形态": "two-segment", "三节形态": "three-segment",
-    "完全体形态": "complete", "完全形态": "complete",
+    "完全体形态": "complete", "完全形态": ["complete", "apex-build"],
     "５０％形态": "50", "１０％形态": "10",
     "水井面具": "wellspring-mask",
     "火灶面具": "hearthflame-mask", "础石面具": "cornerstone-mask",
@@ -616,12 +632,16 @@ def main() -> None:
     ability_rows = con.execute(
         "SELECT ability_id, name_zh FROM abilities ORDER BY ability_id").fetchall()
     print(f"[1b] ability pages ({len(ability_rows)})")
+    # 52poke 页面名与 PokeAPI 旧译名不同的特性（离线重跑无需依赖在线重定向表）
+    ability_title_aliases = {"引爆": "诱爆", "诅咒之躯": "咒术之躯"}
     # 页面标题多为「{名}（特性）」；部分名无重定向，两种标题都抓
-    fetch_titles([f"{a[1]}（特性）" for a in ability_rows] + [a[1] for a in ability_rows])
+    ab_titles = [ability_title_aliases.get(a[1], a[1]) for a in ability_rows]
+    fetch_titles([f"{t}（特性）" for t in ab_titles] + ab_titles)
     ability_data, ability_failed = [], []
     for aid, name in ability_rows:
+        tname = ability_title_aliases.get(name, name)
         # 52poke 特性页标题多为「{名}（特性）」（消歧义后缀），两种标题都试
-        wt = get_wikitext(f"{name}（特性）") or get_wikitext(name)
+        wt = get_wikitext(f"{tname}（特性）") or get_wikitext(tname)
         if wt is None:
             ability_failed.append({"ability_id": aid, "name": name, "reason": "page not found"})
             continue
@@ -680,6 +700,10 @@ def main() -> None:
     for (num, mid) in con.execute(
             "SELECT machine_number, move_id FROM machines WHERE vg=20 AND item_identifier LIKE 'tr%'"):
         tm_rows.append((20, num, mid, tr_generic, ""))
+    # SwSh TM00（百万吨重拳）：52poke 页名为两位编号（招式学习器００）而非三位（０００），
+    # 缺失时补齐官方地点，确保重跑幂等不丢失（与 patch_missing_data.py 同源）。
+    if not any(v == 20 and num == 0 for v, num, *_ in tm_rows):
+        tm_rows.append((20, 0, 5, "拳关市东侧宝可梦中心友好商店", ""))
 
     # Z-A TM 获取地点：52poke 未整理，人工翻译自 pokemondb（curated，只补缺号）
     za_tm_curated = CURATED / "tm_locations_za_pokemondb.json"
@@ -902,14 +926,19 @@ def main() -> None:
                     for f, m, me, _, lv, ma in za_rows], ensure_ascii=False, indent=1),
         encoding="utf-8")
 
+    prev_todo = {}
+    todo_path = CURATED / "TODO.json"
+    if todo_path.exists():
+        prev_todo = json.loads(todo_path.read_text(encoding="utf-8"))
     todo = {"missing_species_pages": failed,
             "ability_parse_failed": ability_failed,
             "form_flavor_unparsed_markers": form_marker_unknown,
             "za_learnset_issues": za_missing,
             "za_tm_corrections": za_tm_corrections,
-            "sup_weather_unmapped": sorted(unknown_sup_weather)}
-    (CURATED / "TODO.json").write_text(json.dumps(todo, ensure_ascii=False, indent=1),
-                                       encoding="utf-8")
+            "sup_weather_unmapped": sorted(unknown_sup_weather),
+            "sprite_52poke_failed": prev_todo.get("sprite_52poke_failed", [])}
+    todo_path.write_text(json.dumps(todo, ensure_ascii=False, indent=1),
+                         encoding="utf-8")
     if sum(DROPPED_ROWS.values()):
         print("  !! 行级解析丢弃（表: 行数）：" +
               ", ".join(f"{k}: {v}" for k, v in DROPPED_ROWS.items() if v))
@@ -943,7 +972,11 @@ def main() -> None:
     def _merge_tm():
         cur.execute("DELETE FROM tm_how")
         cur.executemany("INSERT OR REPLACE INTO tm_how VALUES (?,?,?,?,?)", tm_rows)
-        if bdsp_machines:
+        if len(bdsp_machines) >= 90:
+            # 替换 PokeAPI 仅有的 17 条残缺 BDSP machines，避免多次重跑叠加重复行
+            cur.execute("DELETE FROM machines WHERE vg=23")
+            cur.executemany("INSERT OR REPLACE INTO machines VALUES (?,?,?,?)", bdsp_machines)
+        elif bdsp_machines:
             cur.executemany("INSERT OR REPLACE INTO machines VALUES (?,?,?,?)", bdsp_machines)
         return len(tm_rows)
 
@@ -996,6 +1029,12 @@ def main() -> None:
         cur.execute("DELETE FROM learnsets WHERE vg=30")
         cur.executemany("INSERT OR REPLACE INTO learnsets VALUES (?,?,?,?,?,?)",
                         za_rows + alt_rows)
+        # 同步写入全世代学习集 learnsets_all，使伤害计算器 calcMoves 完整收录 Z-A 招式
+        cur.execute("DELETE FROM learnsets_all WHERE vg=30")
+        cur.executemany(
+            "INSERT OR IGNORE INTO learnsets_all VALUES (?,?,?,?)",
+            [(f, m, me, 30) for f, m, me, _, _, _ in za_rows + alt_rows],
+        )
     else:
         print("  !! Z-A 学习集为空（抓取全失败？），跳过 vg30 合并以保护已有数据",
               file=sys.stderr)
@@ -1010,8 +1049,18 @@ def main() -> None:
             cur.execute("INSERT INTO dex_flavor VALUES (?,?,?,?)", (s, g, lb, txt))
 
     # 形态独立图鉴介绍（suffix → form_id）。匹配优先级：尾部精确（marowak-alola）
-    # > 整体相等（rotom-heat）> 中缀（darmanitan-galar-standard），
-    # 中缀命中时带 -standard 的形态优先于兄弟形态（达摩模式等）。
+    # > 整体相等（rotom-heat）> 中缀（darmanitan-galar-standard）
+    # > PokeAPI pokemon_forms 默认形态的 form_identifier（基础形态 identifier 不带后缀，如 cherrim/miraidon/poltchageist）。
+    default_form_ident: dict[int, str] = {}
+    pf_csv = ROOT / "data" / "raw" / "pokeapi" / "data" / "v2" / "csv" / "pokemon_forms.csv"
+    if pf_csv.exists():
+        with pf_csv.open(encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("is_default") == "1" and r.get("form_identifier"):
+                    default_form_ident[int(r["pokemon_id"])] = r["form_identifier"]
+    # PokeAPI 默认形态 form_identifier 为空但 52poke 以形态标记区分基础形态的 3 个物种
+    extra_default_suffix = {888: "hero", 889: "hero", 1017: "teal-mask"}
+
     cur.execute("DELETE FROM form_flavor")
     unmatched = []
     for s, suffixes, g, lb, txt in form_flavor_rows:
@@ -1032,6 +1081,12 @@ def main() -> None:
                 (suffix, suffix, suffix, s)).fetchone()
             if row:
                 break
+        if row is None:
+            def_suf = default_form_ident.get(s) or extra_default_suffix.get(s)
+            if def_suf and def_suf in suffixes:
+                row = con.execute(
+                    "SELECT id, identifier FROM forms WHERE species_id=? AND is_default=1 ORDER BY id LIMIT 1",
+                    (s,)).fetchone()
         if row is None:
             unmatched.append((s, suffixes))
             continue

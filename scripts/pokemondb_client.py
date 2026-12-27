@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 import time
@@ -29,10 +30,12 @@ def cache_path(path: str) -> Path:
 
 def fetch_html(path: str, retries: int = 4) -> str | None:
     """抓 https://pokemondb.net/{path} 的 HTML（缓存优先）。404 → None。"""
-    CACHE.mkdir(parents=True, exist_ok=True)
     cp = cache_path(path)
     if cp.exists():
         return cp.read_text(encoding="utf-8", errors="replace")
+    if os.environ.get("POKETOOLS_OFFLINE") == "1":
+        return None
+    CACHE.mkdir(parents=True, exist_ok=True)
     url = BASE + path.lstrip("/")
     for attempt in range(retries):
         try:

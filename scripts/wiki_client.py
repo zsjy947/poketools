@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import io
+import os
 import re
 import time
 from pathlib import Path
@@ -69,6 +70,8 @@ def _api(params: dict, retries: int = 5) -> dict | None:
 
 def fetch_titles(titles: list[str]) -> None:
     """批量下载 wikitext 到缓存（每批 ≤50 标题，带 continue 与重定向记录）。"""
+    if os.environ.get("POKETOOLS_OFFLINE") == "1":
+        return
     CACHE.mkdir(parents=True, exist_ok=True)
     todo = [t for t in dict.fromkeys(titles) if not cache_path(t).exists()]
     if not todo:
@@ -102,13 +105,17 @@ def fetch_titles(titles: list[str]) -> None:
 
 
 def get_wikitext(title: str) -> str | None:
-    """读缓存（含重定向别名与「（宝可梦）」后缀回退）；未缓存返回 None。"""
+    """读缓存（含重定向别名、「（宝可梦）」后缀与旧版 .txt 繁转简回退）；未缓存返回 None。"""
     for t in (title, _aliases.get(title), f"{title}（宝可梦）"):
         if not t:
             continue
         p = cache_path(t)
         if p.exists():
             return p.read_text(encoding="utf-8")
+        safe = re.sub(r'[\\/:*?"<>|]', "_", t)
+        legacy = CACHE / f"{safe}.txt"
+        if legacy.exists():
+            return to_simplified(legacy.read_text(encoding="utf-8"))
     return None
 
 

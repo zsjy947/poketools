@@ -36,7 +36,10 @@ def main() -> None:
         )
 
     move_cols = [r[1] for r in con.execute("PRAGMA table_info(moves)").fetchall()]
-    flavor_col = "flavor_zh" if "flavor_zh" in move_cols else ("flavor" if "flavor" in move_cols else None)
+    flavor_col = (
+        "effect_zh" if "effect_zh" in move_cols
+        else ("flavor_zh" if "flavor_zh" in move_cols else ("flavor" if "flavor" in move_cols else None))
+    )
 
     mf_path = ROOT / "data" / "curated" / "move_flavor_zh.json"
     if mf_path.exists():

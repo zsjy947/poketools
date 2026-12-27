@@ -182,8 +182,18 @@ def parse_donuts_full(wt: str) -> dict:
 # ---------------------------------------------------------------- 咖喱饭
 
 def parse_curries(wt: str) -> list[dict]:
-    i = wt.find("==咖哩圖鑑==")
-    j = wt.find("===圖鑑收集獎勵===")
+    i = -1
+    for heading in ("==咖喱图鉴==", "==咖哩图鉴==", "==咖哩圖鑑=="):
+        i = wt.find(heading)
+        if i >= 0:
+            break
+    if i < 0:
+        return []
+    j = -1
+    for end_h in ("===图鉴收集奖励===", "===圖鑑收集獎勵==="):
+        j = wt.find(end_h, i)
+        if j >= 0:
+            break
     seg = wt[i:j if j > 0 else len(wt)]
     out = []
     for tb in _wt.wikitables(seg):

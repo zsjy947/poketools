@@ -39,6 +39,15 @@ ZH, EN = 12, 9
 
 STAT_IDS = {1: "hp", 2: "atk", 3: "def", 4: "spa", 5: "spd", 6: "spe"}
 METHOD_IDS = {1: "level-up", 2: "egg", 3: "tutor", 4: "machine"}
+# learnsets_all（伤害计算器全世代并集）：纳入主系列特殊习得方式（洛托姆换装/皮丘伏特攻击/基格尔德多面体/冲浪皮卡丘），
+# 仍排除 method=12（vg32 Champions train）及旁支黑暗/净化招式。
+METHOD_IDS_ALL = {
+    **METHOD_IDS,
+    5: "stadium-surfing-pikachu",
+    6: "light-ball-egg",
+    10: "form-change",
+    11: "zygarde-cube",
+}
 DAMAGE_CLASS = {1: "status", 2: "physical", 3: "special"}
 
 GAME_OF_VG = {
@@ -133,13 +142,34 @@ FORM_SUFFIX_ZH = {
     "sun": "太阳花纹", "ocean": "大洋花纹", "jungle": "丛林花纹",
     "fancy": "高档花纹", "poke-ball": "精灵球花纹",
     "ice": "骑白马", "shadow": "骑黑马",
+    "male": "雄性的样子", "female": "雌性的样子",
+    "incarnate": "化身形态",
+    "green-plumage": "绿羽毛", "blue-plumage": "蓝羽毛",
+    "yellow-plumage": "黄羽毛", "white-plumage": "白羽毛",
+    "curly": "上弓姿势", "droopy": "下垂姿势", "stretchy": "平挺姿势",
+    "limited-build": "制限形态",
+    "terastal": "太晶形态", "stellar": "星晶形态",
+    "sandy": "砂土蓑衣", "trash": "垃圾蓑衣",
+    "douse": "水流卡带", "shock": "闪电卡带", "burn": "火焰卡带", "chill": "冰冻卡带",
+    "spiky-eared": "刺刺耳", "own-tempo": "我行我素",
 }
 
 # 整 identifier 级中文名（后缀与其他物种撞车或需专用名时使用；优先于 FORM_SUFFIX_ZH）
 IDENT_LABEL_ZH = {
     "zacian-crowned": "剑之王", "zamazenta-crowned": "盾之王",
-    "gimmighoul-chest": "宝箱形态",
+    "gimmighoul": "宝箱形态", "gimmighoul-chest": "宝箱形态",
     "koraidon-apex-build": "顶点模式", "miraidon-ultimate-mode": "终极模式",
+    "flabebe": "红花", "floette": "红花", "florges": "红花",
+    "arceus": "普通属性", "arceus-unknown": "未知属性",
+    "alcremie": "香草奶油草莓",
+    # PokeAPI pokemon_form_names.csv 对 1012 误标繁体「高檔貨的樣子」，按官方/52poke 纠正
+    "poltchageist": "冒牌货的样子",
+    "meowstic-male-mega": "超级进化（雄性）", "meowstic-female-mega": "超级进化（雌性）",
+    # 多丽米亚 10 种造型（对照 52poke「多丽米亚」页官方简中名）
+    "furfrou": "野生的样子", "furfrou-heart": "心形造型", "furfrou-star": "星形造型",
+    "furfrou-diamond": "菱形造型", "furfrou-debutante": "淑女造型", "furfrou-matron": "贵妇造型",
+    "furfrou-dandy": "绅士造型", "furfrou-la-reine": "女王造型", "furfrou-kabuki": "歌舞伎造型",
+    "furfrou-pharaoh": "国王造型",
     **{f"flabebe-{c}": n for c, n in (
         ("red", "红花"), ("yellow", "黄花"), ("orange", "橙花"), ("blue", "蓝花"), ("white", "白花"))},
     **{f"floette-{c}": n for c, n in (
@@ -173,18 +203,22 @@ IDENT_LABEL_ZH = {
     },
 }
 
-_UNOWN_ZH = {"exclam": "！", "question": "？"}
+_UNOWN_ZH = {"exclam": "！", "exclamation": "！", "question": "？"}
 
 
-def form_label_of(form_ident: str, identifier: str) -> str:
-    """形态中文名：整 identifier 专用名 > 字母形态（未知图腾）> 后缀映射 > 原样。"""
+def form_label_of(form_ident: str, identifier: str, pfn_zh: str = "") -> str:
+    """形态中文名：整 identifier 专用名 > 字母形态（未知图腾）> 后缀映射 > PokeAPI 官方简中 > 原样。"""
     if identifier in IDENT_LABEL_ZH:
         return IDENT_LABEL_ZH[identifier]
     if form_ident in _UNOWN_ZH:
         return _UNOWN_ZH[form_ident]
     if len(form_ident) == 1 and form_ident.isalpha():
         return form_ident.upper() + " 字形"
-    return FORM_SUFFIX_ZH.get(form_ident, form_ident)
+    if form_ident in FORM_SUFFIX_ZH:
+        return FORM_SUFFIX_ZH[form_ident]
+    if pfn_zh:
+        return pfn_zh
+    return form_ident
 
 EGG_GROUP_ZH = {
     "monster": "怪兽", "water1": "水中1", "bug": "虫", "flying": "飞行",
@@ -275,7 +309,8 @@ CREATE TABLE learnsets (
   mastery INTEGER
 );
 CREATE TABLE machines (
-  vg INTEGER, machine_number INTEGER, move_id INTEGER, item_identifier TEXT
+  vg INTEGER, machine_number INTEGER, move_id INTEGER, item_identifier TEXT,
+  PRIMARY KEY (vg, machine_number)
 );
 CREATE TABLE encounters (
   vg INTEGER, game_id TEXT, species_id INTEGER, form_id INTEGER,
@@ -426,8 +461,10 @@ def build_reference() -> dict:
 
     ref["type_zh"], ref["type_en"] = name_map("type_names", "type_id")
     ref["ability_zh"], _ = name_map("ability_names", "ability_id")
-    # PokeAPI 缺简中名（对照 52poke 核实）：波导防护（aura-guard，路卡利欧Ｚ专属特性）
-    ref["ability_zh"][314] = "波导防护"
+    # PokeAPI 缺简中名（对照 52poke 缓存页核实）：Champions / Z-A 超级进化专属特性
+    ref["ability_zh"][312] = "鳗鳗高升"   # eelevate（超级麻麻鳗鱼王）
+    ref["ability_zh"][313] = "火焰鬃毛"   # fire-mane（超级火炎狮）
+    ref["ability_zh"][314] = "波导防护"   # aura-guard（超级路卡利欧Ｚ）
     ref["move_zh"], ref["move_en"] = name_map("move_names", "move_id")
     ref["species_zh"], ref["species_en"] = name_map("pokemon_species_names", "pokemon_species_id")
     ref["genus_zh"] = {}
@@ -541,7 +578,9 @@ def build_species_forms(ref: dict) -> tuple[list, list]:
         sid = to_int(r["species_id"])
         meta = ref["form_meta"].get(pid, {})
         form_ident = meta.get("form_identifier", "") or ""
-        label = form_label_of(form_ident, r["identifier"])
+        pfn_id = to_int(meta.get("id")) if meta else None
+        pfn_zh = ref["form_zh"].get(pfn_id, ("", ""))[0] if pfn_id else ""
+        label = form_label_of(form_ident, r["identifier"], pfn_zh)
         sp = ref["base_stats"].get(pid, {})
         ev = ref["evs"].get(pid, {})
         t_ids = ref["types_of"].get(pid, [])
@@ -580,9 +619,10 @@ def build_species_forms(ref: dict) -> tuple[list, list]:
                 continue
             # 合成行 id 用 900000+forms_id：pokemon_forms 的自增 id 与 pokemon id 空间重叠，
             # 直接用会撞已入库的兄弟物种形态行；fetch_sprites 按 900000 段还原精灵图源 id
+            pfn_zh = ref["form_zh"].get(to_int(fr["id"]), ("", ""))[0]
             form_rows.append((
                 900000 + to_int(fr["id"]), sid, fr["identifier"],
-                form_label_of(fr["form_identifier"] or "", fr["identifier"]),
+                form_label_of(fr["form_identifier"] or "", fr["identifier"], pfn_zh),
                 to_int(fr["is_default"]) or 0, 0,
                 base[6], base[7], base[8],
                 base[9], base[10], base[11], base[12], base[13], base[14],
@@ -598,13 +638,27 @@ def build_moves(ref: dict) -> tuple[list, dict]:
 
     ref["flavor_zh"]: dict[int, str] = {}
     ref["flavor_vg"]: dict[int, int] = {}
+    # PokeAPI vg20（剑盾）对被削减招式填入了「无法使用这个招式…」占位句，会覆盖前代真实简中说明
+    # （含 15 个在 BDSP/PLA 可学会的招式）；优先级：非占位文本 > 占位文本，同档取最新 vg。
+    flavor_placeholder: dict[int, bool] = {}
     for r in read_csv("move_flavor_text"):
         if to_int(r["language_id"]) != ZH:
             continue
         mid, vg = to_int(r["move_id"]), to_int(r["version_group_id"])
-        if mid not in ref["flavor_vg"] or vg > ref["flavor_vg"][mid]:
-            ref["flavor_zh"][mid] = r["flavor_text"].replace("\n", " ").replace("\f", " ")
+        txt = " ".join(r["flavor_text"].replace("\r", " ").replace("\n", " ").replace("\f", " ").split())
+        if not txt:
+            continue
+        is_ph = txt.startswith("无法使用这个招式")
+        if mid not in ref["flavor_vg"] or (flavor_placeholder[mid] and not is_ph):
+            take = True
+        elif not flavor_placeholder[mid] and is_ph:
+            take = False
+        else:
+            take = vg > ref["flavor_vg"][mid]
+        if take:
+            ref["flavor_zh"][mid] = txt
             ref["flavor_vg"][mid] = vg
+            flavor_placeholder[mid] = is_ph
     # PokeAPI 简中 move_flavor 仅覆盖到剑盾 (id<=826)；PLA/朱紫/DLC 招式从 52poke curated 补齐
     mf_patch = ROOT / "data" / "curated" / "move_flavor_zh.json"
     if mf_patch.exists():
@@ -639,7 +693,11 @@ def build_learnsets(ref: dict) -> dict:
         mid = to_int(r["move_id"])
         if mid not in ref["move_rows"]:
             continue
-        method = METHOD_IDS.get(to_int(r["pokemon_move_method_id"]))
+        raw_method_id = to_int(r["pokemon_move_method_id"])
+        # method=10（form-change，如洛托姆 5 种家电专属招式）归入 level-up(level=0)，避免 method=NULL 被前端静默丢弃
+        method = "level-up" if raw_method_id == 10 else METHOD_IDS.get(raw_method_id)
+        if not method:
+            continue
         level = to_int(r["level"])
         # level=0 保留原语义：朱紫等「进化时学会」（强制改 1 会丢失「进化」标注）
         learn.append((to_int(r["pokemon_id"]), mid, method, vg, level, None))
@@ -693,7 +751,7 @@ def build_learnsets(ref: dict) -> dict:
     # ---- learnsets_all（全世代，供伤害计算器招式并集） ----
     learn_all: list[tuple] = []
     for r in read_csv("pokemon_moves"):
-        m = METHOD_IDS.get(to_int(r["pokemon_move_method_id"]))
+        m = METHOD_IDS_ALL.get(to_int(r["pokemon_move_method_id"]))
         if m:
             learn_all.append((to_int(r["pokemon_id"]), to_int(r["move_id"]),
                               m, to_int(r["version_group_id"])))
@@ -799,6 +857,8 @@ def write_and_merge(con, ref: dict, ld: dict) -> None:
         2275: "戟脊龙进化石",
         2276: "米立龙进化石",
         2277: "晶光花进化石",
+        # 乐芭果（hopo-berry，PLA/Z-A 树果，PokeAPI 缺译名，对照 52poke 核实）
+        2278: "乐芭果",
     }
     item_rows = [(iid, ident, item_zh_all.get(iid) or item_zh_curated.get(iid, ""))
                  for iid, ident in ref["item_ident"].items()
@@ -871,6 +931,23 @@ def write_and_merge(con, ref: dict, ld: dict) -> None:
                    for r in read_csv("evolution_triggers")}
     item_zh, _ = name_map("item_names", "item_id")
     location_zh, _ = name_map("location_names", "location_id")
+    # PokeAPI location_names.csv 缺简中译名的 13 处进化地点（对照官方/52poke 核实）
+    for lid, zh_name in {
+        8: "百代森林",
+        10: "天冠山",
+        48: "217号道路",
+        375: "矢车森林",
+        379: "电石洞穴",
+        380: "罗斯山",
+        438: "橙华森林",
+        445: "浅滩洞穴",
+        446: "新紫堇",
+        629: "13号道路",
+        640: "冰结洞窟",
+        650: "20号道路",
+        890: "沙尘洼地",
+    }.items():
+        location_zh.setdefault(lid, zh_name)
     region_zh, _ = name_map("region_names", "region_id")
     evo_rows = []
     for r in read_csv("pokemon_evolution"):

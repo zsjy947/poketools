@@ -83,4 +83,46 @@ describe("v2-compact 静态数据集格式与加载器", () => {
     expect(rows[0]).toHaveProperty("game_id", "sword-shield");
     expect(rows[0]).toHaveProperty("location_en");
   });
+
+  it("v2-compact 语义完整性：Z-A 招式与洛托姆换装招式纳入 learnsets_all，learnsets 零空 method", async () => {
+    // 洛托姆（479）洗衣机形态水炮（56）在 learnsets(vg25) 与 learnsets_all 均存在
+    const ls25 = await learnsetsByVgAndForm(25);
+    const rotomWash = ls25.get(10009) || [];
+    expect(rotomWash.some((r) => r.move_id === 56 && r.method === "level-up")).toBe(true);
+    for (const rows of ls25.values()) {
+      expect(rows.every((r) => typeof r.method === "string" && r.method.length > 0)).toBe(true);
+    }
+    const rotomCalc = await calcMoves(479);
+    expect(rotomCalc.some((m) => m.move_id === 56)).toBe(true);
+
+    // Z-A 专属新增招式已同步进入 learnsets_all（妙蛙种子 1 在 Z-A 学会污泥波 482）
+    const bulbaSummary = await learnsetsAllSummaryOf(1);
+    const sludgeWave = bulbaSummary.find((m) => m.move_id === 482);
+    expect(sludgeWave).toBeTruthy();
+    expect(sludgeWave!.gens).toContain(9);
+  });
+
+  it("v2-compact 补齐回归：BDSP 招式机去重、move_flavor 去占位、形态图鉴与多形态获取方式齐备", async () => {
+    const machines = await table("machines");
+    expect(machines.filter((m) => m.vg === 23).length).toBe(100);
+
+    const moveFlavor = await uniqueIndex("move_flavor", "move_id", (r) => r.move_id);
+    // 觉醒力量（237）在 BDSP/PLA 可学会，恢复官方简中说明而非「无法使用这个招式」占位
+    const hpFlavor = moveFlavor.get(237)?.text || "";
+    expect(hpFlavor.length).toBeGreaterThan(5);
+    expect(hpFlavor.startsWith("无法使用这个招式")).toBe(false);
+
+    // 樱花儿（421）LA、密勒顿（1008）SV、斯魔茶（1012）SV 形态图鉴介绍均已挂靠
+    const ffByForm = await index("form_flavor", "form_id", (r) => r.form_id);
+    expect((ffByForm.get(421) || []).some((r) => r.game === "legends-arceus")).toBe(true);
+    expect((ffByForm.get(1008) || []).some((r) => r.game === "scarlet-violet")).toBe(true);
+    expect((ffByForm.get(1012) || []).some((r) => r.game === "scarlet-violet")).toBe(true);
+
+    // 多形态共用行（轻飘飘 592 SwSh、爱管侍 876 SV/Z-A、幽尾玄鱼 902 LA）获取方式均已恢复
+    const gmBySp = await index("get_methods", "species_id", (r) => r.species_id);
+    expect((gmBySp.get(592) || []).some((r) => r.game === "sword-shield")).toBe(true);
+    expect((gmBySp.get(876) || []).some((r) => r.game === "scarlet-violet")).toBe(true);
+    expect((gmBySp.get(876) || []).some((r) => r.game === "legends-za")).toBe(true);
+    expect((gmBySp.get(902) || []).some((r) => r.game === "legends-arceus")).toBe(true);
+  });
 });

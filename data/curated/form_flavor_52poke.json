@@ -2072,7 +2072,8 @@
  {
   "species_id": 421,
   "suffix": [
-   "sunny"
+   "sunny",
+   "sunshine"
   ],
   "game": "sword-shield",
   "label": "剑",
@@ -2090,7 +2091,8 @@
  {
   "species_id": 421,
   "suffix": [
-   "sunny"
+   "sunny",
+   "sunshine"
   ],
   "game": "sword-shield",
   "label": "盾",
@@ -2108,7 +2110,8 @@
  {
   "species_id": 421,
   "suffix": [
-   "sunny"
+   "sunny",
+   "sunshine"
   ],
   "game": "legends-arceus",
   "label": "洗翠",
@@ -3422,7 +3425,7 @@
  {
   "species_id": 649,
   "suffix": [
-   "water"
+   "douse"
   ],
   "game": "legends-za",
   "label": "Z-A",
@@ -3431,7 +3434,7 @@
  {
   "species_id": 649,
   "suffix": [
-   "electric"
+   "shock"
   ],
   "game": "legends-za",
   "label": "Z-A",
@@ -3440,7 +3443,7 @@
  {
   "species_id": 649,
   "suffix": [
-   "fire"
+   "burn"
   ],
   "game": "legends-za",
   "label": "Z-A",
@@ -3449,7 +3452,7 @@
  {
   "species_id": 649,
   "suffix": [
-   "ice"
+   "chill"
   ],
   "game": "legends-za",
   "label": "Z-A",
@@ -5555,7 +5558,8 @@
  {
   "species_id": 774,
   "suffix": [
-   "core"
+   "core",
+   "red"
   ],
   "game": "scarlet-violet",
   "label": "朱",
@@ -5573,7 +5577,8 @@
  {
   "species_id": 774,
   "suffix": [
-   "core"
+   "core",
+   "red"
   ],
   "game": "scarlet-violet",
   "label": "紫",
@@ -7707,7 +7712,8 @@
  {
   "species_id": 1007,
   "suffix": [
-   "complete"
+   "complete",
+   "apex-build"
   ],
   "game": "scarlet-violet",
   "label": "朱",
@@ -7725,7 +7731,8 @@
  {
   "species_id": 1007,
   "suffix": [
-   "complete"
+   "complete",
+   "apex-build"
   ],
   "game": "scarlet-violet",
   "label": "紫",
@@ -7752,7 +7759,8 @@
  {
   "species_id": 1008,
   "suffix": [
-   "limited-build"
+   "limited-build",
+   "low-power-mode"
   ],
   "game": "scarlet-violet",
   "label": "朱",
@@ -7770,7 +7778,8 @@
  {
   "species_id": 1008,
   "suffix": [
-   "limited-build"
+   "limited-build",
+   "low-power-mode"
   ],
   "game": "scarlet-violet",
   "label": "紫",
@@ -7788,7 +7797,7 @@
  {
   "species_id": 1012,
   "suffix": [
-   "counterfeit"
+   "artisan"
   ],
   "game": "scarlet-violet",
   "label": "朱",
@@ -7806,7 +7815,7 @@
  {
   "species_id": 1012,
   "suffix": [
-   "counterfeit"
+   "artisan"
   ],
   "game": "scarlet-violet",
   "label": "紫",

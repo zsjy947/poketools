@@ -1359,6 +1359,24 @@
   "form": "A"
  },
  {
+  "species_id": 19,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 19,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "A"
+ },
+ {
   "species_id": 20,
   "game": "sword-shield",
   "version_label": "剑/盾",
@@ -1389,6 +1407,24 @@
   "species_id": 20,
   "game": "sword-shield",
   "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "A"
+ },
+ {
+  "species_id": 20,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 20,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
   "location": "",
   "method": "本作中不存在",
   "note": "",
@@ -7308,6 +7344,24 @@
   "form": "G"
  },
  {
+  "species_id": 77,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 77,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
   "species_id": 78,
   "game": "sword-shield",
   "version_label": "剑/盾",
@@ -7383,6 +7437,24 @@
   "species_id": 78,
   "game": "brilliant-diamond-shining-pearl",
   "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
+  "species_id": 78,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 78,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
   "location": "",
   "method": "本作中不存在",
   "note": "",
@@ -20979,6 +21051,24 @@
   "form": "G"
  },
  {
+  "species_id": 222,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 222,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
   "species_id": 223,
   "game": "sword-shield",
   "version_label": "剑/盾",
@@ -24336,6 +24426,24 @@
   "form": "G"
  },
  {
+  "species_id": 263,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 263,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
   "species_id": 264,
   "game": "sword-shield",
   "version_label": "剑/盾",
@@ -24438,6 +24546,24 @@
   "species_id": 264,
   "game": "brilliant-diamond-shining-pearl",
   "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
+  "species_id": 264,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 264,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
   "location": "",
   "method": "本作中不存在",
   "note": "",
@@ -41608,6 +41734,141 @@
  },
  {
   "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "57",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "H"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "57",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "W"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "57",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "F"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "57",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "Fa"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "57",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "M"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "健身之海所有天气",
+  "method": "定点",
+  "note": "",
+  "form": "H"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "健身之海所有天气",
+  "method": "定点",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "健身之海所有天气",
+  "method": "定点",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "健身之海所有天气",
+  "method": "定点",
+  "note": "",
+  "form": "Fa"
+ },
+ {
+  "species_id": 479,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "健身之海所有天气",
+  "method": "定点",
+  "note": "",
+  "form": "M"
+ },
+ {
+  "species_id": 479,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "H"
+ },
+ {
+  "species_id": 479,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "W"
+ },
+ {
+  "species_id": 479,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "F"
+ },
+ {
+  "species_id": 479,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "Fa"
+ },
+ {
+  "species_id": 479,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "M"
+ },
+ {
+  "species_id": 479,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "东第２区，西第２区",
@@ -41659,6 +41920,141 @@
   "method": "可见",
   "note": "电",
   "form": ""
+ },
+ {
+  "species_id": 479,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "H"
+ },
+ {
+  "species_id": 479,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "W"
+ },
+ {
+  "species_id": 479,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "F"
+ },
+ {
+  "species_id": 479,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "Fa"
+ },
+ {
+  "species_id": 479,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "形态变化",
+  "note": "洛托姆",
+  "form": "M"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "H"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "Fa"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "M"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★★扭洞",
+  "method": "可见",
+  "note": "电",
+  "form": "H"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★★扭洞",
+  "method": "可见",
+  "note": "电",
+  "form": "W"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★★扭洞",
+  "method": "可见",
+  "note": "电",
+  "form": "F"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★★扭洞",
+  "method": "可见",
+  "note": "电",
+  "form": "Fa"
+ },
+ {
+  "species_id": 479,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★★扭洞",
+  "method": "可见",
+  "note": "电",
+  "form": "M"
  },
  {
   "species_id": 480,
@@ -46566,6 +46962,24 @@
   "form": "G"
  },
  {
+  "species_id": 554,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 554,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
   "species_id": 555,
   "game": "sword-shield",
   "version_label": "剑/盾",
@@ -46641,6 +47055,24 @@
   "species_id": 555,
   "game": "brilliant-diamond-shining-pearl",
   "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "G"
+ },
+ {
+  "species_id": 555,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 555,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
   "location": "",
   "method": "本作中不存在",
   "note": "",
@@ -48907,6 +49339,42 @@
  },
  {
   "species_id": 585,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 585,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 585,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "A"
+ },
+ {
+  "species_id": 585,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 585,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "南第４区，南第５区",
@@ -48992,6 +49460,42 @@
   "version_label": "朱/紫·零之秘宝",
   "location": "极地区",
   "method": "可见",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 586,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 586,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 586,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "A"
+ },
+ {
+  "species_id": 586,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
   "note": "",
   "form": "W"
  },
@@ -49453,6 +49957,294 @@
   "method": "可见",
   "note": "草",
   "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "美纳斯湖北岸所有天气；牙牙湖东岸（晴朗、阴天、雨天、烈日、下雪、沙暴、大雾），牙牙湖西岸（晴朗、阴天、雨天、烈日、下雪、暴风雪、沙暴、大雾），桥间空地（雷雨），沙尘洼地（晴朗、阴天、雨天、雷雨、烈日、暴风雪、沙暴、大雾），巨人镜池（晴朗、阴天、雨天、雷雨、烈日、暴风雪、沙暴、大雾）",
+  "method": "冲浪可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "美纳斯湖北岸所有天气；牙牙湖东岸（晴朗、阴天、雨天、烈日、下雪、沙暴、大雾），牙牙湖西岸（晴朗、阴天、雨天、烈日、下雪、暴风雪、沙暴、大雾），桥间空地（雷雨），沙尘洼地（晴朗、阴天、雨天、雷雨、烈日、暴风雪、沙暴、大雾），巨人镜池（晴朗、阴天、雨天、雷雨、烈日、暴风雪、沙暴、大雾）",
+  "method": "冲浪可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "6",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "6",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": "F"
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "列岛海域所有天气",
+  "method": "冲浪可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "列岛海域所有天气",
+  "method": "冲浪可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "127",
+  "method": "极巨团体战",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "127",
+  "method": "极巨团体战",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 592,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 592,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 592,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "逆鳞湖（雷雨）",
+  "method": "随机",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "逆鳞湖（雷雨）",
+  "method": "随机",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "9号道路所有天气；尖钉镇郊外（阴天、雨天、雷雨、烈日、下雪、暴风雪、沙暴、大雾）",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "9号道路所有天气；尖钉镇郊外（阴天、雨天、雷雨、烈日、下雪、暴风雪、沙暴、大雾）",
+  "method": "可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "美纳斯湖南岸（雨天、大雾），美纳斯湖北岸（晴朗、阴天、雨天、雷雨、大雾），牙牙湖东岸（晴朗、阴天、雨天、雷雨、大雾），牙牙湖西岸（阴天、雨天、大雾），桥间空地（雨天、大雾），逆鳞湖（晴朗、阴天、雨天、雷雨、烈日）",
+  "method": "定点",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "美纳斯湖南岸（雨天、大雾），美纳斯湖北岸（晴朗、阴天、雨天、雷雨、大雾），牙牙湖东岸（晴朗、阴天、雨天、雷雨、大雾），牙牙湖西岸（阴天、雨天、大雾），桥间空地（雨天、大雾），逆鳞湖（晴朗、阴天、雨天、雷雨、烈日）",
+  "method": "定点",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "42",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "42",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "列岛海域（阴天、大雾），健身之海（阴天、大雾），离岛海域（阴天、大雾），蜂巢海（阴天、大雾），蜂巢岛（阴天、大雾）",
+  "method": "冲浪可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "列岛海域（阴天、大雾），健身之海（阴天、大雾），离岛海域（阴天、大雾），蜂巢海（阴天、大雾），蜂巢岛（阴天、大雾）",
+  "method": "冲浪可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "挑战海滩（阴天、雨天、大雾），圆环海湾（阴天、大雾）",
+  "method": "冲浪定点",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "挑战海滩（阴天、雨天、大雾），圆环海湾（阴天、大雾）",
+  "method": "冲浪定点",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "127",
+  "method": "极巨团体战",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "127",
+  "method": "极巨团体战",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "极巨巢穴",
+  "method": "极巨大冒险",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "极巨巢穴",
+  "method": "极巨大冒险",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 593,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 593,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "F"
  },
  {
   "species_id": 594,
@@ -54937,6 +55729,42 @@
  },
  {
   "species_id": 668,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 668,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 668,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "锦穴山道，霜抹山",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 668,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "锦穴山道，霜抹山",
+  "method": "可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 668,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "东第３区",
@@ -54982,6 +55810,51 @@
  },
  {
   "species_id": 669,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 669,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 669,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 669,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 669,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 669,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "东帕底亚海，南第２区，南第４区，南第５区，烘烘沙漠，西第１区",
@@ -55015,6 +55888,312 @@
   "method": "可见",
   "note": "妖精",
   "form": ""
+ },
+ {
+  "species_id": 669,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，南第２区，南第４区，南第５区，烘烘沙漠，西第１区",
+  "method": "可见",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 669,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，南第２区，南第４区，南第５区，烘烘沙漠，西第１区",
+  "method": "可见",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "榴红区，翡绿区，浦蓝区，琼黄区，蓉粉区",
+  "method": "可见",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "榴红区，翡绿区，浦蓝区，琼黄区，蓉粉区",
+  "method": "可见",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★扭洞，★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "Y"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★扭洞，★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "O"
+ },
+ {
+  "species_id": 669,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，南第２区，南第４区，南第５区，烘烘沙漠，西第１区",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 669,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，南第２区，南第４区，南第５区，烘烘沙漠，西第１区",
+  "method": "可见",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "３号野生特区，榴红区，翡绿区，浦蓝区，琼黄区，蓉粉区",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "３号野生特区，榴红区，翡绿区，浦蓝区，琼黄区，蓉粉区",
+  "method": "可见",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★扭洞，★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "B"
+ },
+ {
+  "species_id": 669,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★扭洞，★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "W"
+ },
+ {
+  "species_id": 670,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 670,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 670,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 670,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 670,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 670,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "E"
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，北第１区，北第２区，北第３区，南第４区，南第５区，南第６区，印记树林，烘烘沙漠，西第１区，霜抹山",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，北第１区，北第２区，北第３区，南第４区，南第５区，南第６区，印记树林，烘烘沙漠，西第１区，霜抹山",
+  "method": "可见",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区",
+  "method": "定点",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区",
+  "method": "定点",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "７号野生特区，榴红８号街区，翡绿５号街区，琼黄２号街区，蓉粉６号街区",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "７号野生特区，榴红８号街区，翡绿５号街区，琼黄２号街区，蓉粉６号街区",
+  "method": "可见",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": ""
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "O"
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，北第１区，北第２区，北第３区，南第４区，南第５区，南第６区，印记树林，烘烘沙漠，西第１区，霜抹山",
+  "method": "可见",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东帕底亚海，北第１区，北第２区，北第３区，南第４区，南第５区，南第６区，印记树林，烘烘沙漠，西第１区，霜抹山",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区",
+  "method": "定点",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 670,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区",
+  "method": "定点",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "翡绿５号街区，翡绿８号街区，琼黄８号街区",
+  "method": "可见",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "翡绿５号街区，翡绿８号街区，琼黄８号街区",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "Y"
+ },
+ {
+  "species_id": 670,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "BY"
  },
  {
   "species_id": 670,
@@ -55063,6 +56242,51 @@
  },
  {
   "species_id": 671,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 671,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 671,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 671,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 671,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 671,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "北第３区",
@@ -55105,6 +56329,114 @@
   "method": "可见",
   "note": "妖精",
   "form": ""
+ },
+ {
+  "species_id": 671,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "北第３区",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 671,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "北第３区",
+  "method": "可见",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１６号野生特区",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１６号野生特区",
+  "method": "可见",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "B"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "W"
+ },
+ {
+  "species_id": 671,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "北第３区",
+  "method": "可见",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 671,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "北第３区",
+  "method": "可见",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "由花叶蒂进化获得",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "由花叶蒂进化获得",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "Y"
+ },
+ {
+  "species_id": 671,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞，★★★★扭洞",
+  "method": "可见",
+  "note": "妖精",
+  "form": "O"
  },
  {
   "species_id": 672,
@@ -55563,6 +56895,24 @@
   "location": "118",
   "method": "极巨团体战",
   "note": "紫色光柱",
+  "form": "F"
+ },
+ {
+  "species_id": 678,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 678,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
   "form": "F"
  },
  {
@@ -58636,6 +59986,87 @@
  },
  {
   "species_id": 710,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "4号道路，拳关丘陵所有天气；巨人镜池（晴朗）",
+  "method": "可见",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 710,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "4号道路，拳关丘陵所有天气；巨人镜池（晴朗）",
+  "method": "可见",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 710,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "4号道路，拳关丘陵所有天气；巨人镜池（晴朗）",
+  "method": "可见",
+  "note": "",
+  "form": "XL"
+ },
+ {
+  "species_id": 710,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "28",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": "S"
+ },
+ {
+  "species_id": 710,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "28",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": "L"
+ },
+ {
+  "species_id": 710,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "28",
+  "method": "极巨团体战",
+  "note": "红色光柱",
+  "form": "XL"
+ },
+ {
+  "species_id": 710,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 710,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 710,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "XL"
+ },
+ {
+  "species_id": 710,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "",
@@ -58669,6 +60100,60 @@
   "method": "可见",
   "note": "草",
   "form": ""
+ },
+ {
+  "species_id": 710,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 710,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 710,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "XL"
+ },
+ {
+  "species_id": 710,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１５号野生特区，１８号野生特区",
+  "method": "可见",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 710,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１５号野生特区，１８号野生特区",
+  "method": "可见",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 710,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１５号野生特区，１８号野生特区",
+  "method": "可见",
+  "note": "",
+  "form": "XL"
  },
  {
   "species_id": 711,
@@ -58726,6 +60211,87 @@
  },
  {
   "species_id": 711,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "由南瓜精进化获得",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 711,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "由南瓜精进化获得",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 711,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "由南瓜精进化获得",
+  "note": "",
+  "form": "XL"
+ },
+ {
+  "species_id": 711,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "128",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "S"
+ },
+ {
+  "species_id": 711,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "128",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "L"
+ },
+ {
+  "species_id": 711,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "128",
+  "method": "极巨团体战",
+  "note": "紫色光柱",
+  "form": "XL"
+ },
+ {
+  "species_id": 711,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 711,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 711,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "XL"
+ },
+ {
+  "species_id": 711,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
   "location": "",
@@ -58759,6 +60325,87 @@
   "method": "可见",
   "note": "幽灵草",
   "form": ""
+ },
+ {
+  "species_id": 711,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 711,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "L"
+ },
+ {
+  "species_id": 711,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "XL"
+ },
+ {
+  "species_id": 711,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "２０号野生特区",
+  "method": "可见",
+  "note": "头目",
+  "form": "S"
+ },
+ {
+  "species_id": 711,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "２０号野生特区",
+  "method": "可见",
+  "note": "头目",
+  "form": "L"
+ },
+ {
+  "species_id": 711,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "２０号野生特区",
+  "method": "可见",
+  "note": "头目",
+  "form": "XL"
+ },
+ {
+  "species_id": 711,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１５号野生特区",
+  "method": "定点",
+  "note": "头目",
+  "form": "S"
+ },
+ {
+  "species_id": 711,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１５号野生特区",
+  "method": "定点",
+  "note": "头目",
+  "form": "L"
+ },
+ {
+  "species_id": 711,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "１５号野生特区",
+  "method": "定点",
+  "note": "头目",
+  "form": "XL"
  },
  {
   "species_id": 712,
@@ -59421,6 +61068,24 @@
   "species_id": 718,
   "game": "brilliant-diamond-shining-pearl",
   "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "T"
+ },
+ {
+  "species_id": 718,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 718,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
   "location": "",
   "method": "本作中不存在",
   "note": "",
@@ -60433,6 +62098,42 @@
   "method": "可见",
   "note": "格斗冰",
   "form": ""
+ },
+ {
+  "species_id": 741,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 741,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "Po"
+ },
+ {
+  "species_id": 741,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "Pa"
+ },
+ {
+  "species_id": 741,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "Se"
  },
  {
   "species_id": 741,
@@ -64555,6 +66256,42 @@
   "method": "定点",
   "note": "获得点心",
   "form": ""
+ },
+ {
+  "species_id": 801,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 801,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "O"
+ },
+ {
+  "species_id": 801,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 801,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "O"
  },
  {
   "species_id": 801,
@@ -71010,6 +72747,96 @@
   "form": "F"
  },
  {
+  "species_id": 876,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "北第１区",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 876,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "北第１区",
+  "method": "可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 876,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "★★★结晶，★★★★★结晶",
+  "method": "太晶团体战",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 876,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "★★★结晶，★★★★★结晶",
+  "method": "太晶团体战",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 876,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫·零之秘宝",
+  "location": "北上原生区，永久森林",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 876,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫·零之秘宝",
+  "location": "北上原生区，永久森林",
+  "method": "可见",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 876,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 876,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 876,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞",
+  "method": "可见",
+  "note": "一般",
+  "form": ""
+ },
+ {
+  "species_id": 876,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★扭洞",
+  "method": "可见",
+  "note": "一般",
+  "form": "F"
+ },
+ {
   "species_id": 877,
   "game": "sword-shield",
   "version_label": "剑/盾",
@@ -71964,6 +73791,150 @@
   "form": ""
  },
  {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "R"
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "",
+  "method": "由熊徒弟进化获得",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "",
+  "method": "由熊徒弟进化获得",
+  "note": "",
+  "form": "R"
+ },
+ {
+  "species_id": 892,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 892,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "R"
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "GM"
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "RGM"
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "马师傅武馆",
+  "method": "极巨汤",
+  "note": "武道熊师",
+  "form": "GM"
+ },
+ {
+  "species_id": 892,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "马师傅武馆",
+  "method": "极巨汤",
+  "note": "武道熊师",
+  "form": "RGM"
+ },
+ {
+  "species_id": 892,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "由熊徒弟进化获得",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 892,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "",
+  "method": "由熊徒弟进化获得",
+  "note": "",
+  "form": "R"
+ },
+ {
+  "species_id": 893,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "活动赠送",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 893,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "活动赠送",
+  "note": "",
+  "form": "D"
+ },
+ {
+  "species_id": 893,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 893,
+  "game": "brilliant-diamond-shining-pearl",
+  "version_label": "晶灿钻石/明亮珍珠",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "D"
+ },
+ {
   "species_id": 893,
   "game": "scarlet-violet",
   "version_label": "朱/紫",
@@ -72145,6 +74116,42 @@
  },
  {
   "species_id": 898,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "I"
+ },
+ {
+  "species_id": 898,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 898,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "王冠神殿",
+  "method": "定点",
+  "note": "第二轮游戏",
+  "form": "I"
+ },
+ {
+  "species_id": 898,
+  "game": "sword-shield",
+  "version_label": "剑/盾·扩展票",
+  "location": "王冠神殿",
+  "method": "定点",
+  "note": "第二轮游戏",
+  "form": "S"
+ },
+ {
+  "species_id": 898,
   "game": "brilliant-diamond-shining-pearl",
   "version_label": "晶灿钻石/明亮珍珠",
   "location": "",
@@ -72304,6 +74311,42 @@
   "method": "定点",
   "note": "必定收服成功",
   "form": "B"
+ },
+ {
+  "species_id": 902,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 902,
+  "game": "sword-shield",
+  "version_label": "剑/盾",
+  "location": "",
+  "method": "本作中不存在",
+  "note": "",
+  "form": "F"
+ },
+ {
+  "species_id": 902,
+  "game": "legends-arceus",
+  "version_label": "传说 阿尔宙斯",
+  "location": "群青海岸",
+  "method": "大大大量出现",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 902,
+  "game": "legends-arceus",
+  "version_label": "传说 阿尔宙斯",
+  "location": "群青海岸",
+  "method": "大大大量出现",
+  "note": "",
+  "form": "F"
  },
  {
   "species_id": 902,
@@ -72583,6 +74626,24 @@
   "method": "太晶团体战",
   "note": "",
   "form": ""
+ },
+ {
+  "species_id": 916,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区，东第２区，南第５区，印记树林，西第２区，西第３区，锦穴山道",
+  "method": "可见",
+  "note": "",
+  "form": ""
+ },
+ {
+  "species_id": 916,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区，东第２区，南第５区，印记树林，西第２区，西第３区，锦穴山道",
+  "method": "可见",
+  "note": "",
+  "form": "F"
  },
  {
   "species_id": 916,
@@ -72979,6 +75040,87 @@
   "method": "可见",
   "note": "一般",
   "form": ""
+ },
+ {
+  "species_id": 931,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区，东第２区，东第３区，南第３区",
+  "method": "可见",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 931,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区，东第２区，东第３区，南第３区",
+  "method": "可见",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 931,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "东第１区，东第２区，东第３区，南第３区",
+  "method": "可见",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 931,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "B"
+ },
+ {
+  "species_id": 931,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "Y"
+ },
+ {
+  "species_id": 931,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "W"
+ },
+ {
+  "species_id": 931,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★扭洞",
+  "method": "可见",
+  "note": "一般",
+  "form": "B"
+ },
+ {
+  "species_id": 931,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★扭洞",
+  "method": "可见",
+  "note": "一般",
+  "form": "Y"
+ },
+ {
+  "species_id": 931,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★扭洞",
+  "method": "可见",
+  "note": "一般",
+  "form": "W"
  },
  {
   "species_id": 932,
@@ -74680,6 +76822,78 @@
   "method": "可见",
   "note": "水",
   "form": ""
+ },
+ {
+  "species_id": 978,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "大锅湖",
+  "method": "可见／定点",
+  "note": "",
+  "form": "D"
+ },
+ {
+  "species_id": 978,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "大锅湖",
+  "method": "可见／定点",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 978,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "★★★★★结晶",
+  "method": "太晶团体战",
+  "note": "",
+  "form": "D"
+ },
+ {
+  "species_id": 978,
+  "game": "scarlet-violet",
+  "version_label": "朱/紫",
+  "location": "★★★★★结晶",
+  "method": "太晶团体战",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 978,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "D"
+ },
+ {
+  "species_id": 978,
+  "game": "legends-za",
+  "version_label": "传说 Z-A",
+  "location": "",
+  "method": "通过连接交换传入",
+  "note": "",
+  "form": "S"
+ },
+ {
+  "species_id": 978,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★扭洞",
+  "method": "可见",
+  "note": "水",
+  "form": "D"
+ },
+ {
+  "species_id": 978,
+  "game": "legends-za",
+  "version_label": "Z-A·异次元",
+  "location": "★★★★扭洞",
+  "method": "可见",
+  "note": "水",
+  "form": "S"
  },
  {
   "species_id": 979,

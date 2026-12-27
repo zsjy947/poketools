@@ -6,7 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from parsers import wikitext
+import scrape_52poke as s52
+from parsers import features, wikitext
 
 
 class TestWeatherAnnotate:
@@ -83,3 +84,44 @@ class TestCleanRegression:
 
     def test_zh_converter(self):
         assert wikitext.clean_wt("-{zh-hans:晶灿钻石;zh-hant:晶燦鑽石;}-") == "晶灿钻石"
+
+
+class TestScrapeParsers:
+    """52poke 抓取解析器回归：多形态共用获取方式、形态图鉴标记、简体咖喱标题。"""
+
+    def test_get_methods_multi_form_param(self):
+        wt = "{{获得方式/main||form=0592,592F|row=2|8|SWSH|1|[[美纳斯湖北岸]]|可见}}"
+        rows = s52.parse_get_methods(wt)
+        assert len(rows) == 2
+        assert {r["form"] for r in rows} == {"", "F"}
+        assert all(r["game"] == "sword-shield" and r["location"] == "美纳斯湖北岸" for r in rows)
+
+    def test_get_methods_form_trailing_digit_typo(self):
+        wt = "{{获得方式/main||form=978D,978S978|9|ZAM|1|[[异次元扭洞/4星|★★★★扭洞]]|可见}}"
+        rows = s52.parse_get_methods(wt)
+        assert [r["form"] for r in rows] == ["D", "S"]
+
+    def test_parse_flavor_poltchageist_and_miraidon_markers(self):
+        wt = (
+            "{{图鉴|scdex=甲<small>（冒牌货的样子）</small><hr>"
+            "乙<small>（高档货的样子）</small>|"
+            "videx=丙<small>（完整模式）</small><hr>"
+            "丁<small>（受限模式）</small>}}"
+        )
+        _base, forms, unknown = s52.parse_flavor(wt)
+        assert unknown == []
+        suffix_sets = [f["suffixes"] for f in forms]
+        assert ["counterfeit"] in suffix_sets
+        assert ["artisan"] in suffix_sets
+        assert ["ultimate-mode"] in suffix_sets
+        assert ["limited-build", "low-power-mode"] in suffix_sets
+
+    def test_parse_curries_simplified_and_traditional_headings(self):
+        wt_simp = (
+            "==咖哩图鉴==\n"
+            "{|\n|-\n| 1 || 测试咖喱 || || || {{i|特选苹果}} || 味道不错。\n|}\n"
+            "===图鉴收集奖励===\n{| |-\n| 99 || 误伤行 || || || x || y\n|}"
+        )
+        rows = features.parse_curries(wt_simp)
+        assert len(rows) == 1
+        assert rows[0]["no"] == 1 and rows[0]["key_ingredient"] == "特选苹果"
