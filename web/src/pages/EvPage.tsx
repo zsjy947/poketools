@@ -1,6 +1,6 @@
 /* 努力值查询页（自 Vue ev.js 迁移）：筛选 + 野外地点列（+N 折叠）+ 移动卡片流 */
 import { useEffect, useState } from "react";
-import { apiGet, EV_NAMES } from "../data/api";
+import { EV_NAMES, fetchEvList, type EvRow } from "../data/api";
 import { TypeBadge } from "../components/badges";
 import { PokeImg, EvBadges } from "../components/pokedex";
 import { versionChip, chipClass } from "../components/format";
@@ -11,7 +11,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
   const [value, setValue] = useState(0);
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  const [list, setList] = useState<any[]>([]);
+  const [list, setList] = useState<EvRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
     setLoading(true);
     const t = setTimeout(
       () => {
-        apiGet("/api/ev", { stat, value, game: gameId, q })
+        fetchEvList({ stat, value, game: gameId, q })
           .then((r) => {
             if (alive) setList(r);
           })
@@ -35,7 +35,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
     };
   }, [stat, value, gameId, q]);
 
-  function openDetail(row: any): void {
+  function openDetail(row: EvRow): void {
     location.hash = `#/pokemon/${row.species_id}?game=${gameId}`;
   }
 
@@ -115,7 +115,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
                   {row.locations && row.locations.length ? (
                     <>
                       {(expanded[row.species_id] ? row.locations : row.locations.slice(0, 3)).map(
-                        (l: any, i: number) => (
+                        (l, i) => (
                           <span key={i} className="ev-loc">
                             {versionChip(l.version_label) && (
                               <span className={"ev-ver-chip " + chipClass(l.version_label)}>
@@ -129,7 +129,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
                       {row.locations.length > 3 && (
                         <span
                           className={"ev-loc more"}
-                          title={row.locations.map((l: any) => l.location).join("、")}
+                          title={row.locations.map((l) => l.location).join("、")}
                           onClick={(e) => {
                             e.stopPropagation();
                             setExpanded((s) => ({ ...s, [row.species_id]: !s[row.species_id] }));
@@ -163,7 +163,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
               {row.locations && row.locations.length ? (
                 <div className="evc-locs">
                   {(expanded[row.species_id] ? row.locations : row.locations.slice(0, 2)).map(
-                    (l: any, i: number) => (
+                    (l, i) => (
                       <span key={i}>
                         {versionChip(l.version_label) && (
                           <span className={"ev-ver-chip " + chipClass(l.version_label)}>

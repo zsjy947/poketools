@@ -1,16 +1,16 @@
 /* 剑盾咖喱图鉴页（复用 PageHero / FilterBar / SearchInput / EmptyState） */
 import { useEffect, useMemo, useState } from "react";
-import { apiGet } from "../data/api";
+import { fetchCurries, type CurryRow } from "../data/api";
 import { EmptyState, FilterBar, PageHero, SearchInput } from "../components/PageChrome";
 
 export function CurryPage(): JSX.Element {
   const [loading, setLoading] = useState(true);
-  const [list, setList] = useState<any[]>([]);
+  const [list, setList] = useState<CurryRow[]>([]);
   const [q, setQ] = useState("");
   const [ingredient, setIngredient] = useState("");
 
   useEffect(() => {
-    apiGet("/api/curries")
+    fetchCurries()
       .then((r) => setList(r))
       .finally(() => setLoading(false));
   }, []);
@@ -30,7 +30,7 @@ export function CurryPage(): JSX.Element {
   function familyName(name: string): string {
     return name.replace(/^(辣味|涩味|甜味|苦味|酸味)/, "");
   }
-  function curryImg(c: any): string {
+  function curryImg(c: CurryRow): string {
     return "/assets/curry_" + encodeURIComponent(familyName(c.name) + " SWSH.png");
   }
 

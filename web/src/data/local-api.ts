@@ -1,6 +1,6 @@
-/* 本地 API 调度器（唯一实现）：端点签名与原 FastAPI 一致（/api/… 路径 + 查询参数）。
- * 由 api.ts 在无后端（Tauri/APK 壳、纯静态托管）时调用；实现分布于
- * data/{core,pokemon,lookup,calc,damage}.ts 与 state/user.ts。 */
+/* 遗留路径路由兼容调度器（纯本地离线实现）：
+ * UI 页面已全部迁移至 data/api.ts 强类型服务函数直连 data/{pokemon,lookup,calc} 与 state/user.ts；
+ * 本文件仅保留供历史字符串路径（/api/…）兼容调用方使用。 */
 import { manifest } from "./core";
 import * as pokemonApi from "./pokemon";
 import * as lookupApi from "./lookup";

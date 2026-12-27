@@ -1,6 +1,8 @@
 import "./battle.css";
 import { Component, useEffect } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+import { parseHash } from "../lib/router";
+import { useBackHandler } from "../components/dialog";
 import { useApp, hydrateTeams } from "./store";
 import { HomePage } from "./pages/HomePage";
 import { TeamBuilderPage } from "./pages/TeamBuilderPage";
@@ -59,6 +61,12 @@ export function BattleApp(): JSX.Element {
     hydrateTeams();
     useApp.getState().loadRecords();
   }, []);
+
+  /* 安卓返回键协同：仅在 #/battle 激活且无上层弹层时，将对战子页逐级回退至对战主页 */
+  useBackHandler(() => {
+    if (parseHash(location.hash).name !== "battle") return false;
+    return useApp.getState().stepBack();
+  });
 
   const FLOW: Array<{ id: typeof page; step: string; label: string; live?: boolean }> = [
     { id: "home", step: "1", label: "赛制选择" },

@@ -2,7 +2,15 @@
  * U12 击中要害撑满行、U13 场地区紧凑、U14 面板描边加深+轻投影）。
  * 六个自包含组件与共享模型已拆至 ./calc/（纯位移重构，行为零变更）。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiSend } from "../data/api";
+import {
+  runCalcBatch,
+  type MetaGmaxMoveRow,
+  type MetaItemRow,
+  type MetaMaxMoveRow,
+  type MetaSpeciesRow,
+  type MetaZMoves,
+  type NatureRow,
+} from "../data/api";
 import { toast } from "../components/toast";
 import { formDisplayName, koTextFromKo } from "../components/format";
 import {
@@ -24,17 +32,17 @@ import { useIsMobile } from "../lib/useIsMobile";
 export function CalcPage(): JSX.Element {
   const [A, setA] = useState<SideState>(blankSide);
   const [D, setD] = useState<SideState>(blankSide);
-  const [speciesList, setSpeciesList] = useState<any[]>([]);
-  const [items, setItems] = useState<any[]>([]);
+  const [speciesList, setSpeciesList] = useState<MetaSpeciesRow[]>([]);
+  const [items, setItems] = useState<MetaItemRow[]>([]);
   const [allAbilities, setAllAbilities] = useState<string[]>([]);
-  const [zMeta, setZMeta] = useState<any>({ generic: [], exclusive: [] });
-  const [maxMeta, setMaxMeta] = useState<any[]>([]);
-  const [gmaxMeta, setGmaxMeta] = useState<any[]>([]);
-  const [natures, setNatures] = useState<any[]>([]);
+  const [zMeta, setZMeta] = useState<MetaZMoves>({ generic: [], exclusive: [] });
+  const [maxMeta, setMaxMeta] = useState<MetaMaxMoveRow[]>([]);
+  const [gmaxMeta, setGmaxMeta] = useState<MetaGmaxMoveRow[]>([]);
+  const [natures, setNatures] = useState<NatureRow[]>([]);
   const [atkWhich, setAtkWhich] = useState<"A" | "D" | null>(null);
   const [activeMoveIdx, setActiveMoveIdx] = useState(0);
   const [acc, setAcc] = useState({ A: false, D: false, F: false });
-  const [field, setField] = useState<any>({
+  const [field, setField] = useState({
     mode: "doubles",
     weather: "",
     terrain: "",
@@ -110,7 +118,7 @@ export function CalcPage(): JSX.Element {
       },
     });
     try {
-      const resp = await apiSend("POST", "/api/calc/batch", {
+      const resp = await runCalcBatch({
         attacker: sidePayload(a),
         defender: sidePayload(dd),
         moves: {
@@ -194,7 +202,7 @@ export function CalcPage(): JSX.Element {
       ? "info"
       : activeResult.ohko
         ? "danger"
-        : activeResult.ko?.probs?.["2"] >= 100
+        : (activeResult.ko?.probs?.["2"] ?? 0) >= 100
           ? "warning"
           : "info";
   const koText = koTextFromKo(activeResult?.ko);
@@ -326,8 +334,8 @@ export function CalcPage(): JSX.Element {
     setActiveMoveIdx(idx);
   };
 
-  const fieldSet = (patch: any) => {
-    setField((f: any) => ({ ...f, ...patch }));
+  const fieldSet = (patch: Partial<typeof field>) => {
+    setField((f) => ({ ...f, ...patch }));
     scheduleRecalc();
   };
   const sideSet = (
@@ -416,7 +424,7 @@ export function CalcPage(): JSX.Element {
                 <>
                   <div className="res-desc">{resultDesc}</div>
                   <div className="res-rolls">
-                    {activeResult.rolls.map((v: number, i: number) => (
+                    {(activeResult.rolls || []).map((v: number, i: number) => (
                       <span
                         key={i}
                         className={

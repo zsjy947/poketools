@@ -1,6 +1,19 @@
 /* 朱紫三明治食谱页（自 Vue sandwiches.js 迁移；U9 行为等价：食材/调味料逐条添加并设数量） */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiGet, apiSend, TYPE_LIST, POWER_LIST, POWER_COLORS } from "../data/api";
+import {
+  POWER_COLORS,
+  POWER_LIST,
+  TYPE_LIST,
+  createCustomRecipe,
+  deleteCustomRecipe,
+  fetchCustomRecipes,
+  fetchPicnicItems,
+  fetchSandwiches,
+  type CustomRecipeRow,
+  type PicnicItemRow,
+  type RecipeItemCounted,
+  type SandwichRow,
+} from "../data/api";
 import { toast } from "../components/toast";
 import { Modal } from "../components/dialog";
 import { MonoIcon } from "../components/badges";
@@ -13,10 +26,7 @@ import {
   fmtRecipeItems,
 } from "../components/PageChrome";
 
-interface RecipeItem {
-  name: string;
-  count: number;
-}
+type RecipeItem = RecipeItemCounted;
 
 export function SandwichesPage(): JSX.Element {
   const [tab, setTab] = useState("recipes");
@@ -25,12 +35,12 @@ export function SandwichesPage(): JSX.Element {
   const [level, setLevel] = useState(0);
   const [sort, setSort] = useState("no");
   const [q, setQ] = useState("");
-  const [list, setList] = useState<any[]>([]);
+  const [list, setList] = useState<SandwichRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [itemKind, setItemKind] = useState("");
   const [itemQ, setItemQ] = useState("");
-  const [items, setItems] = useState<any[]>([]);
-  const [customList, setCustomList] = useState<any[]>([]);
+  const [items, setItems] = useState<PicnicItemRow[]>([]);
+  const [customList, setCustomList] = useState<CustomRecipeRow[]>([]);
   const [editorDlg, setEditorDlg] = useState(false);
   const [saving, setSaving] = useState(false);
   const isMobile = useIsMobile();
@@ -43,7 +53,7 @@ export function SandwichesPage(): JSX.Element {
 
   const load = useCallback(() => {
     setLoading(true);
-    apiGet("/api/sandwiches", {
+    fetchSandwiches({
       power: power || undefined,
       ptype: ptype || undefined,
       level: level || undefined,
@@ -60,13 +70,13 @@ export function SandwichesPage(): JSX.Element {
   }, [load, q]);
 
   useEffect(() => {
-    apiGet("/api/picnic-items")
+    fetchPicnicItems()
       .then(setItems)
       .catch(() => {});
   }, []);
 
   const loadCustom = useCallback(() => {
-    apiGet("/api/custom-recipes", { game: "scarlet-violet" })
+    fetchCustomRecipes("scarlet-violet")
       .then(setCustomList)
       .catch(() => setCustomList([]));
   }, []);
@@ -106,7 +116,7 @@ export function SandwichesPage(): JSX.Element {
     }
     setSaving(true);
     try {
-      await apiSend("POST", "/api/custom-recipes", {
+      await createCustomRecipe({
         profile_id: 1,
         game: "scarlet-violet",
         name: editor.name,
@@ -124,8 +134,8 @@ export function SandwichesPage(): JSX.Element {
     }
   }
 
-  async function removeCustom(r: any): Promise<void> {
-    await apiSend("DELETE", `/api/custom-recipes/${r.id}`);
+  async function removeCustom(r: CustomRecipeRow): Promise<void> {
+    await deleteCustomRecipe(r.id);
     await loadCustom();
   }
 
@@ -247,7 +257,7 @@ export function SandwichesPage(): JSX.Element {
                   {r.name}
                 </h4>
                 <div>
-                  {r.effects.map((e: any, i: number) => (
+                  {r.effects.map((e, i) => (
                     <span
                       key={i}
                       className="power-badge"

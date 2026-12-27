@@ -1,12 +1,14 @@
 /* DamageQuickCheck（RM-06）：上阵预览页内嵌伤害速查——双方首位互算 4 招，
  * 直接复用 data/calc.ts 的 calcBatch（与计算器同一领域实现，无引擎/网络）。
- * Showdown 英文特性/道具/物种/招式统一经 data 层视图转为中文后送入中文伤害引擎。 */
+ * Showdown 英文特性/道具/物种/招式统一经 data/bridge.ts 转为中文后送入中文伤害引擎。 */
 import { useEffect, useMemo, useState } from "react";
 import type { PokemonSet } from "../engine-adapter";
-import { table } from "../data/core";
 import { calcBatch } from "../data/calc";
-import { abilityView, dexFor, itemView, moveView, speciesView } from "../data";
+import { dexFor, speciesView } from "../data";
+import { setToCalcSide } from "../data/bridge";
 import { koTextFromKo } from "../components/format";
+
+export { setToCalcSide } from "../data/bridge";
 
 type Phase = "idle" | "loading" | "done" | "error";
 
@@ -15,99 +17,6 @@ interface SideRow {
   side: "p1" | "p2";
   name: string;
   results: Array<{ move: string; text: string; cls: string }>;
-}
-
-const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-/** PokemonSet（引擎形态）→ calcBatch side payload；支持非默认形态（无连字符 Showdown id）
- *  与特性/道具/招式中文转换。导出供单测回归。 */
-export async function setToCalcSide(set: PokemonSet, dex: ReturnType<typeof dexFor>) {
-  const [forms, speciesRows, moves, natures] = await Promise.all([
-    table("forms"),
-    table("species"),
-    table("moves"),
-    table("natures"),
-  ]);
-  const full = (set.species || "").toLowerCase();
-  const rawId = toId(full);
-  const rawSp = dex.species.get(set.species);
-  const spView = speciesView(dex, rawSp.exists ? rawSp.id : full);
-
-  // Showdown 形态 id（如 calyrexshadow / urshifurapidstrike / indeedeef / ogerponwellspring /
-  // necrozmaduskmane / mausholdfour）→ PokeAPI forms.identifier（带连字符与专属后缀）
-  const formCandidates: string[] = [rawId];
-  if (rawSp.exists) {
-    const spId = toId(rawSp.id);
-    if (spId && !formCandidates.includes(spId)) formCandidates.push(spId);
-    const baseId = toId(rawSp.baseSpecies || rawSp.name);
-    const formeId = toId(rawSp.forme || "");
-    if (formeId) {
-      if (formeId === "f") formCandidates.push(`${baseId}female`);
-      else if (formeId === "m") formCandidates.push(`${baseId}male`);
-      else if (formeId === "duskmane") formCandidates.push(`${baseId}dusk`);
-      else if (formeId === "dawnwings") formCandidates.push(`${baseId}dawn`);
-      else if (formeId === "four") formCandidates.push(`${baseId}familyoffour`);
-      else if (formeId === "three") formCandidates.push(`${baseId}familyofthree`);
-      // 厄诡椪面具形态：ogerponwellspring → ogerpon-wellspring-mask
-      formCandidates.push(`${spId}mask`);
-      formCandidates.push(`${baseId}${formeId}`);
-    }
-  }
-
-  let form =
-    forms.find((f) => (f.identifier || "") === full) ??
-    forms.find((f) => formCandidates.includes(toId(f.identifier || ""))) ??
-    undefined;
-  let speciesId: number;
-  if (form) {
-    speciesId = form.species_id;
-  } else {
-    const sp =
-      (rawSp.exists && rawSp.num > 0 ? speciesRows.find((s) => s.id === rawSp.num) : undefined) ??
-      speciesRows.find((s) => s.identifier === full || toId(s.identifier || "") === rawId) ??
-      (spView ? speciesRows.find((s) => s.name_zh === spView.zhName) : undefined);
-    if (!sp) throw new Error(`未识别宝可梦：${spView?.zhName ?? set.species}`);
-    speciesId = sp.id;
-    form = forms.find((f) => f.species_id === speciesId && f.is_default) ?? undefined;
-  }
-  let nature = (set.nature || "Serious").toLowerCase();
-  if (!natures.some((n) => n.identifier === nature)) {
-    const byZh = natures.find((n) => n.name_zh === set.nature);
-    if (byZh) nature = byZh.identifier;
-  }
-  // 特性与道具：Showdown 存英文名，damage.ts 中文表按简体中文名匹配
-  const abilityZh = set.ability ? (abilityView(dex, toId(set.ability))?.zhName ?? set.ability) : "";
-  const itemZh = set.item ? (itemView(dex, toId(set.item))?.zhName ?? set.item) : "";
-  const resolveMove = (mv: string): { id: number | null; zh: string } => {
-    if (!mv) return { id: null, zh: "" };
-    const mvId = toId(mv);
-    const mvZh = moveView(dex, mvId)?.zhName ?? mv;
-    const m = moves.find(
-      (x) =>
-        x.name_zh === mvZh ||
-        x.name_zh === mv ||
-        x.name_en === mv ||
-        x.identifier === mv.toLowerCase() ||
-        toId(x.identifier || "") === mvId,
-    );
-    return { id: m ? m.id : null, zh: m?.name_zh ?? mvZh };
-  };
-  const resolvedMoves = set.moves.map(resolveMove);
-  return {
-    nameZh: spView?.zhName ?? set.species,
-    payload: {
-      species_id: speciesId,
-      form_id: form?.id,
-      level: set.level ?? 50,
-      nature,
-      evs: set.evs || {},
-      ivs: set.ivs || {},
-      ability: abilityZh,
-      item: itemZh,
-    },
-    moveIds: resolvedMoves.map((m) => m.id),
-    moveNamesZh: resolvedMoves.map((m) => m.zh),
-  };
 }
 
 interface BatchMoveRes {

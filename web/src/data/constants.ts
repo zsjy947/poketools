@@ -1,7 +1,7 @@
 /**
- * 领域常量单源（UI 面向的枚举/标签/配色）：
- * 此前 data/api.ts、data/index.ts、components/shared.tsx 三处各持一份副本，收敛于此。
- * data/api.ts 与 data/index.ts 转为 re-export，既有消费方 import 路径不变。
+ * 领域常量单源（UI 面向的枚举/标签/配色/属性/性格表）：
+ * 此前 data/api.ts、data/index.ts、team/showdown.ts、components/shared.tsx 多处各持副本，
+ * 统一收敛于此；data/api.ts、data/index.ts、team/showdown.ts 转为 re-export 维持既有路径。
  */
 
 export const TYPE_LIST = [
@@ -24,7 +24,31 @@ export const TYPE_LIST = [
   "钢",
   "妖精",
 ];
+
+export const TYPE_ZH: Record<string, string> = {
+  Normal: "一般",
+  Fire: "火",
+  Water: "水",
+  Electric: "电",
+  Grass: "草",
+  Ice: "冰",
+  Fighting: "格斗",
+  Poison: "毒",
+  Ground: "地面",
+  Flying: "飞行",
+  Psychic: "超能力",
+  Bug: "虫",
+  Rock: "岩石",
+  Ghost: "幽灵",
+  Dragon: "龙",
+  Dark: "恶",
+  Steel: "钢",
+  Fairy: "妖精",
+};
+
 export const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+
 export const STAT_ZH: Record<string, string> = {
   hp: "HP",
   atk: "攻击",
@@ -33,6 +57,7 @@ export const STAT_ZH: Record<string, string> = {
   spd: "特防",
   spe: "速度",
 };
+
 export const EV_NAMES: Record<string, string> = {
   hp: "HP",
   atk: "攻击",
@@ -41,6 +66,41 @@ export const EV_NAMES: Record<string, string> = {
   spd: "特防",
   spe: "速度",
 };
+
+/** 25 种性格官方简中名（严格对齐 public/data/tables/natures.json，单源权威） */
+export const NATURE_ZH: Record<string, string> = {
+  Adamant: "固执",
+  Bashful: "害羞",
+  Bold: "大胆",
+  Brave: "勇敢",
+  Calm: "温和",
+  Careful: "慎重",
+  Docile: "坦率",
+  Gentle: "温顺",
+  Hardy: "勤奋",
+  Hasty: "急躁",
+  Impish: "淘气",
+  Jolly: "爽朗",
+  Lax: "乐天",
+  Lonely: "怕寂寞",
+  Mild: "慢吞吞",
+  Modest: "内敛",
+  Naive: "天真",
+  Naughty: "顽皮",
+  Quiet: "冷静",
+  Quirky: "浮躁",
+  Rash: "马虎",
+  Relaxed: "悠闲",
+  Sassy: "自大",
+  Serious: "认真",
+  Timid: "胆小",
+};
+
+/** 性格简中名 → 小写 identifier（由 NATURE_ZH 派生，零手工重复） */
+export const ZH_NATURE_ID: Record<string, string> = Object.fromEntries(
+  Object.entries(NATURE_ZH).map(([en, zh]) => [zh, en.toLowerCase()]),
+);
+
 export const POWER_LIST = [
   "蛋蛋力",
   "遭遇力",
@@ -53,6 +113,7 @@ export const POWER_LIST = [
   "团战力",
   "称号力",
 ];
+
 export const POWER_COLORS: Record<string, string> = {
   蛋蛋力: "#f6a5c8",
   遭遇力: "#7bc86c",

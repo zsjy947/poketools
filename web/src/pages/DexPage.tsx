@@ -1,7 +1,13 @@
 /* 地区图鉴页（自 Vue dex.js 迁移）：卡片 + 精灵球捕捉交互 + 批量操作 + 进度环。
  * 手机端（≤768）走 mx- 原生分支：列表行 + 吸顶搜索 + 筛选抽屉 + 批量操作条。 */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiGet, apiSend, TYPE_LIST } from "../data/api";
+import {
+  TYPE_LIST,
+  bulkUpdateCaughtState,
+  fetchDex,
+  updateCaughtState,
+  type DexEntryRow,
+} from "../data/api";
 import { stateCounts } from "../state/user";
 import { loadGames, type GameRow } from "../components/games";
 import { TypeBadge } from "../components/badges";
@@ -12,15 +18,7 @@ import { useIsMobile } from "../lib/useIsMobile";
 import { MxBulkBar, MxHead, MxRow, MxSheet, MxTypeGrid } from "../components/mobiledex";
 import { EmptyState, ProgressRing, SearchInput } from "../components/PageChrome";
 
-interface DexEntry {
-  ndex: number;
-  species_id: number;
-  name_zh: string;
-  name_en: string;
-  types: string;
-  form_id: number;
-  caught: boolean;
-}
+type DexEntry = DexEntryRow;
 
 /* U18：进出详情保持图鉴滚动位置（按 gameId+dex 记忆，模块级跨挂载存活） */
 const dexScrollMem: Record<string, number> = {};
@@ -105,10 +103,10 @@ export function DexPage({ gameId }: { gameId: string }): JSX.Element {
     sessionStorage.setItem("poketools-dex-" + gameId, dexId);
     let alive = true;
     setLoading(true);
-    apiGet("/api/dex/" + dexId)
+    fetchDex(dexId)
       .then((data) => {
         if (!alive) return;
-        setRaw(data.entries as DexEntry[]);
+        setRaw(data.entries);
         refreshCounts();
       })
       .catch(() => {
@@ -150,7 +148,7 @@ export function DexPage({ gameId }: { gameId: string }): JSX.Element {
       rows.map((x) => (x.species_id === e.species_id ? { ...x, caught: !prev } : x)),
     );
     try {
-      await apiSend("PUT", "/api/state", {
+      await updateCaughtState({
         profile_id: 1,
         dex_id: dexId,
         species_id: e.species_id,
@@ -171,14 +169,14 @@ export function DexPage({ gameId }: { gameId: string }): JSX.Element {
     );
     if (!ok) return false;
     try {
-      await apiSend("POST", "/api/state/bulk", {
+      await bulkUpdateCaughtState({
         profile_id: 1,
         dex_id: dexId,
         caught,
         species_ids: ids,
       });
-      const data = await apiGet("/api/dex/" + dexId);
-      setRaw(data.entries as DexEntry[]);
+      const data = await fetchDex(dexId);
+      setRaw(data.entries);
       refreshCounts();
       toast(caught ? `已标记 ${ids.length} 只` : `已清除 ${ids.length} 只标记`, "success");
       return true;

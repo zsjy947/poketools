@@ -1,27 +1,19 @@
 /* games/typeChart 全局缓存、属性相性派生计算与功能注册表（自 components/shared.tsx 拆出） */
-import { apiGet } from "../data/api";
+import {
+  fetchGames,
+  fetchTypeChart,
+  type GameDex,
+  type GameRow,
+  type TypeChartData,
+} from "../data/api";
 
-/* ---- games / typeChart 全局缓存（对应 Vue store） ---- */
-export interface GameDex {
-  id: string;
-  name_zh: string;
-  name_en: string;
-  total: number;
-}
-export interface GameRow {
-  id: string;
-  name_zh: string;
-  name_en: string;
-  generation: number;
-  features: string[];
-  dexes: GameDex[];
-  [k: string]: any;
-}
+export type { GameDex, GameRow };
+
 export interface PktStore {
   games: GameRow[];
   profileId: 1;
   gameId: string;
-  typeChart: { types: string[]; chart: Record<string, Record<string, number>> } | null;
+  typeChart: TypeChartData | null;
   gamesPromise: Promise<GameRow[]> | null;
 }
 export const pktStore: PktStore = {
@@ -34,8 +26,8 @@ export const pktStore: PktStore = {
 
 export function loadGames(): Promise<GameRow[]> {
   if (!pktStore.gamesPromise) {
-    pktStore.gamesPromise = apiGet("/api/games").then((r) => {
-      pktStore.games = r as GameRow[];
+    pktStore.gamesPromise = fetchGames().then((r) => {
+      pktStore.games = r;
       return pktStore.games;
     });
   }
@@ -44,7 +36,7 @@ export function loadGames(): Promise<GameRow[]> {
 
 export function loadTypeChart(): Promise<PktStore["typeChart"]> {
   if (pktStore.typeChart) return Promise.resolve(pktStore.typeChart);
-  return apiGet("/api/meta/typechart").then((r) => {
+  return fetchTypeChart().then((r) => {
     pktStore.typeChart = r;
     return r;
   });

@@ -1,7 +1,20 @@
 /* 宝可梦详情页（地区图鉴语境）：薄装配页，复用 detail/ 子组件（FormStrip / DetailHeroCard /
  * TypeEffectivenessCard / StatCalculatorCard / MovesSection）。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiGet, apiSend } from "../data/api";
+import {
+  fetchBreedChains,
+  fetchDex,
+  fetchMetaNatures,
+  fetchPokemonDetail,
+  fetchPokemonMoves,
+  updateCaughtState,
+  type BreedChainsResponse,
+  type NatureRow,
+  type PokemonDetailResponse,
+  type PokemonFormRow,
+  type PokemonMoveRow,
+  type PokemonMovesResponse,
+} from "../data/api";
 import { caughtMap, NATIONAL_DEX } from "../state/user";
 import { loadGames, type GameRow } from "../components/games";
 import { FlavorList, GetMethodList, AbilityList, EvoChain } from "../components/pokedex";
@@ -23,11 +36,11 @@ export function DetailPage({
   query: URLSearchParams;
 }): JSX.Element {
   const [loading, setLoading] = useState(true);
-  const [d, setD] = useState<any>(null);
+  const [d, setD] = useState<PokemonDetailResponse | null>(null);
   const [formId, setFormId] = useState<number | null>(null);
-  const [moves, setMoves] = useState<any>(null);
+  const [moves, setMoves] = useState<PokemonMovesResponse | null>(null);
   const [tab, setTab] = useState("level");
-  const [natures, setNatures] = useState<any[]>([]);
+  const [natures, setNatures] = useState<NatureRow[]>([]);
   const [game, setGameRow] = useState<GameRow | null>(null);
   const [caught, setCaught] = useState<boolean>(() =>
     Boolean(caughtMap(NATIONAL_DEX).get(speciesId)),
@@ -37,7 +50,7 @@ export function DetailPage({
   /* 生蛋链弹层 */
   const [chainDlg, setChainDlg] = useState(false);
   const [chainLoading, setChainLoading] = useState(false);
-  const [chains, setChains] = useState<any>(null);
+  const [chains, setChains] = useState<BreedChainsResponse | null>(null);
   const [chainTitle, setChainTitle] = useState("");
 
   const gameId = query.get("game") || "";
@@ -77,13 +90,13 @@ export function DetailPage({
       return;
     }
     try {
-      const res = await apiGet(`/api/pokemon/${sid}/moves`, {
+      const res = await fetchPokemonMoves(sid, {
         game: gid,
         form_id: fid || undefined,
       });
       setMoves(res);
       setTab((cur) =>
-        res.tabs.length && !res.tabs.some((t: any) => t.key === cur) ? res.tabs[0].key : cur,
+        res.tabs.length && !res.tabs.some((t) => t.key === cur) ? res.tabs[0]!.key : cur,
       );
     } catch {
       setMoves(null);
@@ -95,7 +108,7 @@ export function DetailPage({
     setLoading(true);
     (async () => {
       try {
-        const data = await apiGet(`/api/pokemon/${speciesId}`, {
+        const data = await fetchPokemonDetail(speciesId, {
           game: gameId || undefined,
           form: formQuery || undefined,
           dex: dexQuery || undefined,
@@ -104,15 +117,15 @@ export function DetailPage({
         setD(data);
         const wantSuffix = data.selected_suffix || "";
         const want = wantSuffix
-          ? data.forms.find((f: any) => (f.identifier || "").endsWith("-" + wantSuffix))
+          ? data.forms.find((f) => (f.identifier || "").endsWith("-" + wantSuffix))
           : null;
-        appliedFormId.current = (want || data.default_form || data.forms[0] || {}).id || null;
+        appliedFormId.current = (want || data.default_form || data.forms[0])?.id ?? null;
         setFormId(appliedFormId.current);
         await Promise.all([
           loadMovesFor(speciesId, appliedFormId.current, gameId),
           natures.length
             ? Promise.resolve()
-            : apiGet("/api/meta/natures").then((ns) => alive && setNatures(ns)),
+            : fetchMetaNatures().then((ns) => alive && setNatures(ns)),
         ]);
       } catch {
         if (alive) setD(null);
@@ -134,8 +147,8 @@ export function DetailPage({
       setNavList([]);
       return;
     }
-    apiGet("/api/dex/" + dex)
-      .then((data) => setNavList((data.entries as any[]).map((e) => e.species_id)))
+    fetchDex(dex)
+      .then((data) => setNavList(data.entries.map((e) => e.species_id)))
       .catch(() => {});
   }, [speciesId]);
 
@@ -143,14 +156,14 @@ export function DetailPage({
   const onFormChange = (fid: number) => {
     if (fid === appliedFormId.current || !d) return;
     setFormId(fid);
-    const f = (d.forms || []).find((x: any) => x.id === fid);
+    const f = (d.forms || []).find((x) => x.id === fid);
     const ident = (f && f.identifier) || "";
     const suffix = f && f.is_default ? "" : ident.split("-").slice(1).join("-");
     const curSuffix = d.selected_suffix || "";
     appliedFormId.current = fid;
     if (suffix !== curSuffix) {
       void (async () => {
-        const data = await apiGet(`/api/pokemon/${speciesId}`, {
+        const data = await fetchPokemonDetail(speciesId, {
           game: gameId || undefined,
           form: suffix || "base",
           dex: backParams.current.get("dex") || undefined,
@@ -165,7 +178,7 @@ export function DetailPage({
     const next = !caught;
     setCaught(next);
     try {
-      await apiSend("PUT", "/api/state", {
+      await updateCaughtState({
         profile_id: 1,
         dex_id: backParams.current.get("dex") || NATIONAL_DEX,
         species_id: speciesId,
@@ -177,20 +190,23 @@ export function DetailPage({
     }
   }
 
-  const curForm = useMemo(() => {
-    if (!d) return { types: "", ability_list: [], height: 0, weight: 0, id: 0 } as any;
-    return d.forms.find((f: any) => f.id === formId) || d.default_form;
+  const curForm: PokemonFormRow = useMemo(() => {
+    const fallback: PokemonFormRow = { types: "", ability_list: [], height: 0, weight: 0, id: 0 };
+    if (!d) return fallback;
+    return d.forms.find((f) => f.id === formId) || d.default_form || fallback;
   }, [d, formId]);
 
   const curFlavor = useMemo(() => {
     if (!d) return [];
     const ff = d.form_flavor || {};
-    return ff[curForm.id] || d.flavor;
+    return ff[String(curForm.id)] || d.flavor;
   }, [d, curForm]);
 
   const curEv = useMemo(() => {
-    const pick = (k: string) =>
-      curForm["ev_" + k] != null ? curForm["ev_" + k] : (d?.ev || {})[k] || 0;
+    const pick = (k: "hp" | "atk" | "def" | "spa" | "spd" | "spe"): number => {
+      const fv = curForm[("ev_" + k) as keyof PokemonFormRow];
+      return typeof fv === "number" ? fv : (d?.ev || {})[k] || 0;
+    };
     return {
       hp: pick("hp"),
       atk: pick("atk"),
@@ -204,7 +220,7 @@ export function DetailPage({
   const curGameDexes = useMemo(() => {
     if (!d || !game) return [];
     const activeDex = backParams.current.get("dex");
-    return (d.dex_list as any[])
+    return d.dex_list
       .filter((x) => x.game_id === game.id)
       .sort((a, b) => (a.dex_id === activeDex ? -1 : b.dex_id === activeDex ? 1 : 0));
   }, [d, game]);
@@ -213,11 +229,11 @@ export function DetailPage({
     if (!curForm || curForm.hp == null) return {};
     return {
       hp: curForm.hp,
-      atk: curForm.atk,
-      def: curForm.def,
-      spa: curForm.spa,
-      spd: curForm.spd,
-      spe: curForm.spe,
+      atk: curForm.atk ?? 0,
+      def: curForm.def ?? 0,
+      spa: curForm.spa ?? 0,
+      spd: curForm.spd ?? 0,
+      spe: curForm.spe ?? 0,
     };
   }, [curForm]);
 
@@ -237,19 +253,14 @@ export function DetailPage({
     location.hash = `#/pokemon/${id}?game=${gameId}` + (dex ? `&dex=${dex}` : "");
   }
 
-  async function showChains(row: any): Promise<void> {
+  async function showChains(row: PokemonMoveRow): Promise<void> {
+    if (!d) return;
     setChainDlg(true);
     setChainLoading(true);
     setChains(null);
     setChainTitle(`生蛋链：「${row.name_zh}」 → ${d.species.name_zh}`);
     try {
-      setChains(
-        await apiGet("/api/breed-chains", {
-          species_id: speciesId,
-          move_id: row.move_id,
-          game: gameId,
-        }),
-      );
+      setChains(await fetchBreedChains(speciesId, row.move_id, gameId));
     } finally {
       setChainLoading(false);
     }
@@ -268,7 +279,7 @@ export function DetailPage({
   const dexBadgesFooter =
     curGameDexes.length > 0 ? (
       <div className="kv" style={{ gap: 6 }}>
-        {curGameDexes.map((x: any, idx: number) => (
+        {curGameDexes.map((x, idx) => (
           <span key={x.dex_id} className={"pkt-chip" + (idx === 0 ? " success" : "")}>
             {game!.name_zh}·{x.dex_zh} #{String(x.ndex).padStart(3, "0")}
           </span>
@@ -278,7 +289,7 @@ export function DetailPage({
       <div className="kv">
         <span>
           <b>图鉴收录：</b>
-          {d.dex_list.map((x: any) => (
+          {d.dex_list.map((x) => (
             <span key={x.dex_id} className="pkt-chip" style={{ marginRight: 6 }}>
               {x.game_zh}·{x.dex_zh} #{String(x.ndex).padStart(3, "0")}
             </span>
@@ -339,7 +350,7 @@ export function DetailPage({
           {!noAbilities && (
             <div className="block">
               <h3>特性</h3>
-              <AbilityList abilities={curForm.ability_list} />
+              <AbilityList abilities={curForm.ability_list || []} />
             </div>
           )}
 
@@ -381,14 +392,14 @@ export function DetailPage({
             <div className="pkt-alert info">
               最短需 {chains.min_length} 次繁殖，共找到 {chains.chain_count} 条最短路线
             </div>
-            {chains.chains.slice(0, 30).map((c: any, i: number) => (
+            {chains.chains.slice(0, 30).map((c, i) => (
               <div key={i} className="block" style={{ marginBottom: 10 }}>
                 <div className="chain-step">
                   <div className="chain-box">
-                    <div className="nm">{c.steps[0].from.name}</div>
-                    <div className="sub">{c.steps[0].from.learn}</div>
+                    <div className="nm">{c.steps[0]!.from.name}</div>
+                    <div className="sub">{c.steps[0]!.from.learn}</div>
                   </div>
-                  {c.steps.map((s: any, j: number) => (
+                  {c.steps.map((s, j) => (
                     <div key={j} style={{ display: "contents" }}>
                       <div className="chain-arrow">→</div>
                       <div

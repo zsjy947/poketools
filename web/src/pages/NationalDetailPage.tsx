@@ -2,7 +2,14 @@
  * 复用 detail/ 子组件（FormStrip / DetailHeroCard / StatCalculatorCard / TypeEffectivenessCard），
  * 保持 nd- 布局样式与地区详情页完全隔离。 */
 import { useEffect, useMemo, useState } from "react";
-import { apiGet, apiSend } from "../data/api";
+import {
+  fetchMetaNatures,
+  fetchPokemonDetail,
+  updateCaughtState,
+  type NatureRow,
+  type PokemonDetailResponse,
+  type PokemonFormRow,
+} from "../data/api";
 import { caughtMap, NATIONAL_DEX } from "../state/user";
 import { FlavorList, AbilityList, EvoChain } from "../components/pokedex";
 import { toast } from "../components/toast";
@@ -22,9 +29,9 @@ export function NationalDetailPage({
   query: URLSearchParams;
 }): JSX.Element {
   const [loading, setLoading] = useState(true);
-  const [d, setD] = useState<any>(null);
+  const [d, setD] = useState<PokemonDetailResponse | null>(null);
   const [formId, setFormId] = useState<number | null>(null);
-  const [natures, setNatures] = useState<any[]>([]);
+  const [natures, setNatures] = useState<NatureRow[]>([]);
   const [flavorOpen, setFlavorOpen] = useState(false);
   const [caught, setCaught] = useState<boolean>(() =>
     Boolean(caughtMap(NATIONAL_DEX).get(speciesId)),
@@ -42,16 +49,16 @@ export function NationalDetailPage({
     setLoading(true);
     (async () => {
       try {
-        const data = await apiGet(`/api/pokemon/${speciesId}`, {
+        const data = await fetchPokemonDetail(speciesId, {
           form: formQuery || undefined,
         });
         if (!alive) return;
         const wantSuffix = data.selected_suffix || "";
         const want = wantSuffix
-          ? data.forms.find((f: any) => (f.identifier || "").endsWith("-" + wantSuffix))
+          ? data.forms.find((f) => (f.identifier || "").endsWith("-" + wantSuffix))
           : null;
         setD(data);
-        setFormId((want || data.default_form || data.forms[0] || {}).id || null);
+        setFormId((want || data.default_form || data.forms[0])?.id ?? null);
       } catch {
         if (alive) setD(null);
       } finally {
@@ -68,7 +75,7 @@ export function NationalDetailPage({
   useEffect(() => {
     let alive = true;
     if (!natures.length) {
-      apiGet("/api/meta/natures")
+      fetchMetaNatures()
         .then((ns) => alive && setNatures(ns))
         .catch(() => {});
     }
@@ -80,12 +87,12 @@ export function NationalDetailPage({
   const onFormChange = (fid: number) => {
     if (fid === formId || !d) return;
     setFormId(fid);
-    const f = (d.forms || []).find((x: any) => x.id === fid);
+    const f = (d.forms || []).find((x) => x.id === fid);
     const ident = (f && f.identifier) || "";
     const suffix = f && f.is_default ? "" : ident.split("-").slice(1).join("-");
     if (suffix !== (d.selected_suffix || "")) {
       void (async () => {
-        const data = await apiGet(`/api/pokemon/${speciesId}`, { form: suffix || "base" });
+        const data = await fetchPokemonDetail(speciesId, { form: suffix || "base" });
         setD(data);
       })();
     }
@@ -95,7 +102,7 @@ export function NationalDetailPage({
     const next = !caught;
     setCaught(next);
     try {
-      await apiSend("PUT", "/api/state", {
+      await updateCaughtState({
         profile_id: 1,
         dex_id: NATIONAL_DEX,
         species_id: speciesId,
@@ -107,20 +114,23 @@ export function NationalDetailPage({
     }
   }
 
-  const curForm = useMemo(() => {
-    if (!d) return { types: "", ability_list: [], height: 0, weight: 0, id: 0 } as any;
-    return d.forms.find((f: any) => f.id === formId) || d.default_form;
+  const curForm: PokemonFormRow = useMemo(() => {
+    const fallback: PokemonFormRow = { types: "", ability_list: [], height: 0, weight: 0, id: 0 };
+    if (!d) return fallback;
+    return d.forms.find((f) => f.id === formId) || d.default_form || fallback;
   }, [d, formId]);
 
   const curFlavor = useMemo(() => {
     if (!d) return [];
     const ff = d.form_flavor || {};
-    return ff[curForm.id] || d.flavor || [];
+    return ff[String(curForm.id)] || d.flavor || [];
   }, [d, curForm]);
 
   const curEv = useMemo(() => {
-    const pick = (k: string) =>
-      curForm["ev_" + k] != null ? curForm["ev_" + k] : (d?.ev || {})[k] || 0;
+    const pick = (k: "hp" | "atk" | "def" | "spa" | "spd" | "spe"): number => {
+      const fv = curForm[("ev_" + k) as keyof PokemonFormRow];
+      return typeof fv === "number" ? fv : (d?.ev || {})[k] || 0;
+    };
     return {
       hp: pick("hp"),
       atk: pick("atk"),
@@ -135,11 +145,11 @@ export function NationalDetailPage({
     if (!curForm || curForm.hp == null) return {};
     return {
       hp: curForm.hp,
-      atk: curForm.atk,
-      def: curForm.def,
-      spa: curForm.spa,
-      spd: curForm.spd,
-      spe: curForm.spe,
+      atk: curForm.atk ?? 0,
+      def: curForm.def ?? 0,
+      spa: curForm.spa ?? 0,
+      spd: curForm.spd ?? 0,
+      spe: curForm.spe ?? 0,
     };
   }, [curForm]);
 
@@ -216,7 +226,7 @@ export function NationalDetailPage({
 
           <div className="block">
             <h3>特性</h3>
-            <AbilityList abilities={curForm.ability_list} />
+            <AbilityList abilities={curForm.ability_list || []} />
           </div>
         </div>
       </div>

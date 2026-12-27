@@ -4,6 +4,7 @@
  * 收集标记为物种级：一次标记传播到该物种所在的全部图鉴（跨游戏）+ "national" 伪 dexId
  * （全国图鉴 = 各地区图鉴并集，任一地区捕获 ⇔ 全国捕获）。 */
 import { table } from "../data/core";
+import { readStorageJson, writeStorageJson } from "../lib/storage";
 
 const K_CAUGHT = "pkt.caught_state.v1"; // {dexId: {speciesId: 0/1}}；national 为伪 dexId 键
 const K_RECIPES = "pkt.custom_recipes.v1"; // [{id, game, name, effects, ingredients, seasonings, created_at}]
@@ -11,24 +12,14 @@ export const NATIONAL_DEX = "national";
 export const PROFILE = 1;
 const RECIPE_GAMES = ["scarlet-violet", "legends-za"];
 
-function store(): Storage | null {
-  try {
-    return localStorage;
-  } catch {
-    return null;
-  }
+function readJson<T>(key: string, dflt: T): T {
+  return readStorageJson(key, dflt);
 }
-function readJson(key: string, dflt: any): any {
-  const s = store() && store()!.getItem(key);
-  if (!s) return dflt;
-  try {
-    return JSON.parse(s);
-  } catch {
-    return dflt;
+function writeJson(key: string, v: unknown): void {
+  const res = writeStorageJson(key, v);
+  if (!res.ok && res.quotaExceeded) {
+    throw new Error("本地存储空间不足，无法保存");
   }
-}
-function writeJson(key: string, v: any): void {
-  if (store()) store()!.setItem(key, JSON.stringify(v));
 }
 
 // ---- dex_entries → 全局图鉴索引（species → dexIds，跨游戏全量）----
@@ -72,7 +63,7 @@ export async function setState(body: any): Promise<{ ok: boolean; synced_dexes: 
   await validateDexId(dexId);
   let dexIds = await propagateTargets(speciesId);
   if (!dexIds.includes(dexId)) dexIds = dexIds.concat([dexId]);
-  const all = readJson(K_CAUGHT, {});
+  const all = readJson<Record<string, Record<string, number>>>(K_CAUGHT, {});
   for (const d of dexIds) {
     all[d] = all[d] || {};
     all[d][String(speciesId)] = caught;
@@ -88,7 +79,7 @@ export async function setStateBulk(body: any): Promise<{ ok: boolean; count: num
   const ids = (body.species_ids || []).map((s: any) => parseInt(s, 10));
   if (ids.some((x: number) => !Number.isInteger(x))) throw new Error("species_ids 无效");
   await validateDexId(dexId);
-  const all = readJson(K_CAUGHT, {});
+  const all = readJson<Record<string, Record<string, number>>>(K_CAUGHT, {});
   for (const sid of ids) {
     for (const d of await propagateTargets(sid)) {
       all[d] = all[d] || {};
@@ -100,7 +91,7 @@ export async function setStateBulk(body: any): Promise<{ ok: boolean; count: num
 }
 
 export function stateCounts(): Record<string, number> {
-  const all = readJson(K_CAUGHT, {});
+  const all = readJson<Record<string, Record<string, number>>>(K_CAUGHT, {});
   const out: Record<string, number> = {};
   for (const [dexId, bySp] of Object.entries(all)) {
     let n = 0;
@@ -111,7 +102,7 @@ export function stateCounts(): Record<string, number> {
 }
 
 export function caughtMap(dexId: string): Map<number, boolean> {
-  const all = readJson(K_CAUGHT, {});
+  const all = readJson<Record<string, Record<string, number>>>(K_CAUGHT, {});
   const bySp = all[dexId] || {};
   const m = new Map<number, boolean>();
   for (const [sid, v] of Object.entries(bySp)) m.set(parseInt(sid, 10), v === 1);
@@ -132,7 +123,7 @@ function localNow(): string {
 
 export function listCustomRecipes(params?: { game?: string }): any[] {
   const game = (params && params.game) || "";
-  let out = readJson(K_RECIPES, []);
+  let out = readJson<any[]>(K_RECIPES, []);
   if (game) out = out.filter((r: any) => r.game === game);
   return out.slice().sort((a: any, b: any) => b.id - a.id);
 }
@@ -198,7 +189,7 @@ export function addCustomRecipe(body: any): any {
     String(body.name || "")
       .slice(0, 40)
       .trim() || "我的食谱";
-  const rows = readJson(K_RECIPES, []);
+  const rows = readJson<any[]>(K_RECIPES, []);
   const id = rows.reduce((m: number, r: any) => Math.max(m, r.id), 0) + 1;
   const row = {
     id,
@@ -218,7 +209,7 @@ export function addCustomRecipe(body: any): any {
 export function delCustomRecipe(recipeId: number): { ok: boolean } {
   writeJson(
     K_RECIPES,
-    readJson(K_RECIPES, []).filter((r: any) => r.id !== recipeId),
+    readJson<any[]>(K_RECIPES, []).filter((r: any) => r.id !== recipeId),
   );
   return { ok: true };
 }

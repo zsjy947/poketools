@@ -107,7 +107,7 @@ export function SummaryCard({
               {STAT_KEYS.map((k) => (
                 <span key={k} className="ss">
                   {STAT_ZH[k]}
-                  {side.lastStats[k]}
+                  {side.lastStats![k]}
                   {boostMark(k)}
                 </span>
               ))}

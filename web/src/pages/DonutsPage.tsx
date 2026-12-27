@@ -1,6 +1,16 @@
 /* Z-A 甜甜圈工房页（自 Vue donuts.js 迁移：四表 + 我的配方 + 风味加权预览） */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiGet, apiSend, TYPE_LIST, POWER_COLORS } from "../data/api";
+import {
+  POWER_COLORS,
+  TYPE_LIST,
+  createCustomRecipe,
+  deleteCustomRecipe,
+  fetchCustomRecipes,
+  fetchDonuts,
+  type BerryRow,
+  type CustomRecipeRow,
+  type DonutsResponse,
+} from "../data/api";
 import { toast } from "../components/toast";
 import { Modal } from "../components/dialog";
 import { MonoIcon } from "../components/badges";
@@ -12,7 +22,9 @@ import {
   fmtRecipeItems,
 } from "../components/PageChrome";
 
-const FLAVOR_NAMES: Record<string, string> = {
+type FlavorKey = "sweet" | "spicy" | "sour" | "bitter" | "fresh";
+const FLAVOR_KEYS: FlavorKey[] = ["sweet", "spicy", "sour", "bitter", "fresh"];
+const FLAVOR_NAMES: Record<FlavorKey, string> = {
   sweet: "甜",
   spicy: "辣",
   sour: "酸",
@@ -23,10 +35,10 @@ const STAR_THRESHOLDS = [120, 240, 350, 700, 960];
 
 export function DonutsPage(): JSX.Element {
   const [loading, setLoading] = useState(true);
-  const [d, setD] = useState<any>(null);
+  const [d, setD] = useState<DonutsResponse | null>(null);
   const [tab, setTab] = useState("special");
   const [berryQ, setBerryQ] = useState("");
-  const [customList, setCustomList] = useState<any[]>([]);
+  const [customList, setCustomList] = useState<CustomRecipeRow[]>([]);
   const [editorDlg, setEditorDlg] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editor, setEditor] = useState({
@@ -36,14 +48,14 @@ export function DonutsPage(): JSX.Element {
   });
 
   useEffect(() => {
-    apiGet("/api/donuts")
+    fetchDonuts()
       .then(setD)
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
   const loadCustom = useCallback(() => {
-    apiGet("/api/custom-recipes", { game: "legends-za" })
+    fetchCustomRecipes("legends-za")
       .then(setCustomList)
       .catch(() => setCustomList([]));
   }, []);
@@ -52,12 +64,12 @@ export function DonutsPage(): JSX.Element {
   }, [loadCustom]);
 
   const filteredBerries = useMemo(
-    () => (d ? d.berries.filter((b: any) => !berryQ || b.name.includes(berryQ)) : []),
+    () => (d ? d.berries.filter((b) => !berryQ || b.name.includes(berryQ)) : []),
     [d, berryQ],
   );
   const powerNames = useMemo((): string[] => {
     if (!d) return [];
-    const names: string[] = d.flavor_powers.map((f: any) => String(f.power).replace(/·.+/, ""));
+    const names: string[] = d.flavor_powers.map((f) => String(f.power).replace(/·.+/, ""));
     return [...new Set(names)];
   }, [d]);
 
@@ -79,16 +91,18 @@ export function DonutsPage(): JSX.Element {
   /* 风味预览：五维求和 → 阈值定★ → 3★ 起产生风味力量 */
   const flavorPreview = useMemo(() => {
     if (!d || !editor.ingredients.length) return null;
-    const sums: Record<string, number> = { sweet: 0, spicy: 0, sour: 0, bitter: 0, fresh: 0 };
+    const sums: Record<FlavorKey, number> = { sweet: 0, spicy: 0, sour: 0, bitter: 0, fresh: 0 };
     for (const it of editor.ingredients) {
-      const b = d.berries.find((x: any) => x.name === it.name);
-      if (b) for (const k of Object.keys(sums)) sums[k]! += (b[k] || 0) * (it.count || 1);
+      const b = d.berries.find((x) => x.name === it.name);
+      if (b) for (const k of FLAVOR_KEYS) sums[k] += (b[k] || 0) * (it.count || 1);
     }
-    const entries: Array<[string, number]> = Object.entries(sums).sort((a, b) => b[1] - a[1]);
+    const entries: Array<[FlavorKey, number]> = FLAVOR_KEYS.map(
+      (k) => [k, sums[k]] as [FlavorKey, number],
+    ).sort((a, b) => b[1] - a[1]);
     const star = STAR_THRESHOLDS.filter((th) => entries[0]![1] >= th).length;
     const powers: string[] = [];
     if (star >= 3) {
-      const zh = FLAVOR_NAMES[entries[0]![0]]!;
+      const zh = FLAVOR_NAMES[entries[0]![0]];
       const seen = new Set<string>();
       for (const fp of d.flavor_powers) {
         if (fp.flavor === zh && !seen.has(fp.power)) {
@@ -113,7 +127,7 @@ export function DonutsPage(): JSX.Element {
     }
     setSaving(true);
     try {
-      await apiSend("POST", "/api/custom-recipes", {
+      await createCustomRecipe({
         profile_id: 1,
         game: "legends-za",
         name: editor.name,
@@ -131,8 +145,8 @@ export function DonutsPage(): JSX.Element {
     }
   }
 
-  async function removeCustom(r: any): Promise<void> {
-    await apiSend("DELETE", `/api/custom-recipes/${r.id}`);
+  async function removeCustom(r: CustomRecipeRow): Promise<void> {
+    await deleteCustomRecipe(r.id);
     await loadCustom();
   }
 
@@ -207,7 +221,7 @@ export function DonutsPage(): JSX.Element {
 
           {tab === "special" && (
             <div className="sand-grid">
-              {d.special.map((s: any) => (
+              {d.special.map((s) => (
                 <div key={s.name} className="sand-card donut-card">
                   <div className="donut-img-wrap">
                     <img
@@ -221,13 +235,13 @@ export function DonutsPage(): JSX.Element {
                     <MonoIcon name="donut" size={18} /> {s.name}
                   </h4>
                   <div className="flavor-row">
-                    {Object.entries(FLAVOR_NAMES).map(([k, v]) => (
+                    {FLAVOR_KEYS.map((k) => (
                       <span
                         key={k}
                         className={"flavor-chip fl-" + k}
                         style={{ opacity: s[k] ? 1 : 0.25 }}
                       >
-                        {v} {s[k]}
+                        {FLAVOR_NAMES[k]} {s[k]}
                       </span>
                     ))}
                   </div>
@@ -259,7 +273,7 @@ export function DonutsPage(): JSX.Element {
 
           {tab === "types" && (
             <div className="sand-grid">
-              {d.types.map((t: any) => (
+              {d.types.map((t) => (
                 <div key={t.name} className="sand-card">
                   <div className="donut-img-wrap small">
                     <img
@@ -311,12 +325,12 @@ export function DonutsPage(): JSX.Element {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredBerries.map((row: any) => (
+                    {filteredBerries.map((row) => (
                       <tr key={row.name}>
                         <td>
                           <b>{row.name}</b>
                         </td>
-                        {Object.keys(FLAVOR_NAMES).map((k) => (
+                        {FLAVOR_KEYS.map((k) => (
                           <td
                             key={k}
                             style={{
@@ -352,7 +366,7 @@ export function DonutsPage(): JSX.Element {
                   </tr>
                 </thead>
                 <tbody>
-                  {d.flavor_powers.map((row: any, i: number) => (
+                  {d.flavor_powers.map((row, i) => (
                     <tr key={i}>
                       <td>
                         <span className={"flavor-chip " + flClass(row.flavor)}>{row.flavor}</span>
@@ -394,7 +408,7 @@ export function DonutsPage(): JSX.Element {
                         </button>
                       </h4>
                       <div>
-                        {r.effects.map((e: any, i: number) => (
+                        {r.effects.map((e, i) => (
                           <span
                             key={i}
                             className="power-badge"
@@ -633,7 +647,7 @@ function BerryPicker({
   berries,
   onAdd,
 }: {
-  berries: any[];
+  berries: BerryRow[];
   onAdd: (name: string) => void;
 }): JSX.Element {
   const [q, setQ] = useState("");

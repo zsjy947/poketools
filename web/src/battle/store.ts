@@ -36,6 +36,8 @@ interface AppState {
   picks: { p1: number[]; p2: number[] };
 
   go: (page: Page) => void;
+  /** 安卓返回键子页回退：非 home 子页按层级回退至上一级/主页并返回 true；home 返回 false */
+  stepBack: () => boolean;
   setFormat: (f: FormatMeta) => void;
   setTeam: (key: "A" | "B", sets: PokemonSet[], name?: string) => void;
   importTeam: (key: "A" | "B", text: string) => boolean;
@@ -71,6 +73,20 @@ export const useApp = create<AppState>((set, get) => ({
   picks: { p1: [], p2: [] },
 
   go: (page) => set({ page }),
+  stepBack: () => {
+    const { page, closeReplay } = get();
+    if (page === "home") return false;
+    if (page === "replay") {
+      closeReplay();
+      return true;
+    }
+    if (page === "preview") {
+      set({ page: "team" });
+      return true;
+    }
+    set({ page: "home" });
+    return true;
+  },
   setFormat: (f) => set({ format: f, picks: { p1: [], p2: [] } }),
   setTeam: (key, sets, name) => {
     // 旧版本样例数据曾以大写种名作 species（"Garchomp"）——写入前统一归一为小写 id；

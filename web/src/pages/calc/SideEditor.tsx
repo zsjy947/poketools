@@ -100,7 +100,7 @@ export function SideEditor({
     const prevWasGmax = isGmaxForm(prevF);
     const defaultAbility =
       f && f.ability_list && f.ability_list.length
-        ? (f.ability_list.find((a: any) => !a.hidden) || f.ability_list[0]).name
+        ? (f.ability_list.find((a) => !a.hidden) || f.ability_list[0]!).name
         : "";
     setSide(which, (s) => {
       const patch: Partial<SideState> = { formId: fid, ability: defaultAbility };
@@ -201,7 +201,8 @@ export function SideEditor({
   }
   function baseOf(k: string): number | null {
     const f = side.forms.find((x) => x.id === side.formId);
-    return f ? f[k] : null;
+    const v = f ? f[k] : null;
+    return typeof v === "number" ? v : null;
   }
   function movePowerOf(mid: number | null | undefined): string {
     const m = side.moveOptions.find((x) => x.move_id === mid);

@@ -2,7 +2,13 @@
  * 标记为物种级（形态共享），经 user.ts 全局传播与各地区图鉴自动双向同步；
  * 卡片点击跳详情 national 模式（裁剪图鉴介绍/获取方式/招式表三区）。 */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiGet, apiSend, TYPE_LIST } from "../data/api";
+import {
+  TYPE_LIST,
+  bulkUpdateCaughtState,
+  fetchNationalDex,
+  updateCaughtState,
+  type NationalDexEntry,
+} from "../data/api";
 import { stateCounts, NATIONAL_DEX } from "../state/user";
 import type { FormBadge } from "../data/pokemon";
 import { TypeBadge } from "../components/badges";
@@ -13,18 +19,7 @@ import { useIsMobile } from "../lib/useIsMobile";
 import { MxBulkBar, MxHead, MxRow, MxSheet, MxTypeGrid } from "../components/mobiledex";
 import { EmptyState, ProgressRing, SearchInput } from "../components/PageChrome";
 
-interface NatEntry {
-  ndex: number;
-  species_id: number;
-  name_zh: string;
-  name_en: string;
-  types: string;
-  form_id: number;
-  form_count: number;
-  generation: number;
-  badges: FormBadge[];
-  caught: boolean;
-}
+type NatEntry = NationalDexEntry;
 
 const BADGE_ZH: Record<FormBadge, string> = {
   region: "地区形态",
@@ -54,10 +49,10 @@ export function NationalDexPage(): JSX.Element {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    apiGet("/api/national")
+    fetchNationalDex()
       .then((data) => {
         if (!alive) return;
-        setRaw(data.entries as NatEntry[]);
+        setRaw(data.entries);
         setTotal(data.total);
         refreshCounts();
       })
@@ -99,7 +94,7 @@ export function NationalDexPage(): JSX.Element {
       rows.map((x) => (x.species_id === e.species_id ? { ...x, caught: !prev } : x)),
     );
     try {
-      await apiSend("PUT", "/api/state", {
+      await updateCaughtState({
         profile_id: 1,
         dex_id: NATIONAL_DEX,
         species_id: e.species_id,
@@ -118,14 +113,14 @@ export function NationalDexPage(): JSX.Element {
     const ok = confirmBox(`${label}：将影响 ${ids.length} 只宝可梦（各地区图鉴将自动同步）`);
     if (!ok) return false;
     try {
-      await apiSend("POST", "/api/state/bulk", {
+      await bulkUpdateCaughtState({
         profile_id: 1,
         dex_id: NATIONAL_DEX,
         caught,
         species_ids: ids,
       });
-      const data = await apiGet("/api/national");
-      setRaw(data.entries as NatEntry[]);
+      const data = await fetchNationalDex();
+      setRaw(data.entries);
       refreshCounts();
       toast(caught ? `已标记 ${ids.length} 只` : `已清除 ${ids.length} 只标记`, "success");
       return true;

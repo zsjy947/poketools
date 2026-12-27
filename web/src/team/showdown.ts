@@ -3,11 +3,13 @@
  * 解析/序列化复用引擎 Teams；校验复用 TeamValidator（错误文案翻译为简中）。
  */
 import { Dex, TeamValidator, Teams, toID } from "../engine-adapter";
-import { TYPE_ZH, zhLine, zhText } from "../data";
+import { TYPE_ZH, ZH_NATURE_ID } from "../data/constants";
+import { zhLine, zhText } from "../data";
 import { ZH_ITEMS_GEN, ZH_SPECIES_GEN } from "../data/zh-gen";
 import type { Format, PokemonSet } from "../engine-adapter";
 
 export type { PokemonSet };
+export { ZH_NATURE_ID };
 
 export interface TeamSlot {
   /** 槽位标识（阵营 A / B） */
@@ -31,35 +33,6 @@ export function emptyTeam(key: "A" | "B"): TeamSlot {
     昵称对模拟对战无意义：导入时静默丢弃（引擎显示名恒为种名）。 */
 
 /* ---- RM-21：中文 PokePaste 导入（中文名 → 引擎可解析名 的行级预处理） ---- */
-
-/** 性格中文 → identifier（构建期自 data/natures 表生成，25 条） */
-export const ZH_NATURE_ID: Record<string, string> = {
-  勤奋: "hardy",
-  大胆: "bold",
-  内敛: "modest",
-  温和: "calm",
-  胆小: "timid",
-  怕寂寞: "lonely",
-  坦率: "docile",
-  慢吞吞: "mild",
-  温顺: "gentle",
-  急躁: "hasty",
-  固执: "adamant",
-  淘气: "impish",
-  害羞: "bashful",
-  慎重: "careful",
-  马虎: "rash",
-  爽朗: "jolly",
-  顽皮: "naughty",
-  乐天: "lax",
-  浮躁: "quirky",
-  天真: "naive",
-  勇敢: "brave",
-  悠闲: "relaxed",
-  冷静: "quiet",
-  自大: "sassy",
-  认真: "serious",
-};
 
 interface ZhMaps {
   species: Map<string, string>;

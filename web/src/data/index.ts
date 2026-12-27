@@ -56,54 +56,9 @@ export interface AbilityView {
 import type { NamedText } from "./names";
 export type { NamedText } from "./names";
 
-export const TYPE_ZH: Record<string, string> = {
-  Normal: "一般",
-  Fire: "火",
-  Water: "水",
-  Electric: "电",
-  Grass: "草",
-  Ice: "冰",
-  Fighting: "格斗",
-  Poison: "毒",
-  Ground: "地面",
-  Flying: "飞行",
-  Psychic: "超能力",
-  Bug: "虫",
-  Rock: "岩石",
-  Ghost: "幽灵",
-  Dragon: "龙",
-  Dark: "恶",
-  Steel: "钢",
-  Fairy: "妖精",
-};
-
-export const NATURE_ZH: Record<string, string> = {
-  Adamant: "固执",
-  Bashful: "怕寂寞",
-  Bold: "大胆",
-  Brave: "勇敢",
-  Calm: "沉着",
-  Careful: "慎重",
-  Docile: "温顺",
-  Gentle: "温和",
-  Hardy: "勤奋",
-  Hasty: "急躁",
-  Impish: "淘气",
-  Jolly: "爽朗",
-  Lax: "乐天",
-  Lonely: "孤僻",
-  Mild: "慢吞吞",
-  Modest: "内敛",
-  Naive: "天真",
-  Naughty: "顽皮",
-  Quiet: "冷静",
-  Quirky: "浮躁",
-  Rash: "马虎",
-  Relaxed: "悠闲",
-  Sassy: "自大",
-  Serious: "认真",
-  Timid: "胆小",
-};
+/* TYPE_ZH / NATURE_ZH / STAT_ZH 单源在 ./constants（re-export 维持既有 import 路径） */
+import { NATURE_ZH, STAT_ZH, TYPE_ZH } from "./constants";
+export { NATURE_ZH, STAT_ZH, TYPE_ZH };
 
 export const STATUS_ZH: Record<string, string> = {
   brn: "灼伤",
@@ -113,10 +68,6 @@ export const STATUS_ZH: Record<string, string> = {
   tox: "剧毒",
   frz: "冰冻",
 };
-
-/* STAT_ZH 单源在 ./constants（re-export 维持既有 import 路径） */
-import { STAT_ZH } from "./constants";
-export { STAT_ZH };
 
 const STATUS_LABEL: Record<string, string> = { P0: "可用", P1: "可用（归档）" };
 export function modStatusLabel(f: { priority: string }): string {

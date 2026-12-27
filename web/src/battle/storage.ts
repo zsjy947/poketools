@@ -5,6 +5,8 @@
  * 双端语义一致；如未来需要导出为文件再增 fs 通道（T2 录像导出时一并考虑）。
  */
 
+import { readStorageJson, writeStorageJson } from "../lib/storage";
+
 export interface StoredBattleRecord {
   id: string;
   formatid: string;
@@ -45,23 +47,12 @@ const DEFAULT_SETTINGS: StoredSettings = {
 };
 
 function readJson<T>(key: string): T | null {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
+  return readStorageJson<T | null>(key, null);
 }
 
 /** JSON 写入：true=成功；false=失败（配额不足等）——不再静默，由调用方显性提示（F-04）。 */
 function writeJson(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    // 存储满等场景（个人工具，数据可重建；不吞业务错误）：返回 false 供调用方 toast
-    return false;
-  }
+  return writeStorageJson(key, value).ok;
 }
 
 /** 队伍库条目（RM-08）：sets 为 PokemonSet[]（本层不引引擎类型，由调用方约束） */
@@ -81,16 +72,9 @@ export interface AddToLibraryResult {
 
 /** 记录写入：配额不足时逐条丢弃最旧记录重试（日志体积大，100 条可能超 5MB 配额） */
 function writeRecords(records: StoredBattleRecord[]): StoredBattleRecord[] {
-  let list = records;
-  for (;;) {
-    try {
-      localStorage.setItem(KEY.records, JSON.stringify(list));
-      return list;
-    } catch {
-      if (list.length <= 1) return list; // 连单条都放不下：放弃并保留内存态
-      list = list.slice(0, list.length - 1);
-    }
-  }
+  return writeStorageJson(KEY.records, records, {
+    evict: (list) => (list.length > 1 ? list.slice(0, list.length - 1) : undefined),
+  }).value;
 }
 
 /**
