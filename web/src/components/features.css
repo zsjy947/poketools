@@ -17,7 +17,7 @@
 }
 .sand-card:hover {
   border-color: var(--p1-border);
-  box-shadow: 0 6px 18px rgba(31, 42, 68, 0.07);
+  box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
 .sand-card.custom {
@@ -157,7 +157,7 @@
 }
 .curry-card:hover {
   border-color: var(--p1-border);
-  box-shadow: 0 6px 16px rgba(31, 42, 68, 0.07);
+  box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
 .curry-card .curry-text {
@@ -186,7 +186,7 @@
   overflow: hidden;
   max-height: 230px;
   border: 1px solid var(--line);
-  box-shadow: 0 6px 20px rgba(31, 42, 68, 0.08);
+  box-shadow: var(--shadow-sm);
   background: var(--bg);
 }
 .hero-banner img {
@@ -268,4 +268,33 @@
   flex: 1;
   font-size: 13px;
   color: var(--ink);
+}
+
+/* 暗色模式语义化文本辅助类（努力值 / 甜甜圈） */
+.ev-en {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+.ev-empty-loc {
+  color: var(--muted-2);
+}
+.donut-note-muted {
+  color: var(--ink-2);
+}
+.berry-val {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.berry-val.is-zero {
+  color: var(--muted-2);
+  opacity: 0.45;
+}
+.fp-status-ok {
+  color: var(--ok);
+}
+.fp-status-muted {
+  color: var(--muted-2);
+}
+.fp-powers-note {
+  color: var(--ink-2);
 }

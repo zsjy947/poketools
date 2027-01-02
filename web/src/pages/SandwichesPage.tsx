@@ -1,5 +1,5 @@
 /* 朱紫三明治食谱页（自 Vue sandwiches.js 迁移；U9 行为等价：食材/调味料逐条添加并设数量） */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   POWER_COLORS,
   POWER_LIST,
@@ -17,6 +17,7 @@ import {
 import { toast } from "../components/toast";
 import { Modal } from "../components/dialog";
 import { MonoIcon } from "../components/badges";
+import { Badge, Button, SegmentedControl } from "../components/ui";
 import { useIsMobile } from "../lib/useIsMobile";
 import {
   EmptyState,
@@ -145,7 +146,7 @@ export function SandwichesPage(): JSX.Element {
     <div className="pkt-page">
       <div className="page-head">
         <span className="page-title">三明治食谱</span>
-        <span className="pkt-chip warning">朱／紫</span>
+        <Badge tone="warn">朱／紫</Badge>
         <span className="muted-13">按食力筛选 · 自由模式可录入自己的配方</span>
       </div>
 
@@ -223,24 +224,17 @@ export function SandwichesPage(): JSX.Element {
                 </option>
               ))}
             </select>
-            <div className="pkt-radio-group">
-              {(
-                [
-                  ["no", "按编号"],
-                  ["power", "按效果"],
-                  ["level", "按等级"],
-                ] as const
-              ).map(([v, t]) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={"pkt-radio" + (sort === v ? " on" : "")}
-                  onClick={() => setSort(v)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              size="sm"
+              ariaLabel="排序方式"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "no", label: "按编号" },
+                { value: "power", label: "按效果" },
+                { value: "level", label: "按等级" },
+              ]}
+            />
             <SearchInput value={q} onChange={setQ} placeholder="搜索名称/食材" width={180} />
           </FilterBar>
           <div className={"sand-grid" + (loading ? " loading" : "")}>
@@ -261,7 +255,7 @@ export function SandwichesPage(): JSX.Element {
                     <span
                       key={i}
                       className="power-badge"
-                      style={{ ["--p" as string]: POWER_COLORS[e.power] || "#909399" }}
+                      style={{ ["--p" as string]: POWER_COLORS[e.power] || "var(--muted)" }}
                     >
                       {e.power}
                       {e.type ? `：${e.type}` : ""} Lv.{e.level}
@@ -301,23 +295,17 @@ export function SandwichesPage(): JSX.Element {
       {tab === "items" && (
         <>
           <div className="page-head">
-            <div className="pkt-radio-group">
-              {(
-                [
-                  ["", "全部"],
-                  ["食材", "食材"],
-                  ["调味料", "调味料"],
-                ] as const
-              ).map(([v, t]) => (
-                <button
-                  key={v}
-                  className={"pkt-radio" + (itemKind === v ? " on" : "")}
-                  onClick={() => setItemKind(v)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              size="sm"
+              ariaLabel="筛选分类"
+              value={itemKind}
+              onChange={setItemKind}
+              options={[
+                { value: "", label: "全部" },
+                { value: "食材", label: "食材" },
+                { value: "调味料", label: "调味料" },
+              ]}
+            />
             <input
               className="pkt-input"
               style={{ width: 160 }}
@@ -390,9 +378,9 @@ export function SandwichesPage(): JSX.Element {
           <div className="page-head">
             <span className="muted-13">自由模式配方记录（效果/食材/调味料必填）</span>
             <div className="spacer" />
-            <button className="pkt-btn pkt-btn-sm primary" onClick={openEditor}>
+            <Button variant="primary" size="sm" onClick={openEditor}>
               ＋ 录入食谱
-            </button>
+            </Button>
           </div>
           {customList.length ? (
             <div className="sand-grid">
@@ -400,20 +388,21 @@ export function SandwichesPage(): JSX.Element {
                 <div key={r.id} className="sand-card custom">
                   <h4>
                     <MonoIcon name="sandwich" size={18} /> {r.name}
-                    <button
-                      className="pkt-btn pkt-btn-sm danger-text"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       style={{ float: "right" }}
                       onClick={() => void removeCustom(r)}
                     >
                       删除
-                    </button>
+                    </Button>
                   </h4>
                   <div>
                     {r.effects.map((e: any, i: number) => (
                       <span
                         key={i}
                         className="power-badge"
-                        style={{ ["--p" as string]: POWER_COLORS[e.power] || "#909399" }}
+                        style={{ ["--p" as string]: POWER_COLORS[e.power] || "var(--muted)" }}
                       >
                         {e.power}
                         {e.type ? `：${e.type}` : ""} Lv.{e.level}
@@ -520,19 +509,21 @@ export function SandwichesPage(): JSX.Element {
                     ))}
                   </select>
                   {editor.effects.length > 1 && (
-                    <button
-                      className="pkt-btn pkt-btn-sm danger-text"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       onClick={() =>
                         setEditor({ ...editor, effects: editor.effects.filter((_, j) => j !== i) })
                       }
                     >
                       删除
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
-              <button
-                className="pkt-btn pkt-btn-sm link"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() =>
                   setEditor({
                     ...editor,
@@ -541,7 +532,7 @@ export function SandwichesPage(): JSX.Element {
                 }
               >
                 ＋ 添加效果
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -577,14 +568,15 @@ export function SandwichesPage(): JSX.Element {
                         })
                       }
                     />
-                    <button
-                      className="pkt-btn pkt-btn-sm danger-text"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       onClick={() =>
                         setEditor({ ...editor, [key]: editor[key].filter((_, j) => j !== i) })
                       }
                     >
                       删除
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -592,12 +584,12 @@ export function SandwichesPage(): JSX.Element {
           ))}
         </div>
         <div className="pkt-modal-foot">
-          <button className="pkt-btn" onClick={() => setEditorDlg(false)}>
+          <Button variant="default" onClick={() => setEditorDlg(false)}>
             取消
-          </button>
-          <button className="pkt-btn primary" disabled={saving} onClick={() => void saveCustom()}>
+          </Button>
+          <Button variant="primary" disabled={saving} onClick={() => void saveCustom()}>
             {saving ? "保存中…" : "保存"}
-          </button>
+          </Button>
         </div>
       </Modal>
     </div>
@@ -616,12 +608,31 @@ function ItemPicker({
 }): JSX.Element {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const filtered = useMemo(
     () => (q ? options.filter((x) => x.includes(q)) : options),
     [options, q],
   );
+  useEffect(() => {
+    if (!open) return;
+    const onMouseDown = (ev: MouseEvent): void => {
+      const target = ev.target as Node | null;
+      if (rootRef.current && target && !rootRef.current.contains(target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
   return (
-    <div className="item-picker">
+    <div ref={rootRef} className="item-picker">
       <input
         className="pkt-input w-full"
         placeholder={placeholder}

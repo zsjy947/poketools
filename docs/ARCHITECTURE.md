@@ -10,10 +10,10 @@
 | 层 | 选型 | 说明 |
 |---|---|---|
 | 构建期管线 | Python 3.10 + SQLite | PokeAPI CSV + 52poke/PokemonDB 抓取 → `data/poketools.db` → 静态分片导出 |
-| 唯一前端 | **web/**（React 18 + TS strict + Vite + zustand + vitest） | 统一壳 hash 路由：#/home #/games #/game/:id/:feature #/pokemon/:id #/calc #/battle；poketools 八页 + 模拟对战同壳（对战/计算器 keep-alive 常驻） |
-| 领域逻辑 | `web/src/data/*.ts` **TS 单实现** | damage/calc/pokemon/lookup/local-api + `state/user.ts`（伤害公式、数据访问、生蛋链唯一事实源） |
+| 唯一前端 | **web/**（React 18 + TS strict + Vite + zustand + vitest） | 控制台级统一壳（可折叠侧栏 `228px`/`68px` + `48px` 顶栏 + `Ctrl+K` 命令面板 + `#/settings` 设置中心）；hash 路由 `#/home #/games #/game/:id/:feature #/national #/pokemon/:id #/calc #/battle #/settings`；计算器/对战 keep-alive 常驻，设置页与命令面板按需懒加载 |
+| 领域逻辑 | `web/src/data/*.ts` **TS 单实现** | damage/calc/pokemon/lookup/local-api + `state/{user,workspace,backup,draft-bridge}.ts`（伤害公式、数据访问、生蛋链与跨页草稿桥接唯一事实源） |
 | 窗口壳 | Tauri 2 | `web/src-tauri`；custom-protocol 内嵌 `web/dist` 全部资产；NSIS 安装包 + 便携 exe |
-| 存储 | 构建期 SQLite + 运行时 localStorage | `data/poketools.db`（静态源）→ `web/public/data` 分片（33 表+manifest+一致性门禁）；用户状态 `pkt.caught_state.v1`/`pkt.custom_recipes.v1` |
+| 存储 | 构建期 SQLite + 运行时 localStorage | `data/poketools.db`（静态源）→ `web/public/data` 分片（33 表+manifest+一致性门禁）；用户状态 `pkt.caught_state.v1`/`pkt.custom_recipes.v1`/`pkt.workspace.v1` + 模拟对战键（支持设置中心 GUI v2 全量与旧版 JSON 导入导出） |
 | 运行时 | 完全离线 | 零 API、零网络请求；本地引擎即唯一数据通路 |
 
 架构原则：
@@ -258,6 +258,7 @@ apksigner）提供；旧 Tauri 2 壳线（`apk/`）已于 2026-10-02 迁 `archiv
   招式选择决定；原生 `fp-btn` 白底描边按钮（选中浅蓝）、撒菱连体分段、灾祸四件套两行按钮、
   三列 `space-between` 同高底边对齐；壁与撒菱为单选语义，其余多选；
   中毒/剧毒/冰冻/睡眠/麻痹/顺风为展示态（速度序不在伤害模型内）。
+- **紧凑贴顶结果区与交互增强（v1.1.0）**：页头（标题/「载入配置」/「固定结果条」）与 `.battlefield` + `.result-bar` 统一包入 `.calc-sticky-top`，以 `top: -18px` 抵消 `.app-main` 顶部内边距，滚动时零缝隙紧贴 `48px` 顶栏（`1280×820` 下总高 `~260px`；窄屏或矮窗口自动解除固定）；摘要卡采用 `64×64` 绘图、单行头信息/能力值行及 2×2 单行招式芯片；中栏 `VS` 下方支持一键攻防互换；「载入配置」弹窗支持零引擎依赖的静态 Showdown/中文 PokePaste 解析（`pages/calc/paste-import.ts`，含 verified 常用英文特性映射）与对战队伍库直接载入；支持消费来自详情页的单侧 `PendingCalcDraft` 及来自对战上阵预览的双侧 `PendingCalcPair`（含 `teraType`/`moveIds`）。
 - **计算器视图常驻无痕切换**：分区首次进入后 keep-alive 常驻（`app/App.tsx` `visited` 标记，
   切走仅 `hidden`）——状态保留、零请求、图片不回源；meta/每物种 forms·moves 为模块级缓存
   （启动预热 + Promise 共享 + FIFO 24），两侧初始化 `Promise.all` 并行，机制图标 20 张预加载。
@@ -285,24 +286,30 @@ cd web && pnpm test                    # calib.test.ts 对拍门禁（51 案例 
 ```
 web/
   index.html          入口 /src/main.tsx
-  src/main.tsx        入口：样式装载（battle → 壳 → 组件库）+ 计算器 meta 预热
-  src/app/            统一壳：App.tsx(hash 分区分发 + calc/battle keep-alive) + 壳样式
-  src/lib/router.ts   零依赖 hash 路由（useSyncExternalStore）
-  src/state/          game.ts(当前游戏上下文 store) / user.ts(caught_state/custom_recipes localStorage；
-                      caught_state 含 national 伪 dexId 键，物种级全局传播见 §4)
-  src/components/     共享层：shared.tsx(TypeBadge/PokeToggle/EvoChain/toast…+Monoline 图标)
-                      widgets.css(轻量控件替代 Element Plus：pkt-btn/select/table/modal/
-                      FilterSelect=过滤+可见上限)/base|dex|features|calc|mobile.css(Vue 版原样迁移)
-  src/pages/          UnifiedHome/Games/GameSection(rail+功能路由)/Dex/National(全国图鉴)/Detail/
-                      Ev/Sandwiches/Donuts/Curry/Calc（React 组件，自 Vue 模板字符串组件迁移，行为等价）
-                      calc/ 子组件（model 共享模型/SideEditor/SummaryCard/FieldPanel/…）
-  src/data/           领域层 TS 单实现（见 §4/§5）+ api.ts(本地引擎直连) + constants.ts(领域常量单源)
-  src/battle/         模拟对战自包含 feature：BattleApp/pages(赛制/组队/预览/记录/设置)/
-                      store/storage(队伍与对局记录)/BattleView/anim/sprites/battle.css（见 docs/BATTLE.md）
+  src/main.tsx        入口：双层静态主题样式装载 + ui.css + 计算器 meta 预热
+  src/app/            统一壳：App.tsx(hash 分区分发 + calc/battle keep-alive + 命令面板/设置页懒加载)
+                      Sidebar.tsx(228px/68px 可折叠侧栏 + 5 作进度切换器 + 对战中自动收起)
+                      Topbar.tsx(48px 上下文顶栏 + 面包屑 + Ctrl+K 入口) + styles.css(亮/暗×5 作静态令牌)
+  src/lib/router.ts   零依赖 hash 路由（useSyncExternalStore，含 #/settings）
+  src/state/          game.ts(当前游戏上下文) / user.ts(caught_state/custom_recipes localStorage)
+                      workspace.ts(主题/侧栏/密度/竞技场皮肤/最近浏览/跨页草稿与导航队列)
+                      draft-bridge.ts(纯函数数值归一与 PokéAPI↔Showdown 形态 ID 转换)
+                      backup.ts(v2 全量与旧版 userstate.db JSON 备份导出/解析/差异预览/合并或覆盖导入/分模块重置)
+  src/components/     共享层：badges.tsx(重绘 Monoline SVG 图标体系) / CommandPalette.{tsx,css} + command-search.ts(懒加载全局搜索)
+                      ui/(轻量原语：Button/SegmentedControl/Popover/Badge/Drawer + ui.css)
+                      PageChrome.tsx / pokedex.tsx / mobiledex.tsx / FilterSelect.tsx / dialog.tsx / toast.tsx
+                      widgets.css / base.css / dex.css / features.css / calc.css / mobile.css / mobile-native.css
+  src/pages/          UnifiedHome(训练家指挥中心仪表盘)/Games/GameSection/Dex(DLC 胶囊/大进度环/排序/快标/预览抽屉)
+                      National(Gen1-9 过滤/导出未收集清单)/Detail & NationalDetail(detail/GameContextBar 跨作切换 + 草稿直达)
+                      Ev/Sandwiches/Donuts/Curry/Calc(calc/ 子组件含 paste-import.ts 离线粘贴解析)/GlobalSettingsPage(懒加载设置中心)
+  src/data/           领域层 TS 单实现（见 §4/§5）+ api.ts(本地引擎直连，DexEntryRow 含 bst/get_hint) + constants.ts(领域常量单源)
+  src/battle/         模拟对战自包含 feature：BattleApp/pages(置顶与搜索赛制/组队含 18 属性联防热力图与 EV 模板/首发后排卡槽预览/记录/设置)
+                      data/coverage.ts(复用 damage.ts CHART)/components/TeamCoveragePanel.tsx
+                      store/storage(含 recentFormats 持久化)/BattleView(4 套竞技场皮肤与非操作侧弱化)/anim/sprites/battle.css（见 docs/BATTLE.md）
   src/team/           Showdown 队伍文本导入/导出/合法性校验
   src/engine-adapter/ 引擎适配（vendor/ gitignore，scripts/build-engine.mjs 重建）
   public/data         静态分片（33 表 + learnsets/encounters 懒加载 + manifest 行数指纹）
-  public/assets|pkt|sprites  配图/官方绘图/对战精灵图
+  public/assets|pkt|sprites  配图/官方绘图/对战精灵图/竞技场背景（arenas/{grass,stadium,paldea,lumiose}.webp，合计 ~206 KB）
   src-tauri/          Tauri 2 壳（NSIS + 便携 exe）
 ```
 
@@ -310,12 +317,15 @@ web/
 `data/`（取数）、`components/`（UI 复用）、`lib/`+`state/`（通用件与全局态）；
 `app/` 为壳层单向挂载 feature，不反向被依赖；`engine-adapter/` 不依赖任何上层。
 领域常量（TYPE_LIST/STAT_ZH 等）单源 `data/constants.ts`，`api.ts`/`index.ts` re-export 维持路径。
+严格懒加载边界：`app/`、`components/ui/`、`CommandPalette`、`GlobalSettingsPage`、`state/*`、`CalcPage`
+与 `battle/storage.ts` 禁止导入 `battle/store`/`battle/anim`/`team/showdown`/`engine-adapter`。
 
-约束：TS strict + 零 any 新增；全量下拉（道具 2127/物种 1025）一律 `FilterSelect`
-（过滤 + 可见上限 80）；路由用 `location.hash`；请求/引擎异常经 toast 呈现。
-导航：首页三宫格 → 游戏内 **84px 图标窄栏**（双版本游戏商标竖排两枚防溢出，U2）；
-对战/计算器分区首次进入后常驻挂载（状态跨分区保留）。移动端（≤768px）mobile.css
-同一前端自适应（底部 Tab/双列卡片/手风琴，见 USER-MANUAL）。
+约束：TS strict（含 `exactOptionalPropertyTypes` 与 `noUncheckedIndexedAccess`）+ 零 any 新增；
+Chromium 83 兼容（`check-legacy-apis.mjs` 0 命中，新增/修改 CSS 禁用 `:has()`/`:focus-visible`/`:where()`/`color-mix()`）；
+全量下拉（道具 2127/物种 1025）一律 `FilterSelect`（过滤 + 可见上限 80）；路由用 `location.hash`；请求/引擎异常经 toast 呈现。
+导航：左侧可折叠桌面侧栏（`228px`/`68px`）+ `48px` 上下文顶栏 + `Ctrl+K` 全局命令面板；
+进入 `#/battle` 且开启偏好时自动收起侧栏；对战/计算器分区首次进入后常驻挂载（状态跨分区保留）。
+移动端（≤768px）保留底栏四 Tab（游戏/图鉴/计算/对战）与左侧抽屉菜单，配合原生列表行分支自适应。
 
 ## §7 设计决策记录（为什么这么做）
 
@@ -420,12 +430,17 @@ web/
 `plans/ROADMAP.md` 已于 2026-11-01 清算完毕并删除（本地维护文档，可执行项全部实现后收敛进本文档）：
 battle 增强 T1-T8 与主应用工程债全部实现（见 §10 2026-11-01 条目），否决备查清单见 §7 与 BATTLE.md §6.1。
 
-剩余未完成项（均阻塞于外部条件，无活跃计划）：
+剩余未完成项（均阻塞于外部条件，无活跃计划；本地 UI 重设计计划已于 2027-01-02 全部落地并归档）：
 - **APK 线**（安卓端）：2026-11-03 恢复并出包（`android/` apx 壳，见「安卓端」节）；余项 = 真机/模拟器实装冒烟（模拟器待 AEHD 驱动一次管理员安装）与对战动画精灵的移动端取舍复查。
 - **Reg M-D 跟踪**：2026-12-02 Reg M-C 赛季结束后复查上游引擎（2026-10-31 枚举确认 M-D 尚未发布）。
 - **数据类缺口**：以 `DATA-GAPS.md` 为准（无源待补与变体建模两项仍开放）。
 
 ## §10 变更历史
+- **2027-01-02 v1.1.0 全局 UI 重设计（桌面控制台壳、跨页工作流、对战与计算器深度升级）**：
+  - **壳层与主题系统**：重写桌面壳为可折叠左侧栏（`228px`/`68px`，进入 `#/battle` 自动收起并支持手动覆写恢复）+ `48px` 上下文顶栏（面包屑/历史前进后退/`Ctrl+K` 入口/移动端抽屉入口）；落地明/暗 × 5 作双层全静态 CSS 令牌（零无兜底 `color-mix()`/`:has()`/`:focus-visible`/`:where()`）；移除裸 `button`/`input` 暗色强覆盖避免压过组件类；新建 `components/ui/` 轻量原语（`Button`/`SegmentedControl`/`Popover`/`Badge`/`Drawer`）；重绘 `badges.tsx`/`Sidebar.tsx`/`CommandPalette.tsx` 核心单线 SVG 图标。
+  - **命令面板与全局设置中心**：按需懒加载 `CommandPalette`（`Ctrl+K`/`Cmd+K`，基于静态分片毫秒级检索宝可梦/形态/招式/特性/道具/快捷指令，智能区分全国图鉴与地区图鉴跳转目标，支持招式/特性/道具内联预览）；按需懒加载 `GlobalSettingsPage`（`#/settings`，含外观主题/数据备份迁移/图鉴素材/对战演出四栏），内置 v2 全量与旧版 `userstate.db` JSON 备份导出、差异预览、合并/覆盖导入与分模块重置（取代原控制台 `importAll()`）。
+  - **仪表盘、图鉴与详情枢纽**：升级 `UnifiedHomePage` 为训练家指挥中心（动态主题 Hero/全国进度/五作 100% 皇冠徽章进度矩阵/最近浏览宝可梦/最近对局与继续对战入口）；升级 `DexPage`（DLC 胶囊切换、`62px` 进度环、点击 `Popover` 批量菜单、种族值总和/未捕捉排序、密度切换、未捕捉获取提示、`M` 快标 + `Shift+点击` 区间标记、保滚动位置右侧预览 `Drawer`）与 `NationalDexPage`（Gen 1–9 过滤与未收集清单 `.txt` 导出）；详情页新增 `GameContextBar`（同物种跨作原地切换）、`←/→` 邻近导航、`draft-bridge.ts` 跨区带入计算器（左/右）与对战队伍（A/B）。
+  - **模拟对战与伤害计算器**：模拟对战新增置顶常用/最近赛制与搜索、`18` 属性联防热力图（`battle/data/coverage.ts` 复用 `data/damage.ts` `CHART`）、标准/冠军赛制 EV 模板与进度条、抽屉式队伍库/导入、预览页首发/后排可视化卡槽、伤害速查一键双侧展开至计算器（`PendingCalcPair`）、4 套 `1024×576` WebP 竞技场背景皮肤（`web/public/assets/arenas/{grass,stadium,paldea,lumiose}.webp`，合计 `~206 KB`，含天气辉光防覆盖与暗色可读性罩层）、非操作侧弱化及招式 `?` 详情弹层；伤害计算器统一标题栏/对战场/结果条至 `.calc-sticky-top`（`top: -18px` 零缝隙紧贴顶栏，`~260px` 高度）、`64×64` 绘图与 2×2 单行招式芯片、VS 左右互换、暗色结果条高对比度修复、太晶图标兜底及零引擎依赖的 Showdown/中文配置粘贴解析（`paste-import.ts`）与对战队伍库载入；同步完成特化四页（努力值/咖喱/三明治/甜甜圈）暗色令牌与 UI 原语统一，并归档本地 UI 重设计计划。
 - **2026-12-27 样式令牌收敛、中文补丁审计与桌面瘦身构包**：
   `app/styles.css` `:root` 补齐语义/中性/深色顶栏令牌，全量收敛 `app/styles.css`、`components/*.css` 与
   `battle/battle.css` 重复硬编码十六进制色值（零 `:has()`、保留 `color-mix()` `@supports` 兜底、§7.2

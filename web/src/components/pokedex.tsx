@@ -126,7 +126,7 @@ export function GetMethodList({ rows, extra }: { rows: any[]; extra?: any[] }): 
       {(extra || []).length > 0 && (
         <div>
           <div className="gm-group">
-            <span className="gm-tag" style={{ background: "#a8b0c0", color: "#fff" }}>
+            <span className="gm-tag" style={{ background: "var(--muted-2)", color: "#fff" }}>
               地点数据（未翻译）
             </span>
           </div>

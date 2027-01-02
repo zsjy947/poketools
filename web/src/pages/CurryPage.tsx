@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchCurries, type CurryRow } from "../data/api";
 import { EmptyState, FilterBar, PageHero, SearchInput } from "../components/PageChrome";
+import { Badge } from "../components/ui";
 
 export function CurryPage(): JSX.Element {
   const [loading, setLoading] = useState(true);
@@ -38,7 +39,7 @@ export function CurryPage(): JSX.Element {
     <div className={"pkt-page" + (loading ? " loading" : "")}>
       <div className="page-head">
         <span className="page-title">咖喱图鉴</span>
-        <span className="pkt-chip warning">剑／盾</span>
+        <Badge tone="warn">剑／盾</Badge>
         <span className="muted-13">露营咖喱 · 收集全部 151 种解锁奖励</span>
       </div>
 
@@ -95,7 +96,7 @@ export function CurryPage(): JSX.Element {
               <div className="curry-no">#{String(c.no).padStart(3, "0")}</div>
               <div className="curry-name">{c.name}</div>
               <div>
-                <span className="pkt-chip info">{c.key_ingredient}</span>
+                <Badge tone="neutral">{c.key_ingredient}</Badge>
               </div>
               <div className="curry-desc">{c.desc}</div>
             </div>

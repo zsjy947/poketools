@@ -179,7 +179,7 @@ export function StatCalculatorCard({
           <span
             style={{
               fontSize: 12,
-              color: evSum > 510 ? "#d0392e" : "var(--muted)",
+              color: evSum > 510 ? "var(--p2)" : "var(--muted)",
               fontWeight: evSum > 510 ? 700 : 400,
               marginLeft: "auto",
             }}

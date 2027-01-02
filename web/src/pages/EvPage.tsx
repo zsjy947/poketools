@@ -5,6 +5,7 @@ import { TypeBadge } from "../components/badges";
 import { PokeImg, EvBadges } from "../components/pokedex";
 import { versionChip, chipClass } from "../components/format";
 import { EmptyState, FilterBar, SearchInput } from "../components/PageChrome";
+import { Badge, SegmentedControl } from "../components/ui";
 
 export function EvPage({ gameId }: { gameId: string }): JSX.Element {
   const [stat, setStat] = useState("hp");
@@ -53,7 +54,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
           setValue(0);
           setQ("");
         }}
-        rightSlot={<span className="muted-13">{list.length} 只</span>}
+        rightSlot={<Badge tone="neutral">{list.length} 只</Badge>}
       >
         <select
           className="pkt-select"
@@ -67,19 +68,18 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
             </option>
           ))}
         </select>
-        <select
-          className="pkt-select"
-          style={{ width: 130 }}
-          value={value}
-          onChange={(e) => setValue(Number(e.target.value))}
-        >
-          <option value={0}>任意点数</option>
-          {[1, 2, 3].map((v) => (
-            <option key={v} value={v}>
-              +{v} 点
-            </option>
-          ))}
-        </select>
+        <SegmentedControl
+          size="sm"
+          ariaLabel="努力值点数筛选"
+          value={String(value)}
+          onChange={(v) => setValue(Number(v))}
+          options={[
+            { value: "0", label: "任意" },
+            { value: "1", label: "+1" },
+            { value: "2", label: "+2" },
+            { value: "3", label: "+3" },
+          ]}
+        />
         <SearchInput value={q} onChange={setQ} placeholder="搜索名称" width={170} />
       </FilterBar>
 
@@ -103,7 +103,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
                 </td>
                 <td>
                   <div style={{ fontWeight: 600 }}>{row.name_zh}</div>
-                  <div style={{ fontSize: 11, color: "#98a1b3" }}>{row.name_en}</div>
+                  <div className="ev-en">{row.name_en}</div>
                 </td>
                 <td>
                   <TypeBadge types={row.types} />
@@ -187,9 +187,7 @@ export function EvPage({ gameId }: { gameId: string }): JSX.Element {
                   )}
                 </div>
               ) : (
-                <div className="evc-locs" style={{ color: "#a8b0c0" }}>
-                  本作无自然出现
-                </div>
+                <div className="evc-locs ev-empty-loc">本作无自然出现</div>
               )}
             </div>
           </div>

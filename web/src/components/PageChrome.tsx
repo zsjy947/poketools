@@ -44,7 +44,7 @@ export function ProgressRing({ pct, size = 44 }: { pct: number; size?: number })
   const c = 2 * Math.PI * r;
   return (
     <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true">
-      <circle cx="22" cy="22" r={r} fill="none" stroke="#e2e8f0" strokeWidth="4" />
+      <circle cx="22" cy="22" r={r} fill="none" stroke="var(--line-2, #e2e8f0)" strokeWidth="4" />
       <circle
         cx="22"
         cy="22"

@@ -1,5 +1,5 @@
 /* Z-A 甜甜圈工房页（自 Vue donuts.js 迁移：四表 + 我的配方 + 风味加权预览） */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   POWER_COLORS,
   TYPE_LIST,
@@ -14,6 +14,7 @@ import {
 import { toast } from "../components/toast";
 import { Modal } from "../components/dialog";
 import { MonoIcon } from "../components/badges";
+import { Badge, Button } from "../components/ui";
 import {
   FilterBar,
   LoadingState,
@@ -170,7 +171,7 @@ export function DonutsPage(): JSX.Element {
     <div className="pkt-page">
       <div className="page-head">
         <span className="page-title">甜甜圈工房</span>
-        <span className="pkt-chip warning">传说 Z-A</span>
+        <Badge tone="warn">传说 Z-A</Badge>
         <span className="muted-13">旅馆Ｚ安馨儿的甜甜圈店 · 树果配方与风味力量</span>
       </div>
 
@@ -288,7 +289,7 @@ export function DonutsPage(): JSX.Element {
                     {t.name}
                   </h4>
                   <div className="ing desc">{t.desc}</div>
-                  <div className="ing" style={{ color: "#98a1b3" }}>
+                  <div className="ing" style={{ color: "var(--muted-2)" }}>
                     树果 ×N（0→★5，风味随树果变化）
                   </div>
                 </div>
@@ -334,7 +335,8 @@ export function DonutsPage(): JSX.Element {
                           <td
                             key={k}
                             style={{
-                              color: row[k] ? "#333" : "#c8cedb",
+                              color: row[k] ? "var(--ink)" : "var(--muted-2)",
+                              opacity: row[k] ? 1 : 0.45,
                               fontWeight: row[k] >= 15 ? 700 : 400,
                             }}
                           >
@@ -389,9 +391,9 @@ export function DonutsPage(): JSX.Element {
               <div className="page-head">
                 <span className="muted-13">自由组合记录</span>
                 <div className="spacer" />
-                <button className="pkt-btn pkt-btn-sm primary" onClick={openEditor}>
+                <Button variant="primary" size="sm" onClick={openEditor}>
                   ＋ 录入配方
-                </button>
+                </Button>
               </div>
               {customList.length ? (
                 <div className="sand-grid">
@@ -399,20 +401,21 @@ export function DonutsPage(): JSX.Element {
                     <div key={r.id} className="sand-card custom">
                       <h4>
                         <MonoIcon name="donut" size={18} /> {r.name}
-                        <button
-                          className="pkt-btn pkt-btn-sm danger-text"
+                        <Button
+                          variant="danger"
+                          size="sm"
                           style={{ float: "right" }}
                           onClick={() => void removeCustom(r)}
                         >
                           删除
-                        </button>
+                        </Button>
                       </h4>
                       <div>
                         {r.effects.map((e, i) => (
                           <span
                             key={i}
                             className="power-badge"
-                            style={{ ["--p" as string]: POWER_COLORS[e.power] || "#909399" }}
+                            style={{ ["--p" as string]: POWER_COLORS[e.power] || "var(--muted)" }}
                           >
                             {e.power}
                             {e.type ? `：${e.type}` : ""} Lv.{e.level}
@@ -517,19 +520,21 @@ export function DonutsPage(): JSX.Element {
                     ))}
                   </select>
                   {editor.effects.length > 1 && (
-                    <button
-                      className="pkt-btn pkt-btn-sm danger-text"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       onClick={() =>
                         setEditor({ ...editor, effects: editor.effects.filter((_, j) => j !== i) })
                       }
                     >
                       删
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
-              <button
-                className="pkt-btn pkt-btn-sm link"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() =>
                   setEditor({
                     ...editor,
@@ -538,7 +543,7 @@ export function DonutsPage(): JSX.Element {
                 }
               >
                 ＋ 添加
-              </button>
+              </Button>
             </div>
           </div>
           <div className="pkt-form-row">
@@ -563,8 +568,9 @@ export function DonutsPage(): JSX.Element {
                       })
                     }
                   />
-                  <button
-                    className="pkt-btn pkt-btn-sm danger-text"
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={() =>
                       setEditor({
                         ...editor,
@@ -573,7 +579,7 @@ export function DonutsPage(): JSX.Element {
                     }
                   >
                     删
-                  </button>
+                  </Button>
                 </div>
               ))}
               <div
@@ -605,15 +611,15 @@ export function DonutsPage(): JSX.Element {
                       {flavorPreview.star < 5 ? "☆".repeat(5 - flavorPreview.star) : ""}
                     </span>
                     {flavorPreview.star >= 3 ? (
-                      <span style={{ color: "#67c23a" }}>达到 3★，将产生风味力量</span>
+                      <span style={{ color: "var(--ok)" }}>达到 3★，将产生风味力量</span>
                     ) : (
-                      <span style={{ color: "#98a1b3" }}>未达 3★，不产生风味力量</span>
+                      <span style={{ color: "var(--muted-2)" }}>未达 3★，不产生风味力量</span>
                     )}
                   </div>
                   {flavorPreview.star >= 3 && (
                     <div className="fp-row">
                       <span className="fp-lbl">预期力量</span>
-                      <span style={{ fontSize: "12.5px", color: "#555" }}>
+                      <span style={{ fontSize: "12.5px", color: "var(--ink-2)" }}>
                         由最大风味「{FLAVOR_NAMES[flavorPreview.maxFlavor]}」决定 （次高「
                         {FLAVOR_NAMES[flavorPreview.second[0]]!} {flavorPreview.second[1]}
                         」影响具体种类）：
@@ -631,12 +637,12 @@ export function DonutsPage(): JSX.Element {
           </div>
         </div>
         <div className="pkt-modal-foot">
-          <button className="pkt-btn" onClick={() => setEditorDlg(false)}>
+          <Button variant="default" onClick={() => setEditorDlg(false)}>
             取消
-          </button>
-          <button className="pkt-btn primary" disabled={saving} onClick={() => void saveCustom()}>
+          </Button>
+          <Button variant="primary" disabled={saving} onClick={() => void saveCustom()}>
             {saving ? "保存中…" : "保存"}
-          </button>
+          </Button>
         </div>
       </Modal>
     </div>
@@ -652,9 +658,28 @@ function BerryPicker({
 }): JSX.Element {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const filtered = q ? berries.filter((b) => b.name.includes(q)) : berries;
+  useEffect(() => {
+    if (!open) return;
+    const onMouseDown = (ev: MouseEvent): void => {
+      const target = ev.target as Node | null;
+      if (rootRef.current && target && !rootRef.current.contains(target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
   return (
-    <div className="item-picker">
+    <div ref={rootRef} className="item-picker">
       <input
         className="pkt-input w-full"
         placeholder="搜索并添加树果（同种可多个）"
