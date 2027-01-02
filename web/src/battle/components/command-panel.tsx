@@ -11,6 +11,7 @@ import { dexFor, moveView, speciesView, STATUS_ZH, TYPE_ZH, zhLine } from "../..
 import { CHART } from "../../data/damage";
 import type { Dex } from "../../data/dex-types";
 import { STATUS_ICON } from "../field";
+import { Popover } from "../../components/ui";
 import type { TargetHighlight } from "./stage";
 
 type ActiveSlotData = NonNullable<NonNullable<RequestChoice["active"]>[number]>;
@@ -121,12 +122,15 @@ export function SideCommandPanel(props: {
     return { text: "✓ 已下达", cls: "pill-ready" };
   })();
 
+  const isInactive = snapshot.phase !== "finished" && (!awaiting || isAi);
+
   return (
     <div
       className={
         "side-panel sp-" +
         side +
         (awaiting && !isAi ? " awaiting" : "") +
+        (isInactive ? " is-inactive" : "") +
         (isForceSwitch ? " force-switch" : "")
       }
     >
@@ -477,6 +481,59 @@ function MoveOrders(props: {
                         </span>
                       </span>
                     </button>
+                    <span
+                      className="mv-info-anchor"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                      }}
+                    >
+                      <Popover
+                        align="end"
+                        placement="top"
+                        panelClassName="mv-info-popover"
+                        ariaLabel="招式详情"
+                        trigger={
+                          <button
+                            type="button"
+                            className="mv-info-btn"
+                            title="查看招式详情"
+                            aria-label={`${zhMoveName(dex, m.id, m.move)} 详情`}
+                          >
+                            ?
+                          </button>
+                        }
+                      >
+                        <div className="mv-info-body">
+                          <div className="mv-info-head">
+                            <b>{zhMoveName(dex, m.id, m.move)}</b>
+                            {effBadge && (
+                              <span className={"mv-eff " + effBadge.cls}>{effBadge.text}</span>
+                            )}
+                          </div>
+                          <div className="mv-info-tags">
+                            {mv?.type && <span className="mv-type-pill">{mv.type}</span>}
+                            <span className={"mv-cat-pill " + catCls}>{catZh}</span>
+                          </div>
+                          <div className="mv-info-stats">
+                            <span>威力 {mv && mv.basePower > 0 ? mv.basePower : "—"}</span>
+                            <span>
+                              命中{" "}
+                              {mv
+                                ? mv.accuracy === true
+                                  ? "必中"
+                                  : mv.accuracy > 0
+                                    ? `${mv.accuracy}%`
+                                    : "—"
+                                : "—"}
+                            </span>
+                            <span>
+                              优先度 {mv ? (mv.priority > 0 ? `+${mv.priority}` : mv.priority) : 0}
+                            </span>
+                          </div>
+                          <div className="mv-info-desc">{mv?.desc || "待补充"}</div>
+                        </div>
+                      </Popover>
+                    </span>
                   </div>
                 );
               })}

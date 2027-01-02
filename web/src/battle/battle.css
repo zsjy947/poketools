@@ -3756,3 +3756,757 @@ button.mini.on {
     max-height: 42vh;
   }
 }
+
+/* =====================================================================
+   Phase 3 对战工作台升级（全部规则严格限定在 .battle-section 作用域；
+   零 :has() / :focus-visible / :where() / color-mix()，零与 calc.css 撞名）
+   ===================================================================== */
+
+/* ---------- 4 套对战舞台皮肤（Nano Banana 1024×576 WebP + 柔和可读性遮罩 + 渐变回退） ---------- */
+.battle-section .stage-field.skin-grass {
+  --sky1: #cde9ec;
+  --sky2: #eef6f2;
+  --grass1: #bcd9c4;
+  --grass2: #a4c6ad;
+  border-color: #82b07d;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(248, 252, 249, 0.16) 0%,
+      rgba(232, 244, 235, 0.08) 52%,
+      rgba(16, 32, 20, 0.22) 100%
+    ),
+    url("/assets/arenas/grass.webp") center / cover no-repeat,
+    linear-gradient(180deg, var(--sky1) 0%, var(--grass2) 100%);
+}
+.battle-section .stage-field.skin-stadium {
+  --sky1: #dbeafe;
+  --sky2: #eff6ff;
+  --grass1: #cbd5e1;
+  --grass2: #94a3b8;
+  border-color: #64748b;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(239, 246, 255, 0.16) 0%,
+      rgba(226, 232, 240, 0.08) 50%,
+      rgba(15, 23, 42, 0.24) 100%
+    ),
+    url("/assets/arenas/stadium.webp") center / cover no-repeat,
+    linear-gradient(180deg, var(--sky1) 0%, var(--grass2) 100%);
+}
+.battle-section .stage-field.skin-paldea {
+  --sky1: #fde68a;
+  --sky2: #f5f3ff;
+  --grass1: #ddd6fe;
+  --grass2: #a78bfa;
+  border-color: #8b5cf6;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 250, 240, 0.14) 0%,
+      rgba(245, 243, 255, 0.06) 52%,
+      rgba(36, 20, 66, 0.24) 100%
+    ),
+    url("/assets/arenas/paldea.webp") center / cover no-repeat,
+    linear-gradient(160deg, var(--sky1) 0%, var(--grass2) 100%);
+}
+.battle-section .stage-field.skin-lumiose {
+  --sky1: #0f172a;
+  --sky2: #1e293b;
+  --grass1: #0f2933;
+  --grass2: #0b1c26;
+  border-color: #0ea5e9;
+  color: #e2e8f0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(9, 18, 32, 0.22) 0%,
+      rgba(9, 18, 32, 0.12) 50%,
+      rgba(6, 14, 24, 0.34) 100%
+    ),
+    url("/assets/arenas/lumiose.webp") center / cover no-repeat,
+    linear-gradient(180deg, var(--sky1) 0%, var(--grass2) 100%);
+  box-shadow: inset 0 0 28px rgba(6, 182, 212, 0.2);
+}
+.battle-section .stage-field.skin-lumiose .board-side-name,
+.battle-section .stage-field.skin-lumiose .muted {
+  color: #e2e8f0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+html[data-mode="dark"] .battle-section .stage-field.skin-grass {
+  --sky1: #132a2c;
+  --sky2: #18302b;
+  --grass1: #1e3b2e;
+  --grass2: #152b22;
+  border-color: #2f5e48;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10, 22, 18, 0.28) 0%,
+      rgba(10, 22, 18, 0.18) 50%,
+      rgba(8, 18, 14, 0.38) 100%
+    ),
+    url("/assets/arenas/grass.webp") center / cover no-repeat,
+    linear-gradient(180deg, var(--sky1) 0%, var(--grass2) 100%);
+  box-shadow: inset 0 0 24px rgba(52, 211, 153, 0.14);
+}
+html[data-mode="dark"] .battle-section .stage-field.skin-stadium {
+  --sky1: #172554;
+  --sky2: #1e293b;
+  --grass1: #334155;
+  --grass2: #1e293b;
+  border-color: #475569;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10, 16, 30, 0.28) 0%,
+      rgba(10, 16, 30, 0.18) 50%,
+      rgba(8, 12, 24, 0.38) 100%
+    ),
+    url("/assets/arenas/stadium.webp") center / cover no-repeat,
+    linear-gradient(180deg, var(--sky1) 0%, var(--grass2) 100%);
+  box-shadow: inset 0 0 26px rgba(96, 165, 250, 0.18);
+}
+html[data-mode="dark"] .battle-section .stage-field.skin-paldea {
+  --sky1: #3b1d5e;
+  --sky2: #231942;
+  --grass1: #312e81;
+  --grass2: #1e1b4b;
+  border-color: #8b5cf6;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(22, 12, 42, 0.26) 0%,
+      rgba(22, 12, 42, 0.16) 50%,
+      rgba(16, 10, 32, 0.38) 100%
+    ),
+    url("/assets/arenas/paldea.webp") center / cover no-repeat,
+    linear-gradient(160deg, var(--sky1) 0%, var(--grass2) 100%);
+  box-shadow: inset 0 0 30px rgba(192, 132, 252, 0.26);
+}
+html[data-mode="dark"] .battle-section .stage-field.skin-lumiose {
+  --sky1: #091220;
+  --sky2: #0f2030;
+  --grass1: #0d3236;
+  --grass2: #081c24;
+  border-color: #10b981;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 14, 24, 0.24) 0%,
+      rgba(6, 14, 24, 0.14) 50%,
+      rgba(4, 10, 18, 0.36) 100%
+    ),
+    url("/assets/arenas/lumiose.webp") center / cover no-repeat,
+    linear-gradient(180deg, var(--sky1) 0%, var(--grass2) 100%);
+  box-shadow:
+    inset 0 0 36px rgba(16, 185, 129, 0.24),
+    0 0 18px rgba(6, 182, 212, 0.18);
+}
+/* 实景插画上确保天气不覆写背景图：改为温和氛围内阴影与轻微边缘光晕 */
+.battle-section .stage-field.w-sunnyday {
+  box-shadow: inset 0 0 42px rgba(251, 191, 36, 0.28);
+}
+.battle-section .stage-field.w-raindance {
+  box-shadow: inset 0 0 42px rgba(56, 189, 248, 0.24);
+}
+.battle-section .stage-field.w-sandstorm {
+  box-shadow: inset 0 0 42px rgba(217, 179, 108, 0.3);
+}
+.battle-section .stage-field.w-snow,
+.battle-section .stage-field.w-snowscape,
+.battle-section .stage-field.w-hail {
+  box-shadow: inset 0 0 42px rgba(224, 242, 254, 0.28);
+}
+/* 阵营头栏与中央回合条在插画背景上增加轻透药丸底色，保证极佳对比度 */
+.battle-section .stage-field .board-head {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(4px);
+}
+.battle-section .stage-field.skin-lumiose .board-head,
+html[data-mode="dark"] .battle-section .stage-field .board-head {
+  background: rgba(15, 23, 42, 0.64);
+}
+.battle-section .stage-field .field-strip {
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(3px);
+}
+.battle-section .stage-field.skin-lumiose .field-strip,
+html[data-mode="dark"] .battle-section .stage-field .field-strip {
+  background: rgba(15, 23, 42, 0.58);
+}
+html[data-mode="dark"] .battle-section .stage-field::before,
+html[data-mode="dark"] .battle-section .stage-field::after {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+html[data-mode="dark"] .battle-section .stage-field .board-side-name {
+  color: #f1f5f9;
+}
+html[data-mode="dark"] .battle-section .stage-field .muted {
+  color: #cbd5e1;
+}
+
+/* 舞台皮肤选择器 */
+.battle-section .b-skin-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.battle-section .b-skin-select select {
+  height: 28px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+/* ---------- 阵营指令面板活跃态 / 非活跃态柔化 ---------- */
+.battle-section .side-panel {
+  transition:
+    opacity 0.2s ease,
+    filter 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.battle-section .side-panel.is-inactive {
+  filter: saturate(0.58);
+  opacity: 0.78;
+}
+.battle-section .side-panel.sp-p1.awaiting {
+  border-color: var(--p1);
+  box-shadow:
+    0 0 0 1.5px var(--p1),
+    0 0 14px rgba(47, 111, 216, 0.22);
+}
+.battle-section .side-panel.sp-p2.awaiting {
+  border-color: var(--p2);
+  box-shadow:
+    0 0 0 1.5px var(--p2),
+    0 0 14px rgba(224, 72, 72, 0.22);
+}
+
+/* ---------- 招式详情角标 Popover ---------- */
+.battle-section .move-cell {
+  position: relative;
+}
+.battle-section .move-cell .move-btn {
+  padding-right: 26px;
+}
+.battle-section .mv-info-anchor {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 4;
+}
+.battle-section .mv-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.battle-section .mv-info-btn:hover {
+  border-color: var(--p1);
+  color: var(--p1);
+  background: var(--p1-soft);
+}
+.battle-section .mv-info-popover {
+  min-width: 224px;
+  max-width: 276px;
+}
+.battle-section .mv-info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.battle-section .mv-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.battle-section .mv-info-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.battle-section .mv-info-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.battle-section .mv-info-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+
+/* ---------- 上阵预览：首发卡槽 + 后排卡槽 & 伤害速查 ---------- */
+.battle-section .dqc-head-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.battle-section .dqc-expand-btn {
+  border-color: var(--p1-border);
+  color: var(--p1);
+  background: var(--p1-bg);
+  font-weight: 600;
+}
+.battle-section .dqc-expand-btn:hover {
+  background: var(--p1-bg-hover);
+}
+.battle-section .pv-slots-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  margin-bottom: 10px;
+}
+.battle-section .pv-slots-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.battle-section .pv-slots-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+.battle-section .pv-slots-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.battle-section .pv-slot-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 140px;
+  flex: 1 1 140px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.battle-section .pv-slot-card.is-lead {
+  border-color: var(--p1-border);
+  background: var(--p1-bg);
+}
+.battle-section .side-p2 .pv-slot-card.is-lead {
+  border-color: var(--p2-border);
+  background: var(--p2-bg);
+}
+.battle-section .pv-slot-card.is-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted-2);
+}
+.battle-section .pv-slot-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.battle-section .pv-slot-card.is-lead .pv-slot-num {
+  background: var(--p1);
+  color: #fff;
+}
+.battle-section .side-p2 .pv-slot-card.is-lead .pv-slot-num {
+  background: var(--p2);
+  color: #fff;
+}
+.battle-section .pv-slot-sprite {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.battle-section .pv-slot-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.battle-section .pv-slot-empty-txt {
+  font-size: 11.5px;
+  color: var(--muted-2);
+}
+.battle-section .pv-slot-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.battle-section .pv-slot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.battle-section .pv-slot-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.battle-section .pv-slot-btn.is-remove:hover {
+  border-color: var(--p2-border);
+  color: var(--p2);
+  background: var(--p2-bg);
+}
+
+/* ---------- 赛制页：常用/最近置顶卡组 + 搜索 + 机制徽章 ---------- */
+.battle-section .b-pinned-section {
+  margin-bottom: 14px;
+}
+.battle-section .b-pinned-formats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.battle-section .b-format-search {
+  max-width: 340px;
+  width: 100%;
+}
+.battle-section .fmt-badge.is-mech {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  border: 1px solid var(--indigo-border);
+  font-weight: 700;
+}
+
+/* ---------- 队伍编辑：联防热力图面板 ---------- */
+.battle-section .b-cov-card {
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.battle-section .b-cov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 14px;
+  border: none;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.battle-section .b-cov-head:hover {
+  background: var(--surface-3);
+}
+.battle-section .b-cov-alerts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--p2-bg);
+  color: var(--p2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.battle-section .b-cov-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--line);
+}
+.battle-section .b-cov-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 11px;
+}
+.battle-section .b-cov-cell.is-danger {
+  border-color: var(--p2-border);
+  background: var(--p2-bg);
+  color: var(--p2);
+}
+.battle-section .b-cov-cell.is-warn {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-deep);
+}
+.battle-section .b-cov-cell.is-safe {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.battle-section .b-cov-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.battle-section .b-cov-body {
+  border-top: 1px solid var(--line);
+}
+.battle-section .b-cov-empty {
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+.battle-section .b-cov-alert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--p2-border);
+  background: var(--surface);
+  color: var(--p2);
+  font-size: 11px;
+  font-weight: 700;
+}
+.battle-section .b-cov-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.battle-section .b-cov-type-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.battle-section .b-cov-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.battle-section .b-cov-nums .is-weak {
+  color: var(--p2);
+  font-weight: 700;
+}
+.battle-section .b-cov-nums .is-res {
+  color: var(--ok);
+  font-weight: 600;
+}
+.battle-section .b-cov-nums .is-imm {
+  color: var(--indigo);
+  font-weight: 600;
+}
+.battle-section .b-drawer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- 队伍编辑：EV 预设条 + 剩余努力值进度条 ---------- */
+.battle-section .b-ev-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.battle-section .b-ev-bar {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.battle-section .b-ev-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ok);
+  transition: width 0.2s ease;
+}
+.battle-section .b-ev-fill.is-over {
+  background: var(--p2);
+}
+
+/* ---------- 暗色模式：存量硬编码浅色 hex 安全覆写 ---------- */
+html[data-mode="dark"] .battle-section .order-slot.chosen {
+  background: rgba(96, 152, 245, 0.14);
+  border-color: var(--p1-border);
+}
+html[data-mode="dark"] .battle-section .choices-p2 .order-slot.chosen {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: var(--p2-border);
+}
+html[data-mode="dark"] .battle-section .mv-cat-pill.cat-phys {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fdba74;
+}
+html[data-mode="dark"] .battle-section .mv-cat-pill.cat-spec {
+  background: rgba(96, 165, 250, 0.2);
+  color: #93c5fd;
+}
+html[data-mode="dark"] .battle-section .mv-cat-pill.cat-stat {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+html[data-mode="dark"] .battle-section .mv-eff.eff-super4,
+html[data-mode="dark"] .battle-section .mv-eff.eff-super {
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+}
+html[data-mode="dark"] .battle-section .mv-eff.eff-resist {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+html[data-mode="dark"] .battle-section .mv-eff.eff-immune {
+  background: rgba(100, 116, 139, 0.28);
+  color: #94a3b8;
+}
+html[data-mode="dark"] .battle-section .mech-btn {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+html[data-mode="dark"] .battle-section .mech-btn.on {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+html[data-mode="dark"] .battle-section .force-switch-banner {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+html[data-mode="dark"] .battle-section .log-line.turn {
+  background: rgba(96, 152, 245, 0.14);
+  color: #bfdbfe;
+}
+html[data-mode="dark"] .battle-section .turn-head-pill {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+html[data-mode="dark"] .battle-section .turn-block.highlight .turn-head-pill {
+  background: rgba(249, 115, 22, 0.24);
+  color: #fed7aa;
+}
+html[data-mode="dark"] .battle-section .log-cat-super {
+  background: rgba(249, 115, 22, 0.14);
+}
+html[data-mode="dark"] .battle-section .log-cat-faint {
+  background: rgba(239, 68, 68, 0.14);
+}
+html[data-mode="dark"] .battle-section .log-cat-mech {
+  background: rgba(139, 92, 246, 0.16);
+}
+html[data-mode="dark"] .battle-section .mon-hover-card {
+  background: var(--surface);
+  border-color: var(--line-2);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-crit {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-crit em {
+  background: rgba(245, 158, 11, 0.3);
+  color: #fef3c7;
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-super {
+  background: rgba(249, 115, 22, 0.22);
+  border-color: rgba(249, 115, 22, 0.55);
+  color: #fed7aa;
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-super em {
+  background: rgba(249, 115, 22, 0.3);
+  color: #ffedd5;
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-resisted,
+html[data-mode="dark"] .battle-section .dmg-popup.tone-immune,
+html[data-mode="dark"] .battle-section .dmg-popup.tone-miss {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: var(--line-2);
+  color: #cbd5e1;
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-unboost {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+}
+html[data-mode="dark"] .battle-section .dmg-popup.tone-status {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(139, 92, 246, 0.5);
+  color: #ddd6fe;
+}
+html[data-mode="dark"] .battle-section .side-panel .muted,
+html[data-mode="dark"] .battle-section .order-slot .muted {
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .battle-section .b-cov-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

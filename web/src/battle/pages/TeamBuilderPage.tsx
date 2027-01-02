@@ -28,7 +28,10 @@ import type { ValidationResult } from "../../team/showdown";
 import { storage, type StoredTeamEntry } from "../storage";
 import { toast } from "../../components/toast";
 import { confirmBox } from "../../components/dialog";
+import { Button, Drawer } from "../../components/ui";
 import { spriteUrl } from "../sprites";
+import { applyEvTemplate, EV_TEMPLATES } from "../data/coverage";
+import { TeamCoveragePanel } from "../components/TeamCoveragePanel";
 
 /**
  * 队伍构建器（FR-02~05）：A/B 双槽位；编辑器（等级/IV/EV/性格/特性/道具/招式/太晶）；
@@ -246,6 +249,8 @@ export function TeamBuilderPage(): JSX.Element {
         </div>
       )}
 
+      <TeamCoveragePanel sets={team.sets} dex={dex} />
+
       <div className="team-layout">
         <div className="team-list">
           {team.sets.map((s, i) => {
@@ -326,15 +331,22 @@ export function TeamBuilderPage(): JSX.Element {
             >
               导出文件
             </button>
-            <button onClick={() => setShowLibrary(!showLibrary)}>
+            <button onClick={() => setShowLibrary(true)}>
               队伍库{library.length ? ` (${library.length})` : ""}
             </button>
           </div>
-          {showLibrary && (
-            <div className="import-box">
+          <Drawer
+            open={showLibrary}
+            onClose={() => setShowLibrary(false)}
+            title={`队伍库（${library.length} / 30）`}
+            side="right"
+            width={440}
+          >
+            <div className="import-box b-drawer-panel">
               <div className="lib-row">
-                <button
-                  className="primary"
+                <Button
+                  variant="primary"
+                  size="sm"
                   disabled={team.sets.length === 0}
                   onClick={() => {
                     const name = window.prompt("存入队伍库的名称：", `${format?.zhName ?? ""}队伍`);
@@ -351,7 +363,7 @@ export function TeamBuilderPage(): JSX.Element {
                   }}
                 >
                   存入队伍库（当前 {slot} 阵营 {team.sets.length} 只）
-                </button>
+                </Button>
                 {library.length === 0 && <span className="muted">还没有存档队伍</span>}
               </div>
               {library.map((e) => (
@@ -365,6 +377,8 @@ export function TeamBuilderPage(): JSX.Element {
                     onClick={() => {
                       setTeam(slot, e.sets as PokemonSet[]);
                       setEditing(0);
+                      setShowLibrary(false);
+                      toast(`已载入「${e.name}」到阵营 ${slot}`, "success");
                     }}
                   >
                     载入到 {slot}
@@ -385,28 +399,38 @@ export function TeamBuilderPage(): JSX.Element {
                 </div>
               ))}
             </div>
-          )}
-          {showImport && (
-            <div className="import-box">
+          </Drawer>
+          <Drawer
+            open={showImport}
+            onClose={() => setShowImport(false)}
+            title={`导入 / 粘贴队伍（阵营 ${slot}）`}
+            side="right"
+            width={440}
+          >
+            <div className="import-box b-drawer-panel">
+              <p className="muted" style={{ margin: "0 0 8px", fontSize: 12 }}>
+                粘贴 Showdown / PokePaste 或中文队伍文本，确认后将覆盖当前阵营 {slot}。
+              </p>
               <textarea
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder="粘贴 Showdown 队伍文本（PokePaste 格式）…"
-                rows={8}
+                rows={12}
               />
-              <button
-                className="primary"
+              <Button
+                variant="primary"
                 onClick={() => {
                   if (importTeam(slot, importText)) {
                     setShowImport(false);
                     setImportText("");
+                    toast(`已导入队伍到阵营 ${slot}`, "success");
                   } else alert("导入失败：无法解析队伍文本（未识别到任何宝可梦）");
                 }}
               >
-                导入
-              </button>
+                导入到阵营 {slot}
+              </Button>
             </div>
-          )}
+          </Drawer>
         </div>
 
         {current && currentSpecies ? (
@@ -561,34 +585,47 @@ export function TeamBuilderPage(): JSX.Element {
             </div>
 
             <div className="ed-stats">
-              <div className="ed-stats-summary">
-                {(() => {
-                  const totalEv = (["hp", "atk", "def", "spa", "spd", "spe"] as const).reduce(
-                    (acc, k) => acc + (current.evs?.[k] ?? 0),
-                    0,
-                  );
-                  const isChamp = format.mod === "champions";
-                  const limit = isChamp ? 66 : 510;
-                  const over = totalEv > limit;
-                  return (
-                    <>
+              {(() => {
+                const totalEv = (["hp", "atk", "def", "spa", "spd", "spe"] as const).reduce(
+                  (acc, k) => acc + (current.evs?.[k] ?? 0),
+                  0,
+                );
+                const isChamp = format.mod === "champions" || format.mod === "championsregmb";
+                const limit = isChamp ? 66 : 510;
+                const over = totalEv > limit;
+                const remain = limit - totalEv;
+                const fillPct = Math.min(100, (totalEv / limit) * 100);
+                return (
+                  <>
+                    <div className="ed-stats-summary">
                       <span className={"ev-total" + (over ? " over" : "")}>
-                        努力值总计：<b>{totalEv}</b> / {limit}
-                        {isChamp ? "（冠军赛制单项 ≤32）" : ""}
+                        努力值总计：<b>{totalEv}</b> / {limit}（
+                        {over ? `超出 ${Math.abs(remain)}` : `剩余 ${remain}`}）
+                        {isChamp ? " · 冠军赛制单项 ≤32" : ""}
                       </span>
-                      <button
-                        type="button"
-                        className="mini"
-                        onClick={() =>
-                          patchSet({ evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } })
-                        }
-                      >
-                        努力值清零
-                      </button>
-                    </>
-                  );
-                })()}
-              </div>
+                    </div>
+                    <div className="b-ev-bar" aria-label="努力值使用进度">
+                      <div
+                        className={"b-ev-fill" + (over ? " is-over" : "")}
+                        style={{ width: `${fillPct}%` }}
+                      />
+                    </div>
+                    <div className="b-ev-presets" role="group" aria-label="常用努力值模板">
+                      {EV_TEMPLATES.map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          className="mini"
+                          title={tpl.shortDesc}
+                          onClick={() => patchSet({ evs: applyEvTemplate(tpl.id, isChamp) })}
+                        >
+                          {tpl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
               <div className="st-head">
                 <span />
                 <span>种族</span>

@@ -30,7 +30,15 @@ export interface PendingCalcDraft {
   ivs?: Record<string, number> | undefined;
   ability?: string | undefined;
   item?: string | undefined;
+  teraType?: string | undefined;
   moves?: string[] | undefined;
+  moveIds?: number[] | undefined;
+  createdAt: number;
+}
+
+export interface PendingCalcPair {
+  atk: PendingCalcDraft;
+  dfd: PendingCalcDraft;
   createdAt: number;
 }
 
@@ -222,6 +230,7 @@ export function applyDocumentTheme(
 export interface WorkspaceState extends WorkspacePrefs {
   battleActive: boolean;
   pendingCalcDraft: PendingCalcDraft | null;
+  pendingCalcPair: PendingCalcPair | null;
   pendingBattleDraft: PendingBattleDraft | null;
   pendingBattleNav: PendingBattleNav | null;
   dataVersionTick: number;
@@ -239,6 +248,7 @@ export interface WorkspaceState extends WorkspacePrefs {
   ) => void;
   clearRecentPokemon: () => void;
   setPendingCalcDraft: (draft: PendingCalcDraft | null) => void;
+  setPendingCalcPair: (pair: PendingCalcPair | null) => void;
   setPendingBattleDraft: (draft: PendingBattleDraft | null) => void;
   setPendingBattleNav: (nav: PendingBattleNav | null) => void;
   setBattleActive: (active: boolean) => void;
@@ -258,6 +268,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     ...loadWorkspacePrefs(),
     battleActive: false,
     pendingCalcDraft: null,
+    pendingCalcPair: null,
     pendingBattleDraft: null,
     pendingBattleNav: null,
     dataVersionTick: 0,
@@ -300,6 +311,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     clearRecentPokemon: () => updatePrefs({ recentPokemon: [] }),
 
     setPendingCalcDraft: (draft) => set({ pendingCalcDraft: draft }),
+
+    setPendingCalcPair: (pair) => set({ pendingCalcPair: pair }),
 
     setPendingBattleDraft: (draft) => set({ pendingBattleDraft: draft }),
 

@@ -31,6 +31,7 @@ import {
 import { buildMonInfo, HoverHost, MonHoverCard } from "../MonHover";
 import { TurnLogView } from "../turnLog";
 import { useApp } from "../store";
+import { useWorkspace, type ArenaSkin } from "../../state/workspace";
 
 export interface TargetHighlight {
   side: "p1" | "p2";
@@ -71,8 +72,12 @@ export function BattleStagePane(props: {
   highlightedTarget?: TargetHighlight | null;
   /** 演出忙闲变化通知（回放器自动播放等待本回合演完再推下一回合） */
   onPlayingChange?: ((playing: boolean) => void) | undefined;
+  /** 可选舞台皮肤覆盖（默认跟随工作区 arenaSkin 设置） */
+  arenaSkin?: ArenaSkin | undefined;
 }): JSX.Element {
   const { snapshot, session, dex, animation, highlightedTarget, onPlayingChange } = props;
+  const storeSkin = useWorkspace((s) => s.arenaSkin);
+  const effSkin: ArenaSkin = props.arenaSkin ?? storeSkin;
   // 闪回：点击回合指示/天气 chip → 日志面板滚动至该回合块并高亮（2.5s 后熄灭）
   const [flashTurn, setFlashTurn] = useState<number | null>(null);
   useEffect(() => {
@@ -159,6 +164,7 @@ export function BattleStagePane(props: {
   const hasTrickRoom = conds.fieldMoves.includes("trickroom");
   const fieldCls =
     "stage-field" +
+    ` skin-${effSkin}` +
     (conds.weather ? " w-" + conds.weather : "") +
     (conds.terrain ? " t-" + conds.terrain : "") +
     (hasTrickRoom ? " f-trickroom" : "");

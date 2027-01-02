@@ -240,7 +240,7 @@ export function SideEditor({
             label: (
               <span style={{ display: "flex", justifyContent: "space-between" }}>
                 <span>{s.name_zh}</span>
-                <span style={{ color: "#999", fontSize: 12 }}>
+                <span style={{ color: "var(--muted-2)", fontSize: 12 }}>
                   #{String(s.id).padStart(4, "0")}
                 </span>
               </span>
@@ -413,7 +413,7 @@ export function SideEditor({
                 label: (
                   <span style={{ display: "flex", justifyContent: "space-between" }}>
                     <span>{m.name_zh}</span>
-                    <span style={{ color: "#999", fontSize: 12 }}>
+                    <span style={{ color: "var(--muted-2)", fontSize: 12 }}>
                       {m.type_zh} ·{" "}
                       {
                         (

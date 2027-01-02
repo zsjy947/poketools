@@ -2,9 +2,12 @@
  * 直接复用 data/calc.ts 的 calcBatch（与计算器同一领域实现，无引擎/网络）。
  * Showdown 英文特性/道具/物种/招式统一经 data/bridge.ts 转为中文后送入中文伤害引擎。 */
 import { useEffect, useMemo, useState } from "react";
+import { navigate } from "../lib/router";
+import { toast } from "../components/toast";
+import { useWorkspace, type PendingCalcDraft } from "../state/workspace";
 import type { PokemonSet } from "../engine-adapter";
 import { calcBatch } from "../data/calc";
-import { dexFor, speciesView } from "../data";
+import { dexFor, speciesView, TYPE_ZH } from "../data";
 import { setToCalcSide } from "../data/bridge";
 import { koTextFromKo } from "../components/format";
 
@@ -104,11 +107,58 @@ export function DamageQuickCheck({
     }
   }
 
+  async function openInFullCalc(): Promise<void> {
+    try {
+      const [a, b] = await Promise.all([setToCalcSide(p1[0]!, dex), setToCalcSide(p2[0]!, dex)]);
+      const now = Date.now();
+      const mapTera = (t: string | undefined): string | undefined => {
+        if (!t) return undefined;
+        return TYPE_ZH[t] ?? (t === "Stellar" ? "星晶" : t);
+      };
+      const toDraft = (
+        side: "atk" | "dfd",
+        res: Awaited<ReturnType<typeof setToCalcSide>>,
+        set: PokemonSet,
+      ): PendingCalcDraft => ({
+        side,
+        speciesId: res.payload.species_id,
+        formId: res.payload.form_id,
+        level: res.payload.level,
+        nature: res.payload.nature,
+        evs: res.payload.evs as Record<string, number>,
+        ivs: res.payload.ivs as Record<string, number>,
+        ability: res.payload.ability,
+        item: res.payload.item,
+        teraType: mapTera(set.teraType),
+        moveIds: res.moveIds.map((id) => id ?? 0),
+        createdAt: now,
+      });
+      useWorkspace.getState().setPendingCalcPair({
+        atk: toDraft("atk", a, p1[0]!),
+        dfd: toDraft("dfd", b, p2[0]!),
+        createdAt: now,
+      });
+      navigate("#/calc");
+    } catch (e) {
+      toast(`无法跳转计算器：${String((e as Error).message || e)}`, "error");
+    }
+  }
+
   return (
     <div className="dqc-block">
-      <button className="pkt-btn pkt-btn-sm" onClick={() => setOpen(!open)}>
-        {open ? "▾" : "▸"} 伤害速查（双方首发互算：{p1LeadZh} vs {p2LeadZh}）
-      </button>
+      <div className="dqc-head-bar">
+        <button className="pkt-btn pkt-btn-sm" onClick={() => setOpen(!open)}>
+          {open ? "▾" : "▸"} 伤害速查（双方首发互算：{p1LeadZh} vs {p2LeadZh}）
+        </button>
+        <button
+          type="button"
+          className="pkt-btn pkt-btn-sm dqc-expand-btn"
+          onClick={() => void openInFullCalc()}
+          title="将双方首发完整配置带入伤害计算器"
+        >
+          在完整计算器中深度展开 ↗
+        </button>
+      </div>
       {open && (
         <div className="dqc-body">
           {phase === "idle" && (

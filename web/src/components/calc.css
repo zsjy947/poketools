@@ -27,9 +27,9 @@
   border-radius: 14px;
   padding: 14px 16px;
 }
-.sum-card.defending {
+.calc-page .sum-card.defending {
   border-color: var(--p2-border);
-  background: #fffafa;
+  background: var(--p2-bg);
 }
 .sum-top {
   display: flex;
@@ -211,7 +211,11 @@
 
 .result-bar {
   border-color: var(--warn-border);
-  background: #fffcf4;
+  background: var(--warn-bg);
+}
+.calc-page .res-meta {
+  margin-left: 10px;
+  color: var(--muted);
 }
 .res-desc {
   font-size: 15px;
@@ -461,4 +465,469 @@
 
 .sum-art img.img-missing {
   visibility: hidden;
+}
+
+/* ===== Phase 3：紧凑吸顶顶栏 / 2×2 单行招式槽 / 左右互换 / 载入配置 / 暗色可读性 ===== */
+.calc-page .calc-sticky-top {
+  margin-bottom: 10px;
+}
+.calc-page .calc-sticky-top.is-pinned {
+  position: sticky;
+  top: -18px;
+  z-index: 25;
+  margin: -18px -22px 12px;
+  padding: 6px 22px 7px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.calc-page .calc-head {
+  margin-bottom: 6px;
+  gap: 8px;
+}
+.calc-page .calc-head .page-title {
+  font-size: 16px;
+}
+.calc-page .calc-sticky-top .battlefield {
+  margin-bottom: 0;
+  gap: 8px;
+}
+.calc-page .sum-card {
+  padding: 7px 10px;
+  border-radius: 12px;
+}
+.calc-page .sum-top {
+  gap: 10px;
+  align-items: center;
+}
+.calc-page .sum-art {
+  width: 64px;
+}
+.calc-page .sum-art img {
+  width: 64px;
+  height: 64px;
+}
+.calc-page .sum-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+}
+.calc-page .sum-name {
+  font-size: 15.5px;
+  margin: 0;
+  line-height: 1.2;
+}
+.calc-page .sum-head-row .type-badge.plain {
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 5px;
+  margin: 0 2px 0 0;
+}
+.calc-page .sum-marks {
+  gap: 4px;
+  margin: 0;
+}
+.calc-page .mech-icon {
+  width: 22px;
+  height: 22px;
+}
+.calc-page .sum-tags {
+  gap: 3px;
+  margin: 0;
+}
+.calc-page .sum-tags .pkt-chip {
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 5px;
+}
+.calc-page .sum-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.calc-page .sum-lv {
+  font-weight: 700;
+  color: var(--ink);
+  margin-right: 1px;
+}
+.calc-page .sum-stats .ss {
+  padding: 0 3px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.calc-page .sum-ev {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-left: 2px;
+  white-space: nowrap;
+}
+.calc-page .hp-bar {
+  height: 11px;
+  margin-top: 3px;
+  border-radius: 6px;
+  border-width: 1px;
+}
+.calc-page .hp-bar .hp-txt {
+  font-size: 9.5px;
+  line-height: 1;
+}
+.calc-page .sum-moves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+.calc-page .move-chip {
+  min-height: 28px;
+  padding: 2px 7px;
+  gap: 5px;
+}
+.calc-page .z-mark {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.calc-page .move-chip .mc-main {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.calc-page .move-chip .mc-name {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.calc-page .move-chip .mc-meta {
+  font-size: 10.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.calc-page .move-chip .mc-dmg {
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.calc-page .calc-sticky-top .result-bar {
+  margin-top: 6px;
+  margin-bottom: 0;
+  padding: 6px 12px;
+}
+.calc-page .res-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.calc-page .res-desc {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.calc-page .res-top-row .pkt-chip {
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+.calc-page .res-top-row .z-effect-note {
+  margin-top: 0;
+  font-size: 11.5px;
+}
+.calc-page .res-top-row .res-meta {
+  margin-left: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.calc-page .res-rolls {
+  gap: 4px;
+  margin: 4px 0 0;
+}
+.calc-page .res-rolls .roll {
+  padding: 1px 5px;
+  font-size: 11.5px;
+}
+.calc-page .vs-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.calc-page .vs-badge {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+}
+.calc-page .vs-swap-btn {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+.calc-page .vs-swap-btn:hover {
+  border-color: var(--p1-border);
+  background: var(--p1-bg);
+  color: var(--p1);
+}
+.calc-page .mech-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+/* 载入配置弹窗 */
+.calc-page .calc-import-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.calc-page .calc-import-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.calc-page .calc-import-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.calc-page .calc-import-lbl {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.calc-page .calc-import-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.calc-page .calc-import-empty {
+  padding: 28px 16px;
+  text-align: center;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--line-2);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+.calc-page .calc-import-team {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.calc-page .calc-import-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.calc-page .calc-import-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px;
+}
+.calc-page .calc-import-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.calc-page .calc-import-item:hover {
+  border-color: var(--p1-border);
+  background: var(--p1-bg);
+}
+.calc-page .calc-import-item-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+.calc-page .calc-import-item-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.calc-page .calc-import-paste {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.calc-page .calc-import-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.calc-page .calc-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.calc-page .calc-import-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.calc-page .calc-import-errors {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--p2-border);
+  background: var(--p2-bg);
+  color: var(--p2);
+  font-size: 12.5px;
+}
+.calc-page .calc-import-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.calc-page .calc-import-cand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.calc-page .calc-import-cand:hover {
+  border-color: var(--p1-border);
+  background: var(--p1-bg);
+}
+.calc-page .calc-import-cand-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.calc-page .calc-import-cand-warn {
+  font-size: 11.5px;
+  color: var(--warn-deep);
+}
+
+/* 暗色模式对比度与表面修正（零 :has / :focus-visible / :where / color-mix） */
+html[data-mode="dark"] .calc-page .calc-sticky-top.is-pinned {
+  background: var(--bg);
+  border-bottom-color: var(--line);
+}
+html[data-mode="dark"] .calc-page .sum-card.defending {
+  background: var(--surface);
+  border-color: var(--p2-border);
+  box-shadow: inset 0 0 0 1px var(--p2-bg);
+}
+html[data-mode="dark"] .calc-page .result-bar {
+  background: var(--surface);
+  border-color: var(--warn-border);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+html[data-mode="dark"] .calc-page .res-desc {
+  color: var(--ink);
+}
+html[data-mode="dark"] .calc-page .res-rolls .roll {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+html[data-mode="dark"] .calc-page .res-rolls .roll.lo {
+  background: var(--p1-bg);
+  color: var(--p1);
+  border: 1px solid var(--p1-border);
+}
+html[data-mode="dark"] .calc-page .res-rolls .roll.hi {
+  background: var(--p2-bg);
+  color: var(--p2);
+  border: 1px solid var(--p2-border);
+}
+html[data-mode="dark"] .calc-page .z-effect-note {
+  color: #fbbf24;
+}
+html[data-mode="dark"] .calc-page .hp-bar {
+  border-color: var(--line-2);
+}
+html[data-mode="dark"] .calc-page .hp-bar .hp-fill {
+  background: var(--surface-3);
+}
+html[data-mode="dark"] .calc-page .hp-bar .hp-txt {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+html[data-mode="dark"] .calc-page .move-chip {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-mode="dark"] .calc-page .fp-btn {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+html[data-mode="dark"] .calc-page .fp-btn.on {
+  background: var(--p1-bg);
+  border-color: var(--p1-border);
+  color: var(--p1);
+}
+html[data-mode="dark"] .calc-page .mech-icon,
+html[data-mode="dark"] .calc-page .z-mark {
+  background: var(--surface-3);
+}
+html[data-mode="dark"] .calc-page .mech-icon.on,
+html[data-mode="dark"] .calc-page .z-mark.on {
+  background: var(--warn-bg);
+}
+
+/* 窄屏或矮屏自动解除固定吸顶，避免遮挡编辑区 */
+@media (max-width: 960px), (max-height: 620px) {
+  .calc-page .calc-sticky-top.is-pinned {
+    position: static;
+    margin: 0 0 10px;
+    padding: 0;
+    border-bottom: none;
+    box-shadow: none;
+  }
 }

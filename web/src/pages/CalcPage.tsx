@@ -1,6 +1,5 @@
-/* 伤害计算器页（自 Vue calc.js 迁移；U10 下拉限流+首入占位、U11 表头等级列、
- * U12 击中要害撑满行、U13 场地区紧凑、U14 面板描边加深+轻投影）。
- * 六个自包含组件与共享模型已拆至 ./calc/（纯位移重构，行为零变更）。 */
+/* 伤害计算器页（对战场固定吸顶 + 左右互换 + 队伍库/文本配置载入 + 双端草稿消费）。
+ * 六个自包含组件与共享模型在 ./calc/；本页零引擎导入（仅读 storage.loadLibrary）。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   runCalcBatch,
@@ -13,6 +12,8 @@ import {
 } from "../data/api";
 import { toast } from "../components/toast";
 import { formDisplayName, koTextFromKo } from "../components/format";
+import { Modal } from "../components/dialog";
+import { Badge, Button, SegmentedControl } from "../components/ui";
 import {
   SideState,
   _metaCache,
@@ -29,9 +30,27 @@ import { SummaryCard } from "./calc/SummaryCard";
 import { SideEditor } from "./calc/SideEditor";
 import { FieldPanel } from "./calc/FieldPanel";
 import { SideStatusCol } from "./calc/SideStatusCol";
+import {
+  parseShowdownPasteForCalc,
+  storedSetToCalcCandidate,
+  type CalcPasteCandidate,
+} from "./calc/paste-import";
+import { storage, type StoredTeamEntry } from "../battle/storage";
 import { useIsMobile } from "../lib/useIsMobile";
 import { useWorkspace, type PendingCalcDraft } from "../state/workspace";
 import { normalizeEvs, normalizeIvs, normalizeNatureForCalc } from "../state/draft-bridge";
+
+type DraftPayload = Omit<PendingCalcDraft, "side" | "createdAt">;
+
+function describeStoredSet(raw: unknown): { name: string; meta: string } {
+  if (!raw || typeof raw !== "object") return { name: "未知宝可梦", meta: "" };
+  const s = raw as Record<string, unknown>;
+  const name = typeof s.species === "string" && s.species ? s.species : "未知宝可梦";
+  const item = typeof s.item === "string" && s.item ? `@ ${s.item}` : "";
+  const ability = typeof s.ability === "string" && s.ability ? s.ability : "";
+  const tera = typeof s.teraType === "string" && s.teraType ? `太晶·${s.teraType}` : "";
+  return { name, meta: [item, ability, tera].filter(Boolean).join(" · ") };
+}
 
 export function CalcPage(): JSX.Element {
   const [A, setA] = useState<SideState>(blankSide);
@@ -56,10 +75,19 @@ export function CalcPage(): JSX.Element {
     magic_room: false,
     wonder_room: false,
   });
-  /* U10：首入 loading 占位（至首个 batch 返回） */
   const [firstLoading, setFirstLoading] = useState(true);
-  /* 手机端：单方场地/状态并入各自宝可梦配置（场地区只留全局列），能力值表收窄 */
+  const [pinned, setPinned] = useState(true);
   const isMobile = useIsMobile();
+
+  /* 载入配置弹窗状态 */
+  const [importOpen, setImportOpen] = useState(false);
+  const [importTab, setImportTab] = useState<"library" | "paste">("library");
+  const [importTarget, setImportTarget] = useState<"A" | "D">("A");
+  const [libraryTeams, setLibraryTeams] = useState<StoredTeamEntry[]>([]);
+  const [pasteText, setPasteText] = useState("");
+  const [pasteParsing, setPasteParsing] = useState(false);
+  const [pasteCandidates, setPasteCandidates] = useState<CalcPasteCandidate[]>([]);
+  const [pasteErrors, setPasteErrors] = useState<string[]>([]);
 
   const recalcTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recalcToken = useRef(0);
@@ -74,11 +102,6 @@ export function CalcPage(): JSX.Element {
     warmMeta("maxMoves").then(setMaxMeta);
     warmMeta("gmaxMoves").then(setGmaxMeta);
     warmMeta("natures").then(setNatures);
-  }, []);
-
-  const scheduleRecalc = useCallback((immediate = false) => {
-    if (recalcTimer.current) clearTimeout(recalcTimer.current);
-    recalcTimer.current = setTimeout(recalcAll, immediate ? 0 : 400);
   }, []);
 
   const recalcAll = useCallback(async () => {
@@ -168,14 +191,24 @@ export function CalcPage(): JSX.Element {
     }
   }, []);
 
-  /* 初始化装载双方（优先消费启动前已写入的 pendingCalcDraft，避免默认 445/143 闪回覆盖） */
+  const scheduleRecalc = useCallback(
+    (immediate = false) => {
+      if (recalcTimer.current) clearTimeout(recalcTimer.current);
+      recalcTimer.current = setTimeout(recalcAll, immediate ? 0 : 400);
+    },
+    [recalcAll],
+  );
+
+  /* 草稿消费：支持单侧 pendingCalcDraft 与双侧 pendingCalcPair */
   const pendingCalcDraft = useWorkspace((s) => s.pendingCalcDraft);
+  const pendingCalcPair = useWorkspace((s) => s.pendingCalcPair);
   const bootRef = useRef(false);
   const bootDoneRef = useRef(false);
   const consumedDraftAtRef = useRef<number | null>(null);
+  const consumedPairAtRef = useRef<number | null>(null);
 
   const loadSideWithDraft = useCallback(
-    async (draft: PendingCalcDraft, fallbackBase: () => SideState): Promise<SideState> => {
+    async (draft: DraftPayload, fallbackBase: () => SideState): Promise<SideState> => {
       const next = await loadSpeciesInto(() => {}, fallbackBase, draft.speciesId);
       await warmMeta("species");
       const names = Object.fromEntries((_metaCache.species || []).map((x) => [x.id, x.name_zh]));
@@ -206,42 +239,94 @@ export function CalcPage(): JSX.Element {
       if (draft.item !== undefined) {
         next.item = draft.item;
       }
+      if (draft.teraType) {
+        next.teraType = draft.teraType;
+      }
+      if (draft.moveIds && draft.moveIds.length > 0) {
+        const validIds = draft.moveIds.filter((id) => typeof id === "number" && id > 0);
+        if (validIds.length > 0) {
+          next.moves = [
+            validIds[0] ?? null,
+            validIds[1] ?? null,
+            validIds[2] ?? null,
+            validIds[3] ?? null,
+          ];
+          next.zMarks = [false, false, false, false];
+        }
+      }
       return next;
     },
     [],
+  );
+
+  const applyCandidateToSide = useCallback(
+    async (which: "A" | "D", candidate: CalcPasteCandidate): Promise<void> => {
+      const next = await loadSideWithDraft(candidate.draft, () =>
+        which === "A" ? stateRef.current.A : stateRef.current.D,
+      );
+      if (which === "A") {
+        stateRef.current = { ...stateRef.current, A: next };
+        setA(next);
+        setAtkWhich("A");
+      } else {
+        stateRef.current = { ...stateRef.current, D: next };
+        setD(next);
+        setAtkWhich("D");
+      }
+      setActiveMoveIdx(0);
+      setImportOpen(false);
+      const sideLabel = which === "A" ? "左侧（A）" : "右侧（D）";
+      toast(`已载入「${next.nameZh || candidate.label}」到${sideLabel}`, "success");
+      if (candidate.warnings.length > 0) {
+        toast(`提示：${candidate.warnings[0]}`, "warning");
+      }
+      void recalcAll();
+    },
+    [loadSideWithDraft, recalcAll],
   );
 
   useEffect(() => {
     if (bootRef.current) return;
     bootRef.current = true;
     void (async () => {
+      const initPair = useWorkspace.getState().pendingCalcPair;
       const initDraft = useWorkspace.getState().pendingCalcDraft;
+      if (initPair) consumedPairAtRef.current = initPair.createdAt;
       if (initDraft) consumedDraftAtRef.current = initDraft.createdAt;
-      const [aNew, dNew] = await Promise.all([
-        initDraft?.side === "atk"
-          ? loadSideWithDraft(initDraft, () => stateRef.current.A)
-          : loadSpeciesInto(
-              () => {},
-              () => stateRef.current.A,
-              445,
-            ),
-        initDraft?.side === "dfd"
-          ? loadSideWithDraft(initDraft, () => stateRef.current.D)
-          : loadSpeciesInto(
-              () => {},
-              () => stateRef.current.D,
-              143,
-            ),
-      ]);
+
+      const [aNew, dNew] = initPair
+        ? await Promise.all([
+            loadSideWithDraft(initPair.atk, () => stateRef.current.A),
+            loadSideWithDraft(initPair.dfd, () => stateRef.current.D),
+          ])
+        : await Promise.all([
+            initDraft?.side === "atk"
+              ? loadSideWithDraft(initDraft, () => stateRef.current.A)
+              : loadSpeciesInto(
+                  () => {},
+                  () => stateRef.current.A,
+                  445,
+                ),
+            initDraft?.side === "dfd"
+              ? loadSideWithDraft(initDraft, () => stateRef.current.D)
+              : loadSpeciesInto(
+                  () => {},
+                  () => stateRef.current.D,
+                  143,
+                ),
+          ]);
       await warmMeta("species");
       const names = Object.fromEntries((_metaCache.species || []).map((x) => [x.id, x.name_zh]));
       aNew.nameZh = aNew.nameZh || names[aNew.speciesId!] || "";
       dNew.nameZh = dNew.nameZh || names[dNew.speciesId!] || "";
-      /* React 渲染未 flush 时 recalcAll 会读到旧 stateRef——手动同步后再首算 */
       stateRef.current = { A: aNew, D: dNew, field: stateRef.current.field };
-      setA(aNew); /* 同一对象引用：atkSide === A 的侧判定依赖标识 */
+      setA(aNew);
       setD(dNew);
-      if (initDraft) {
+      if (initPair) {
+        useWorkspace.getState().setPendingCalcPair(null);
+        setAtkWhich("A");
+        toast(`已带入对战双方：「${aNew.nameZh}」VS「${dNew.nameZh}」`, "success");
+      } else if (initDraft) {
         useWorkspace.getState().setPendingCalcDraft(null);
         setAtkWhich(initDraft.side === "atk" ? "A" : "D");
         const sideLabel = initDraft.side === "atk" ? "左侧（攻击方）" : "右侧（防守方）";
@@ -249,9 +334,31 @@ export function CalcPage(): JSX.Element {
         toast(`已带入「${monName || "#" + initDraft.speciesId}」到${sideLabel}`, "success");
       }
       bootDoneRef.current = true;
-      recalcAll(); /* U10：首算跳过防抖 */
+      void recalcAll();
     })();
   }, [loadSideWithDraft, recalcAll]);
+
+  /* keep-alive 二次进入：响应新的 pendingCalcPair */
+  useEffect(() => {
+    if (!pendingCalcPair || !bootDoneRef.current) return;
+    if (consumedPairAtRef.current === pendingCalcPair.createdAt) return;
+    const pair = pendingCalcPair;
+    consumedPairAtRef.current = pair.createdAt;
+    void (async () => {
+      const [aNew, dNew] = await Promise.all([
+        loadSideWithDraft(pair.atk, () => stateRef.current.A),
+        loadSideWithDraft(pair.dfd, () => stateRef.current.D),
+      ]);
+      stateRef.current = { ...stateRef.current, A: aNew, D: dNew };
+      setA(aNew);
+      setD(dNew);
+      setAtkWhich("A");
+      setActiveMoveIdx(0);
+      useWorkspace.getState().setPendingCalcPair(null);
+      toast(`已带入对战双方：「${aNew.nameZh}」VS「${dNew.nameZh}」`, "success");
+      void recalcAll();
+    })();
+  }, [pendingCalcPair, loadSideWithDraft, recalcAll]);
 
   /* keep-alive 二次进入：响应新的 pendingCalcDraft */
   useEffect(() => {
@@ -272,12 +379,68 @@ export function CalcPage(): JSX.Element {
         setD(next);
         setAtkWhich("D");
       }
+      setActiveMoveIdx(0);
       useWorkspace.getState().setPendingCalcDraft(null);
       const sideLabel = draft.side === "atk" ? "左侧（攻击方）" : "右侧（防守方）";
       toast(`已带入「${next.nameZh || "#" + draft.speciesId}」到${sideLabel}`, "success");
-      recalcAll();
+      void recalcAll();
     })();
   }, [pendingCalcDraft, loadSideWithDraft, recalcAll]);
+
+  /* 左右攻防互换 */
+  const swapSides = useCallback(() => {
+    const { A: curA, D: curD, field: curField } = stateRef.current;
+    stateRef.current = { A: curD, D: curA, field: curField };
+    setA(curD);
+    setD(curA);
+    setAtkWhich((cur) => (cur === "A" ? "D" : cur === "D" ? "A" : cur));
+    toast("已互换攻防双方", "success");
+    void recalcAll();
+  }, [recalcAll]);
+
+  const openImportModal = useCallback(() => {
+    setLibraryTeams(storage.loadLibrary());
+    setPasteErrors([]);
+    setImportOpen(true);
+  }, []);
+
+  const handleParsePaste = useCallback(async () => {
+    if (!pasteText.trim()) {
+      setPasteCandidates([]);
+      setPasteErrors(["请先粘贴 Showdown 或中文宝可梦配置文本"]);
+      return;
+    }
+    setPasteParsing(true);
+    try {
+      const res = await parseShowdownPasteForCalc(pasteText);
+      setPasteCandidates(res.items);
+      setPasteErrors(res.errors);
+      if (!res.items.length && !res.errors.length) {
+        setPasteErrors(["未识别到有效宝可梦配置"]);
+      }
+    } catch (err) {
+      setPasteErrors([err instanceof Error ? err.message : "解析失败"]);
+      setPasteCandidates([]);
+    } finally {
+      setPasteParsing(false);
+    }
+  }, [pasteText]);
+
+  const handleLoadLibrarySet = useCallback(
+    async (rawSet: unknown) => {
+      if (!rawSet || typeof rawSet !== "object") {
+        toast("该队伍槽位数据无效", "error");
+        return;
+      }
+      const cand = await storedSetToCalcCandidate(rawSet as Record<string, unknown>);
+      if (!cand) {
+        toast("无法识别该宝可梦物种", "error");
+        return;
+      }
+      await applyCandidateToSide(importTarget, cand);
+    },
+    [applyCandidateToSide, importTarget],
+  );
 
   /* ---- 结果派生 ---- */
   const atkSide = atkWhich === "A" ? A : atkWhich === "D" ? D : null;
@@ -446,107 +609,126 @@ export function CalcPage(): JSX.Element {
 
   return (
     <div className="pkt-page calc-page">
-      <div className="page-head">
-        <button className="back-btn" onClick={() => (location.hash = "#/home")}>
-          ← 返回首页
-        </button>
-        <span className="page-title">伤害计算器</span>
-        <div className="spacer" />
-      </div>
-
       {firstLoading ? (
-        /* U10：首次进入 loading 占位（meta 装载 + 首个 batch） */
-        <div className="calc-first-loading">
-          <div className="spinner" />
-          <div>计算器数据装载中（图鉴 / 招式 / 道具 / Z 纯晶…）</div>
-        </div>
+        <>
+          <div className="page-head calc-head">
+            <span className="page-title">伤害计算器</span>
+            <div className="spacer" />
+            <Button size="sm" variant="primary" onClick={openImportModal}>
+              载入配置
+            </Button>
+          </div>
+          <div className="calc-first-loading">
+            <div className="spinner" />
+            <div>计算器数据装载中（图鉴 / 招式 / 道具 / Z 纯晶…）</div>
+          </div>
+        </>
       ) : (
         <>
-          {/* 对战场 */}
-          <div className="battlefield">
-            <SummaryCard
-              side={A}
-              which="A"
-              isDefender={atkWhich === "D"}
-              zMeta={zMeta}
-              items={items}
-              maxMeta={maxMeta}
-              gmaxMeta={gmaxMeta}
-              dmg={atkWhich === "D" ? activeResult : null}
-              activeMoveIdx={atkWhich === "A" ? activeMoveIdx : -1}
-              natures={natures}
-              onPickMove={pickMove}
-              onToggleMech={toggleMechMark}
-              onToggleZ={onZ}
-            />
-            <div className="vs-badge">VS</div>
-            <SummaryCard
-              side={D}
-              which="D"
-              isDefender={atkWhich === "A"}
-              zMeta={zMeta}
-              items={items}
-              maxMeta={maxMeta}
-              gmaxMeta={gmaxMeta}
-              dmg={atkWhich === "A" ? activeResult : null}
-              activeMoveIdx={atkWhich === "D" ? activeMoveIdx : -1}
-              natures={natures}
-              onPickMove={pickMove}
-              onToggleMech={toggleMechMark}
-              onToggleZ={onZ}
-            />
+          {/* 标题栏 + 对战场 + 结果条统一吸顶固定（窄屏/矮屏自动解除） */}
+          <div className={"calc-sticky-top" + (pinned ? " is-pinned" : "")}>
+            <div className="page-head calc-head">
+              <span className="page-title">伤害计算器</span>
+              <div className="spacer" />
+              <Button
+                size="sm"
+                variant={pinned ? "secondary" : "default"}
+                onClick={() => setPinned((v) => !v)}
+              >
+                {pinned ? "取消固定" : "固定结果条"}
+              </Button>
+              <Button size="sm" variant="primary" onClick={openImportModal}>
+                载入配置
+              </Button>
+            </div>
+            <div className="battlefield">
+              <SummaryCard
+                side={A}
+                which="A"
+                isDefender={atkWhich === "D"}
+                zMeta={zMeta}
+                items={items}
+                maxMeta={maxMeta}
+                gmaxMeta={gmaxMeta}
+                dmg={atkWhich === "D" ? activeResult : null}
+                activeMoveIdx={atkWhich === "A" ? activeMoveIdx : -1}
+                natures={natures}
+                onPickMove={pickMove}
+                onToggleMech={toggleMechMark}
+                onToggleZ={onZ}
+              />
+              <div className="vs-col">
+                <div className="vs-badge">VS</div>
+                <button
+                  type="button"
+                  className="vs-swap-btn"
+                  onClick={swapSides}
+                  title="互换左右攻防双方"
+                >
+                  ⇄ 左右互换
+                </button>
+              </div>
+              <SummaryCard
+                side={D}
+                which="D"
+                isDefender={atkWhich === "A"}
+                zMeta={zMeta}
+                items={items}
+                maxMeta={maxMeta}
+                gmaxMeta={gmaxMeta}
+                dmg={atkWhich === "A" ? activeResult : null}
+                activeMoveIdx={atkWhich === "D" ? activeMoveIdx : -1}
+                natures={natures}
+                onPickMove={pickMove}
+                onToggleMech={toggleMechMark}
+                onToggleZ={onZ}
+              />
+            </div>
+
+            {activeResult && (
+              <div className="block result-bar">
+                {activeResult.error ? (
+                  <>
+                    <div className="pkt-alert warn">
+                      {activeResult.error === "status_or_no_power"
+                        ? zOnForActive
+                          ? "Z 变化招式：状态效果不参与伤害计算"
+                          : "变化招式或缺少威力，无法计算伤害"
+                        : activeResult.error}
+                    </div>
+                    {zOnForActive && activeZNote && (
+                      <div className="z-effect-note">{activeZNote}</div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="res-top-row">
+                      <span className="res-desc">{resultDesc}</span>
+                      <span className={"pkt-chip dark t-" + koTagType}>{koText}</span>
+                      <span className="pkt-chip">{activeResult.label}</span>
+                      {activeZName && <span className="z-effect-note">Z：{activeZName}</span>}
+                      <span className="res-meta">HP {activeHpText}</span>
+                    </div>
+                    <div className="res-rolls">
+                      {(activeResult.rolls || []).map((v: number, i: number) => (
+                        <span
+                          key={i}
+                          className={
+                            "roll" +
+                            (v === activeResult.min ? " lo" : v === activeResult.max ? " hi" : "")
+                          }
+                        >
+                          {v}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* 结果条 */}
-          {activeResult && (
-            <div className="block result-bar">
-              {activeResult.error ? (
-                <>
-                  <div className="pkt-alert warn">
-                    {activeResult.error === "status_or_no_power"
-                      ? zOnForActive
-                        ? "Z 变化招式：状态效果不参与伤害计算"
-                        : "变化招式或缺少威力，无法计算伤害"
-                      : activeResult.error}
-                  </div>
-                  {zOnForActive && activeZNote && (
-                    <div className="z-effect-note">{activeZNote}</div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="res-desc">{resultDesc}</div>
-                  <div className="res-rolls">
-                    {(activeResult.rolls || []).map((v: number, i: number) => (
-                      <span
-                        key={i}
-                        className={
-                          "roll" +
-                          (v === activeResult.min ? " lo" : v === activeResult.max ? " hi" : "")
-                        }
-                      >
-                        {v}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="res-line">
-                    <span className={"pkt-chip dark t-" + koTagType}>{koText}</span>
-                    <span className="pkt-chip">{activeResult.label}</span>
-                    {activeZName && (
-                      <span className="z-effect-note" style={{ marginLeft: 10 }}>
-                        Z：{activeZName}
-                      </span>
-                    )}
-                    <span style={{ marginLeft: 10, color: "#666" }}>
-                      16 种随机伤害；防御方 HP {activeHpText}
-                    </span>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* 编辑面板 + 场地（移动端手风琴；U14 面板描边加深+轻投影） */}
+          {/* 编辑面板 + 场地 */}
           <div className="calc-editors">
             <div className={"acc-item" + (acc.A ? " open" : "")}>
               <div className="acc-head" onClick={() => setAcc({ ...acc, A: !acc.A })}>
@@ -609,6 +791,142 @@ export function CalcPage(): JSX.Element {
           </div>
         </>
       )}
+
+      {/* 载入配置弹窗 */}
+      <Modal
+        open={importOpen}
+        title="载入配置到伤害计算器"
+        width={640}
+        onClose={() => setImportOpen(false)}
+      >
+        <div className="calc-import-body">
+          <div className="calc-import-bar">
+            <SegmentedControl
+              size="sm"
+              ariaLabel="载入来源"
+              value={importTab}
+              onChange={setImportTab}
+              options={[
+                { value: "library", label: "从对战队伍库载入" },
+                { value: "paste", label: "粘贴 Showdown / 中文配置" },
+              ]}
+            />
+            <div className="calc-import-target">
+              <span className="calc-import-lbl">导入到：</span>
+              <SegmentedControl
+                size="sm"
+                ariaLabel="目标侧"
+                value={importTarget}
+                onChange={setImportTarget}
+                options={[
+                  { value: "A", label: "左侧（A）" },
+                  { value: "D", label: "右侧（D）" },
+                ]}
+              />
+            </div>
+          </div>
+
+          {importTab === "library" ? (
+            <div className="calc-import-list">
+              {libraryTeams.length === 0 ? (
+                <div className="calc-import-empty">
+                  对战队伍库暂无存档。可先在模拟对战中保存队伍，或切换到「粘贴配置」导入。
+                </div>
+              ) : (
+                libraryTeams.map((team) => (
+                  <div key={team.id} className="calc-import-team">
+                    <div className="calc-import-team-head">
+                      <strong>{team.name}</strong>
+                      <Badge tone="neutral" size="sm">
+                        {team.sets.length} 只
+                      </Badge>
+                    </div>
+                    <div className="calc-import-sets">
+                      {team.sets.map((s, idx) => {
+                        const info = describeStoredSet(s);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="calc-import-item"
+                            onClick={() => void handleLoadLibrarySet(s)}
+                          >
+                            <span className="calc-import-item-name">{info.name}</span>
+                            {info.meta && (
+                              <span className="calc-import-item-meta">{info.meta}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="calc-import-paste">
+              <textarea
+                className="calc-import-textarea"
+                rows={7}
+                placeholder={`示例：\nGarchomp @ Life Orb\nAbility: Rough Skin\nTera Type: Fire\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Dragon Claw`}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+              />
+              <div className="calc-import-actions">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={pasteParsing}
+                  onClick={() => void handleParsePaste()}
+                >
+                  {pasteParsing ? "解析中…" : "解析并预览"}
+                </Button>
+                {pasteCandidates.length > 0 && (
+                  <span className="calc-import-hint">点击下方候选即可载入到目标侧</span>
+                )}
+              </div>
+              {pasteErrors.length > 0 && (
+                <div className="calc-import-errors" role="alert">
+                  {pasteErrors.map((err, i) => (
+                    <div key={i}>{err}</div>
+                  ))}
+                </div>
+              )}
+              {pasteCandidates.length > 0 && (
+                <div className="calc-import-candidates">
+                  {pasteCandidates.map((cand, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="calc-import-cand"
+                      onClick={() => void applyCandidateToSide(importTarget, cand)}
+                    >
+                      <div className="calc-import-cand-main">
+                        <strong>{cand.label}</strong>
+                        <span className="calc-import-item-meta">
+                          {[
+                            cand.draft.level ? `Lv.${cand.draft.level}` : "",
+                            cand.draft.item ? `@ ${cand.draft.item}` : "",
+                            cand.draft.ability || "",
+                            cand.draft.teraType ? `太晶·${cand.draft.teraType}` : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </div>
+                      {cand.warnings.length > 0 && (
+                        <div className="calc-import-cand-warn">
+                          提示：{cand.warnings.join("；")}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

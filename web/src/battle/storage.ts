@@ -58,9 +58,12 @@ const KEY = {
   settings: "psb.settings.v1",
   records: "psb.records.v1",
   teamLibrary: "psb.teamLibrary.v1",
+  recentFormats: "psb.recentFormats.v1",
   /** RM-23 一次性迁移标志：首次剪枝完成后置 true，此后读写两侧均不再剪（时钟回拨保护，F-03） */
   recordsPruned: "psb.recordsPruned.v1",
 } as const;
+
+const MAX_RECENT_FORMATS = 6;
 
 const DEFAULT_SETTINGS: StoredSettings = {
   animation: true,
@@ -189,6 +192,28 @@ export const storage = {
   removeFromLibrary: (id: string): StoredTeamEntry[] => {
     const next = (readJson<StoredTeamEntry[]>(KEY.teamLibrary) ?? []).filter((e) => e.id !== id);
     writeJson(KEY.teamLibrary, next);
+    return next;
+  },
+  // ---- 最近使用赛制（置顶最多 6 项，最新在前） ----
+  loadRecentFormats: (): string[] => {
+    const raw = readJson<unknown>(KEY.recentFormats);
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of raw) {
+      if (typeof item !== "string" || !item.trim() || seen.has(item)) continue;
+      seen.add(item);
+      out.push(item);
+      if (out.length >= MAX_RECENT_FORMATS) break;
+    }
+    return out;
+  },
+  pushRecentFormat: (formatId: string): string[] => {
+    const id = formatId.trim();
+    if (!id) return storage.loadRecentFormats();
+    const prev = storage.loadRecentFormats().filter((x) => x !== id);
+    const next = [id, ...prev].slice(0, MAX_RECENT_FORMATS);
+    writeJson(KEY.recentFormats, next);
     return next;
   },
 };

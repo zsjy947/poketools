@@ -147,6 +147,147 @@ export function PreviewPage(): JSX.Element {
                   )}
                 </div>
               </div>
+              <div className="pv-slots-wrap">
+                <div className="pv-slots-group">
+                  <div className="pv-slots-label">
+                    首发（{Math.min(picks[side].length, leadCount)}/{leadCount}）
+                  </div>
+                  <div className="pv-slots-row">
+                    {Array.from({ length: leadCount }, (_, slotIdx) => {
+                      const setIdx = picks[side][slotIdx];
+                      const set = setIdx !== undefined ? sets[setIdx] : undefined;
+                      if (setIdx === undefined || !set) {
+                        return (
+                          <div key={`lead-${slotIdx}`} className="pv-slot-card is-lead is-empty">
+                            <span className="pv-slot-num">{slotIdx + 1}</span>
+                            <span className="pv-slot-empty-txt">点击下方选入首发</span>
+                          </div>
+                        );
+                      }
+                      const slotSp = speciesView(dex, set.species);
+                      const slotRawSp = dex.species.get(slotSp?.id ?? set.species);
+                      const slotIcon = slotRawSp.exists
+                        ? spriteUrl(slotRawSp.spriteid, { dex: true })
+                        : null;
+                      return (
+                        <div key={`lead-${setIdx}`} className="pv-slot-card is-lead">
+                          <span className="pv-slot-num">{slotIdx + 1}</span>
+                          {slotIcon && (
+                            <img
+                              className="pv-slot-sprite"
+                              src={slotIcon}
+                              alt=""
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = "none";
+                              }}
+                            />
+                          )}
+                          <span className="pv-slot-name">{speciesLabel(dex, set.species)}</span>
+                          <span className="pv-slot-ops">
+                            <button
+                              type="button"
+                              className="pv-slot-btn"
+                              disabled={slotIdx === 0}
+                              title="前移"
+                              onClick={() => movePick(side, setIdx, -1)}
+                            >
+                              ‹
+                            </button>
+                            <button
+                              type="button"
+                              className="pv-slot-btn"
+                              disabled={slotIdx >= picks[side].length - 1}
+                              title="后移"
+                              onClick={() => movePick(side, setIdx, 1)}
+                            >
+                              ›
+                            </button>
+                            <button
+                              type="button"
+                              className="pv-slot-btn is-remove"
+                              title="移出上阵"
+                              onClick={() => togglePick(side, setIdx, maxPick)}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                {maxPick > leadCount && (
+                  <div className="pv-slots-group">
+                    <div className="pv-slots-label">
+                      后排（{Math.max(0, picks[side].length - leadCount)}/{maxPick - leadCount}）
+                    </div>
+                    <div className="pv-slots-row">
+                      {Array.from({ length: maxPick - leadCount }, (_, offset) => {
+                        const slotIdx = leadCount + offset;
+                        const setIdx = picks[side][slotIdx];
+                        const set = setIdx !== undefined ? sets[setIdx] : undefined;
+                        if (setIdx === undefined || !set) {
+                          return (
+                            <div key={`back-${slotIdx}`} className="pv-slot-card is-empty">
+                              <span className="pv-slot-num">{slotIdx + 1}</span>
+                              <span className="pv-slot-empty-txt">替补空位</span>
+                            </div>
+                          );
+                        }
+                        const slotSp = speciesView(dex, set.species);
+                        const slotRawSp = dex.species.get(slotSp?.id ?? set.species);
+                        const slotIcon = slotRawSp.exists
+                          ? spriteUrl(slotRawSp.spriteid, { dex: true })
+                          : null;
+                        return (
+                          <div key={`back-${setIdx}`} className="pv-slot-card">
+                            <span className="pv-slot-num">{slotIdx + 1}</span>
+                            {slotIcon && (
+                              <img
+                                className="pv-slot-sprite"
+                                src={slotIcon}
+                                alt=""
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).style.display = "none";
+                                }}
+                              />
+                            )}
+                            <span className="pv-slot-name">{speciesLabel(dex, set.species)}</span>
+                            <span className="pv-slot-ops">
+                              <button
+                                type="button"
+                                className="pv-slot-btn"
+                                disabled={slotIdx === 0}
+                                title="前移"
+                                onClick={() => movePick(side, setIdx, -1)}
+                              >
+                                ‹
+                              </button>
+                              <button
+                                type="button"
+                                className="pv-slot-btn"
+                                disabled={slotIdx >= picks[side].length - 1}
+                                title="后移"
+                                onClick={() => movePick(side, setIdx, 1)}
+                              >
+                                ›
+                              </button>
+                              <button
+                                type="button"
+                                className="pv-slot-btn is-remove"
+                                title="移出上阵"
+                                onClick={() => togglePick(side, setIdx, maxPick)}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
               <div className="preview-list">
                 {sets.map((s, i) => {
                   const sp = speciesView(dex, s.species);

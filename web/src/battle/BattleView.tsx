@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./store";
+import { useWorkspace, type ArenaSkin } from "../state/workspace";
 import { confirmBox } from "../components/dialog";
 import { dexFor } from "../data";
 import { FORMAT_CATALOG } from "../data/formats";
@@ -25,6 +26,8 @@ export function BattleView(): JSX.Element {
   const settings = useApp((s) => s.settings);
   const updateSettings = useApp((s) => s.updateSettings);
   const format = useApp((s) => s.format);
+  const arenaSkin = useWorkspace((s) => s.arenaSkin);
+  const setArenaSkin = useWorkspace((s) => s.setArenaSkin);
   const recordedRef = useRef(false);
   const [highlightedTarget, setHighlightedTarget] = useState<TargetHighlight | null>(null);
 
@@ -114,6 +117,19 @@ export function BattleView(): JSX.Element {
           {statusText}
         </span>
         <div className="grow" />
+        <label className="b-skin-select" title="切换对战舞台皮肤">
+          <span>舞台</span>
+          <select
+            aria-label="舞台皮肤"
+            value={arenaSkin}
+            onChange={(e) => setArenaSkin(e.target.value as ArenaSkin)}
+          >
+            <option value="grass">默认草地</option>
+            <option value="stadium">竞技馆</option>
+            <option value="paldea">帕底亚太晶场</option>
+            <option value="lumiose">密阿雷夜景</option>
+          </select>
+        </label>
         <div className="speed-seg" role="group" aria-label="动画节奏">
           <span className="speed-seg-lbl">演出</span>
           {ANIM_SPEED_PRESETS.map((p) => (

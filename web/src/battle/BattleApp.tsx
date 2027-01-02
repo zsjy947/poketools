@@ -1,7 +1,7 @@
 import "./battle.css";
 import { Component, useEffect } from "react";
 import type { ErrorInfo, ReactNode } from "react";
-import { parseHash } from "../lib/router";
+import { navigate, parseHash } from "../lib/router";
 import { useBackHandler } from "../components/dialog";
 import { useWorkspace } from "../state/workspace";
 import { FORMAT_CATALOG } from "../data/formats";
@@ -186,7 +186,13 @@ export function BattleApp(): JSX.Element {
             <button
               key={n.id}
               className={page === n.id || (n.id === "records" && page === "replay") ? "on" : ""}
-              onClick={() => go(n.id)}
+              onClick={() => {
+                if (n.id === "settings") {
+                  navigate("#/settings?tab=battle");
+                  return;
+                }
+                go(n.id);
+              }}
             >
               {n.label}
             </button>

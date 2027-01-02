@@ -1,9 +1,19 @@
-/* SummaryCard（自 CalcPage.tsx 机械抽出，纯位移） */
-import { STAT_KEYS, STAT_ZH } from "../../data/api";
+/* SummaryCard（自 CalcPage.tsx 机械抽出，含太晶图标安全回退） */
+import { useEffect, useState } from "react";
+import { STAT_KEYS } from "../../data/api";
 import { TypeBadge } from "../../components/badges";
 import { formDisplayName } from "../../components/format";
 import { SideState } from "./model";
 import { MoveChip } from "./MoveChip";
+
+const SHORT_STAT_ZH: Record<string, string> = {
+  hp: "HP",
+  atk: "攻",
+  def: "防",
+  spa: "特攻",
+  spd: "特防",
+  spe: "速",
+};
 
 export function SummaryCard({
   side,
@@ -55,6 +65,14 @@ export function SummaryCard({
     const v = side.boosts[k] || 0;
     return v > 0 ? `(+${v})` : v < 0 ? `(${v})` : "";
   }
+  const teraLabel = side.teraType || "一般";
+  const teraSrc = `/assets/mechanism/tera_${encodeURIComponent(teraLabel)}.png`;
+  const [teraImgErr, setTeraImgErr] = useState(false);
+  const [maxImgErr, setMaxImgErr] = useState(false);
+  useEffect(() => {
+    setTeraImgErr(false);
+  }, [teraSrc]);
+
   return (
     <div className={"sum-card" + (isDefender ? " defending" : "")}>
       <div className="sum-top">
@@ -64,53 +82,81 @@ export function SummaryCard({
               className="poke-img"
               key={side.formId}
               src={`/pkt/${side.formId}.png`}
-              style={{ width: 96, height: 96 }}
+              style={{ width: 64, height: 64 }}
               loading="lazy"
               onError={(e) => (e.target as HTMLElement).classList.add("img-missing")}
             />
           )}
         </div>
         <div className="sum-info">
-          <div className="sum-name">{sideName || "选择宝可梦"}</div>
-          <TypeBadge types={(f && f.types) || ""} />
-          <div className="sum-marks">
-            <img
-              className={"mech-icon" + (side.teraOn ? " on" : "")}
-              src={`/assets/mechanism/tera_${side.teraType === "星晶" ? "星晶" : side.teraType}.png`}
-              title={`太晶化 · ${side.teraType}`}
-              onClick={() => onToggleMech(which, "tera")}
-            />
-            <img
-              className={"mech-icon" + (side.maxOn ? " on" : "")}
-              src="/assets/mechanism/dynamax.png"
-              title="极巨化"
-              onClick={() => onToggleMech(which, "max")}
-            />
+          <div className="sum-head-row">
+            <span className="sum-name">{sideName || "选择宝可梦"}</span>
+            <TypeBadge types={(f && f.types) || ""} plain />
+            <div className="sum-marks">
+              {teraImgErr ? (
+                <button
+                  type="button"
+                  className={"mech-icon mech-fallback" + (side.teraOn ? " on" : "")}
+                  title={`太晶化 · ${teraLabel}`}
+                  onClick={() => onToggleMech(which, "tera")}
+                >
+                  晶
+                </button>
+              ) : (
+                <img
+                  className={"mech-icon" + (side.teraOn ? " on" : "")}
+                  src={teraSrc}
+                  alt={`太晶·${teraLabel}`}
+                  title={`太晶化 · ${teraLabel}`}
+                  onError={() => setTeraImgErr(true)}
+                  onClick={() => onToggleMech(which, "tera")}
+                />
+              )}
+              {maxImgErr ? (
+                <button
+                  type="button"
+                  className={"mech-icon mech-fallback" + (side.maxOn ? " on" : "")}
+                  title="极巨化"
+                  onClick={() => onToggleMech(which, "max")}
+                >
+                  极
+                </button>
+              ) : (
+                <img
+                  className={"mech-icon" + (side.maxOn ? " on" : "")}
+                  src="/assets/mechanism/dynamax.png"
+                  alt="极巨化"
+                  title="极巨化"
+                  onError={() => setMaxImgErr(true)}
+                  onClick={() => onToggleMech(which, "max")}
+                />
+              )}
+            </div>
+            <div className="sum-tags">
+              {side.ability && <span className="pkt-chip">{side.ability}</span>}
+              {side.item && <span className="pkt-chip warning">{side.item}</span>}
+              {side.teraOn && (
+                <span
+                  className="pkt-chip dark"
+                  style={{ background: `var(--type-${side.teraType})` }}
+                >
+                  太晶·{side.teraType}
+                </span>
+              )}
+              {side.maxOn && <span className="pkt-chip dark t-danger">极巨化</span>}
+            </div>
           </div>
-          <div className="sum-tags">
-            {side.ability && <span className="pkt-chip">{side.ability}</span>}
-            {side.item && <span className="pkt-chip warning">{side.item}</span>}
-            {side.teraOn && (
-              <span
-                className="pkt-chip dark"
-                style={{ background: `var(--type-${side.teraType})` }}
-              >
-                太晶·{side.teraType}
-              </span>
-            )}
-            {side.maxOn && <span className="pkt-chip dark t-danger">极巨化</span>}
-          </div>
-          {evSummary && <div className="sum-ev">{evSummary}</div>}
           {side.lastStats && (
             <div className="sum-stats">
-              Lv.{side.level}：
+              <span className="sum-lv">Lv.{side.level}</span>
               {STAT_KEYS.map((k) => (
                 <span key={k} className="ss">
-                  {STAT_ZH[k]}
+                  {SHORT_STAT_ZH[k]}
                   {side.lastStats![k]}
                   {boostMark(k)}
                 </span>
               ))}
+              {evSummary && <span className="sum-ev">{evSummary}</span>}
             </div>
           )}
           {isDefender && dmg && !dmg.error && (
