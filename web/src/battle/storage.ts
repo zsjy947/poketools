@@ -5,7 +5,30 @@
  * 双端语义一致；如未来需要导出为文件再增 fs 通道（T2 录像导出时一并考虑）。
  */
 
-import { readStorageJson, writeStorageJson } from "../lib/storage";
+import { getStorage, readStorageJson, writeStorageJson } from "../lib/storage";
+
+/** 对战页/设置页共用的动画节奏预设（animationSpeed 为 ms/事件，基准 420ms = 1×） */
+export const ANIM_SPEED_PRESETS = [
+  { id: "1x", label: "1×", speedMs: 420, enabled: true },
+  { id: "1.5x", label: "1.5×", speedMs: 280, enabled: true },
+  { id: "2x", label: "2×", speedMs: 210, enabled: true },
+  { id: "instant", label: "瞬间", speedMs: 420, enabled: false },
+] as const;
+
+export const BATTLE_SETTINGS_EVENT = "pkt-battle-settings-changed";
+export const DATA_BACKUP_EVENT = "pkt-data-changed";
+
+export function notifyDataChanged(): void {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(DATA_BACKUP_EVENT));
+  }
+}
+
+function notifyBattleSettingsChanged(): void {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(BATTLE_SETTINGS_EVENT));
+  }
+}
 
 export interface StoredBattleRecord {
   id: string;
@@ -98,14 +121,35 @@ function pruneLegacyOnce(records: StoredBattleRecord[]): StoredBattleRecord[] {
   return pruned;
 }
 
+function removeKey(key: string): boolean {
+  const s = getStorage();
+  if (!s) return false;
+  try {
+    s.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const storage = {
   loadTeams: <T>(): T | null => readJson<T>(KEY.teams),
   saveTeams: (v: unknown): boolean => writeJson(KEY.teams, v),
+  clearTeams: (): boolean => removeKey(KEY.teams),
   loadSettings: (): StoredSettings => ({
     ...DEFAULT_SETTINGS,
     ...readJson<Partial<StoredSettings>>(KEY.settings),
   }),
-  saveSettings: (v: StoredSettings): boolean => writeJson(KEY.settings, v),
+  saveSettings: (v: StoredSettings): boolean => {
+    const ok = writeJson(KEY.settings, v);
+    if (ok) notifyBattleSettingsChanged();
+    return ok;
+  },
+  resetSettings: (): StoredSettings => {
+    const next: StoredSettings = { ...DEFAULT_SETTINGS };
+    storage.saveSettings(next);
+    return next;
+  },
   loadRecords: (): StoredBattleRecord[] => {
     const raw = readJson<StoredBattleRecord[]>(KEY.records) ?? [];
     const pruned = pruneLegacyOnce(raw);
@@ -121,9 +165,11 @@ export const storage = {
     );
     return writeRecords(next);
   },
+  clearRecords: (): boolean => removeKey(KEY.records),
   // ---- 队伍库（RM-08）：多队伍命名存档 ----
   loadLibrary: (): StoredTeamEntry[] => readJson<StoredTeamEntry[]>(KEY.teamLibrary) ?? [],
   saveLibrary: (v: StoredTeamEntry[]): boolean => writeJson(KEY.teamLibrary, v),
+  clearLibrary: (): boolean => removeKey(KEY.teamLibrary),
   /** 存入结果（F-04）：list=写后列表；evicted=触达 30 套上限被淘汰的最旧存档（调用方
    *  toast 告知）；saved=false 表示持久化失败（内存态仍返回，调用方负责提示）。 */
   addToLibrary: (name: string, sets: unknown[]): AddToLibraryResult => {

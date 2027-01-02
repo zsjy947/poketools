@@ -1,33 +1,396 @@
 /* ===== 移动端竖屏通用断点层（共享桌面 DOM 的响应式规则） =====
    职责分工：
    - mobile.css（本文件）：面向复用桌面 DOM 的统一壳与各 feature 页（顶栏/底栏 Tab、
-     游戏内 rail 转底栏、详情页、特化页、努力值卡片流、计算器手风琴、弹层）。
+     侧栏抽屉、游戏内功能切换条、详情页、特化页、努力值卡片流、计算器手风琴、弹层）。
    - mobile-native.css：专责 useIsMobile() 独立渲染的原生手机分支（mx- / sif- 前缀）。
    - battle.css 末尾：对战分区窄屏规则（chunk 晚于全局样式加载，须就近覆盖）。
    档位：≤768 竖屏主档 / ≤480 小屏收紧档 / ≥769 隐藏仅移动端元素；桌面（>768）零影响。
-   触控规范：交互热区 ≥40px；底部导航含 safe-area；兼容 Chromium 83（无 :has() / :focus-visible）。 */
+   触控规范：交互热区 ≥40px；底部导航含 safe-area；兼容 Chromium 83（无 :has() / :focus-visible / color-mix()）。 */
 
-/* 底部 Tab 栏（桌面隐藏；JSX 常驻渲染于 App.tsx） */
-.tab-bar {
+/* 底部 Tab 栏与移动端功能条（桌面隐藏；JSX 常驻渲染于 App.tsx / GameSection.tsx） */
+.tab-bar,
+.game-subnav-mobile {
   display: none;
 }
 
+/* 侧栏与顶栏内部控件补全样式（包含暗色模式特异性对齐） */
+.app-sidebar .sb-brand-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--sb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.app-sidebar .sb-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sb-muted);
+  cursor: pointer;
+}
+.app-sidebar .sb-collapse-btn:hover {
+  background: var(--sb-hover-bg);
+  color: var(--sb-ink);
+  border-color: transparent;
+}
+.app-sidebar.is-collapsed .sb-brand {
+  flex-direction: column;
+  height: auto;
+  padding: 10px 0 8px;
+  gap: 6px;
+}
+.app-sidebar.is-collapsed .sb-brand-btn {
+  flex: 0 0 auto;
+}
+.app-sidebar .sb-game-trigger-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  max-width: 44px;
+  overflow: hidden;
+}
+.app-sidebar .sb-game-trigger-ic .game-logo {
+  max-width: 22px;
+  object-fit: contain;
+}
+.app-sidebar .sb-game-trigger-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.app-sidebar .sb-game-trigger-prog {
+  font-size: 11px;
+  color: var(--sb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sb-game-menu-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 248px;
+}
+.sb-game-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.sb-game-menu .sb-game-hub-link {
+  padding: 2px 7px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--p1);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sb-game-menu .sb-game-hub-link:hover {
+  background: var(--p1-soft);
+}
+.sb-game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sb-game-opt-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.sb-game-opt-logo .game-logo {
+  max-width: 22px;
+  object-fit: contain;
+}
+.sb-game-opt-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sb-game-opt-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sb-game-opt-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-game-opt-cnt {
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.sb-game-menu-features {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.sb-game-menu-subhead {
+  padding: 0 8px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+.app-topbar button.tb-crumb {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.app-topbar button.tb-crumb:hover {
+  background: var(--surface-3);
+  color: var(--p1);
+}
+.app-topbar .tb-crumb-sep {
+  color: var(--muted-2);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+html[data-mode="dark"] .app-sidebar .sb-item,
+html[data-mode="dark"] .app-sidebar .sb-subitem,
+html[data-mode="dark"] .app-sidebar .sb-brand-btn,
+html[data-mode="dark"] .app-sidebar .sb-collapse-btn,
+html[data-mode="dark"] .app-topbar .tb-nav-btns button,
+html[data-mode="dark"] .app-topbar button.tb-crumb,
+html[data-mode="dark"] .sb-game-menu .sb-game-opt,
+html[data-mode="dark"] .sb-game-menu .sb-game-hub-link,
+html[data-mode="dark"] .mob-drawer-body .mob-drawer-game,
+html[data-mode="dark"] .mob-drawer-body .mob-drawer-item,
+html[data-mode="dark"] .tab-bar .tab-item {
+  background: transparent;
+  border-color: transparent;
+}
+html[data-mode="dark"] .app-sidebar .sb-item.on,
+html[data-mode="dark"] .sb-game-menu .sb-game-opt.on,
+html[data-mode="dark"] .mob-drawer-body .mob-drawer-game.on,
+html[data-mode="dark"] .mob-drawer-body .mob-drawer-item.on {
+  background: var(--p1-bg);
+  border-color: var(--p1-border);
+  color: var(--p1);
+}
+html[data-mode="dark"] .app-sidebar .sb-subitem.on {
+  background: var(--p1-bg);
+  color: var(--p1);
+}
+html[data-mode="dark"] .app-sidebar .sb-item:hover,
+html[data-mode="dark"] .app-sidebar .sb-subitem:hover,
+html[data-mode="dark"] .app-sidebar .sb-collapse-btn:hover,
+html[data-mode="dark"] .app-topbar .tb-nav-btns button:hover,
+html[data-mode="dark"] .app-topbar button.tb-crumb:hover,
+html[data-mode="dark"] .sb-game-menu .sb-game-opt:hover,
+html[data-mode="dark"] .mob-drawer-body .mob-drawer-game:hover,
+html[data-mode="dark"] .mob-drawer-body .mob-drawer-item:hover {
+  background: var(--sb-hover-bg);
+  border-color: transparent;
+}
+html[data-mode="dark"] .app-sidebar .sb-game-trigger {
+  background: var(--surface);
+  border-color: var(--sb-border);
+  color: var(--sb-ink);
+}
+html[data-mode="dark"] .app-topbar .tb-search-btn {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--muted);
+}
+html[data-mode="dark"] .app-topbar .tb-menu-btn {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+html[data-mode="dark"] .game-subnav-mobile .game-subnav-pill {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+html[data-mode="dark"] .game-subnav-mobile .game-subnav-pill.active {
+  background: var(--p1-soft);
+  border-color: var(--p1-border);
+  color: var(--p1);
+}
+
+/* 移动端抽屉内游戏切换与导航样式（供 Drawer side="left" 复用） */
+.mob-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+.mob-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mob-drawer-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-2);
+  padding: 2px 6px;
+  letter-spacing: 0.04em;
+}
+.mob-drawer-game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.mob-drawer-game:hover {
+  background: var(--surface-3);
+}
+.mob-drawer-game.on {
+  background: var(--p1-soft);
+  border-color: var(--p1-border);
+}
+.mob-drawer-game-logo {
+  flex-shrink: 0;
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.mob-drawer-game-logo .game-logo {
+  max-width: 24px;
+  object-fit: contain;
+}
+.mob-drawer-game-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mob-drawer-game-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mob-drawer-game-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mob-drawer-game-pct {
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.mob-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+}
+.mob-drawer-item:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.mob-drawer-item.on {
+  background: var(--p1-soft);
+  border-color: var(--p1-border);
+  color: var(--p1);
+  font-weight: 600;
+}
+.mob-drawer-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 2px 4px;
+}
+
 @media (max-width: 768px) {
-  /* ---------- 框架：顶栏收紧 + 内容区让位底部 Tab ---------- */
+  /* ---------- 框架：隐藏桌面侧栏，顶栏收紧 + 内容区常驻让位底部 4-Tab ---------- */
   .app-shell {
     height: 100vh;
     height: 100dvh;
+    flex-direction: column;
   }
-  .app-shell .app-header {
-    padding: 8px 12px;
-    gap: 10px;
-  }
-  .app-shell .app-nav,
-  .app-shell .app-version {
+  .app-shell .app-sidebar {
     display: none;
   }
-  .app-shell .app-title {
-    font-size: 15px;
+  .app-shell .app-workspace {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .app-shell .app-topbar {
+    height: 46px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .app-shell .tb-menu-btn {
+    display: inline-flex;
+  }
+  .app-shell .tb-nav-btns,
+  .app-shell .tb-version,
+  .app-shell .tb-kbd {
+    display: none;
+  }
+  .app-shell .tb-search-btn {
+    min-width: 0;
+    padding: 0 10px;
+    height: 32px;
+  }
+  .app-shell .tb-search-btn .tb-search-text {
+    display: none;
+  }
+  .app-shell .tb-crumbs {
+    font-size: 13px;
+    min-width: 0;
   }
   .app-shell .app-main {
     flex: 1;
@@ -36,7 +399,7 @@
     padding: 10px 12px calc(76px + env(safe-area-inset-bottom));
   }
 
-  /* ---------- 底部 Tab 栏 ---------- */
+  /* ---------- 底部 Tab 栏（移动端常驻显示，包含游戏内页） ---------- */
   .tab-bar {
     display: flex;
     position: fixed;
@@ -78,7 +441,7 @@
      老 WebView（Chromium<86）是未知伪类会导致整条规则被丢弃（2026-11-03 实机）。
      底部导航有金色高亮承担激活态视觉，键盘焦点样式损失可接受。 */
   .tab-item:focus,
-  .rail-item:focus {
+  .game-subnav-pill:focus {
     outline: none;
   }
   .tab-item.active {
@@ -99,10 +462,7 @@
     font-size: 11px;
   }
 
-  /* ---------- 游戏内功能分区 → 底部标签栏（去游戏 logo，图标+短标签均分） ---------- */
-  .app-shell.in-game .tab-bar {
-    display: none;
-  }
+  /* ---------- 游戏内功能分区：顶部紧凑横向功能条 + 底栏 4-Tab 保持一致 ---------- */
   .app-main.is-game {
     padding: 0;
     overflow: hidden;
@@ -115,52 +475,41 @@
     height: 100%;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 12px 12px calc(76px + env(safe-area-inset-bottom));
+    padding: 10px 12px calc(76px + env(safe-area-inset-bottom));
   }
-  .rail {
-    order: 99;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 120;
-    width: 100%;
-    height: auto;
-    flex-direction: row;
-    justify-content: space-evenly;
-    align-items: stretch;
-    gap: 2px;
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-    box-shadow: 0 -4px 16px rgba(20, 26, 44, 0.16);
+  .game-subnav-mobile {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 10px;
+    margin-bottom: 2px;
   }
-  /* 游戏 logo 与分隔线移出底栏（返回游戏中心走顶部返回钮） */
-  .rail .rail-game,
-  .rail .rail-sep {
+  .game-subnav-mobile::-webkit-scrollbar {
     display: none;
   }
-  .rail-item {
-    flex: 1;
-    width: auto;
-    height: auto;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 48px;
-    padding: 4px 2px;
-    border-left: none;
-    border-bottom: 2.5px solid transparent;
-    margin-left: 0;
-    margin-bottom: -2px;
-    border-radius: 12px;
-  }
-  .rail-item.active {
-    border-left-color: transparent;
-    border-bottom-color: var(--accent);
-  }
-  .rail-item .rail-lbl {
-    display: block;
-    font-size: 10.5px;
-    line-height: 1.2;
+  .game-subnav-pill {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
     white-space: nowrap;
+  }
+  .game-subnav-pill.active {
+    background: var(--p1-soft);
+    border-color: var(--p1-border);
+    color: var(--p1);
+    font-weight: 700;
   }
 
   /* ---------- 三层吸顶：返回钮 → 分段锚点 → 形态条 ----------
@@ -606,9 +955,11 @@
   }
 }
 
-/* 桌面：隐藏仅移动端元素（手风琴/分段锚点/筛选钮在 >768 不出现） */
+/* 桌面：隐藏仅移动端元素（手风琴/分段锚点/筛选钮/抽屉触发钮/移动端功能条在 >768 不出现） */
 @media (min-width: 769px) {
   .tab-bar,
+  .game-subnav-mobile,
+  .tb-menu-btn,
   .ev-cards,
   .filter-toggle,
   .filter-mask {

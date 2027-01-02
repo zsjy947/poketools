@@ -71,11 +71,15 @@
    不用 margin——margin 不铺底色，滚过的列表行会从缝里透出来 */
 .mx-tools {
   position: sticky;
-  top: 44px; /* 让位于吸顶返回钮 */
+  top: 44px; /* 让位于吸顶返回钮（NationalDexPage 等仍保留返回钮的页面） */
   z-index: 45;
   background: var(--bg);
   padding-bottom: 8px;
   margin-bottom: 0;
+}
+/* 游戏分区已移除 GameSection 顶部返回钮，吸顶工具条直接贴顶 */
+.game-main .mx-tools {
+  top: 0;
 }
 .mx-tools-row {
   display: flex;

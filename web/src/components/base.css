@@ -42,70 +42,33 @@
   padding: 18px 22px 40px;
 }
 
-/* ---- 84px 图标窄栏（进入游戏后出现；无文字，hover 用原生 title 提示） ---- */
+/* ---- 移动端底部功能栏基础（桌面已迁至侧栏 .app-sidebar；仅 <=768px 启用） ---- */
 .rail {
-  width: 84px;
-  background: var(--chrome);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 0 16px;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.rail-game {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 0 6px;
-  cursor: pointer;
-  width: 100%;
-  min-width: 0;
-}
-/* U2：窄栏内双版本游戏商标竖排两枚防溢出 */
-.rail .game-icons {
-  flex-direction: column;
-  gap: 2px;
-  max-width: 100%;
-}
-.rail .game-logo {
-  max-width: 72px;
-}
-.rail-game:hover {
-  opacity: 0.85;
-}
-.rail-sep {
-  width: 32px;
-  height: 1px;
-  background: #2f3850;
-  margin: 4px 0 6px;
-}
-.rail-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  color: var(--chrome-muted);
-  cursor: pointer;
-  border-left: 2px solid transparent;
-  margin-left: -2px;
-  transition: all 0.14s;
-}
-.rail-item:hover {
-  background: var(--chrome-hover);
-  color: #cfd6e4;
-}
-/* 功能短标签：仅手机端底栏显示（mobile.css 放开），桌面窄栏保持纯图标 */
-.rail-lbl {
   display: none;
 }
-.rail-item.active {
-  background: var(--chrome-hover);
-  color: var(--accent);
-  border-left-color: var(--accent);
+@media (max-width: 768px) {
+  .rail {
+    background: var(--chrome);
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .rail-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--chrome-muted);
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .rail-item:hover {
+    background: var(--chrome-hover);
+    color: var(--chrome-ink);
+  }
+  .rail-item.active {
+    background: var(--chrome-hover);
+    color: var(--accent);
+  }
 }
 
 /* ---- 左上角返回上一级 ---- */

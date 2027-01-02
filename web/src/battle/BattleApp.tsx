@@ -3,6 +3,8 @@ import { Component, useEffect } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { parseHash } from "../lib/router";
 import { useBackHandler } from "../components/dialog";
+import { useWorkspace } from "../state/workspace";
+import { BATTLE_SETTINGS_EVENT, DATA_BACKUP_EVENT, storage } from "./storage";
 import { useApp, hydrateTeams } from "./store";
 import { HomePage } from "./pages/HomePage";
 import { TeamBuilderPage } from "./pages/TeamBuilderPage";
@@ -60,6 +62,32 @@ export function BattleApp(): JSX.Element {
   useEffect(() => {
     hydrateTeams();
     useApp.getState().loadRecords();
+  }, []);
+
+  // 同步当前对战进行中状态到全局壳（驱动侧栏 .sb-live-dot）
+  useEffect(() => {
+    useWorkspace.getState().setBattleActive(Boolean(session));
+    return () => {
+      useWorkspace.getState().setBattleActive(false);
+    };
+  }, [session]);
+
+  // 响应全局设置页的实时修改与备份恢复/重置事件
+  useEffect(() => {
+    const onSettingsChanged = () => {
+      useApp.setState({ settings: storage.loadSettings() });
+    };
+    const onDataChanged = () => {
+      useApp.setState({ settings: storage.loadSettings() });
+      hydrateTeams();
+      useApp.getState().loadRecords();
+    };
+    window.addEventListener(BATTLE_SETTINGS_EVENT, onSettingsChanged);
+    window.addEventListener(DATA_BACKUP_EVENT, onDataChanged);
+    return () => {
+      window.removeEventListener(BATTLE_SETTINGS_EVENT, onSettingsChanged);
+      window.removeEventListener(DATA_BACKUP_EVENT, onDataChanged);
+    };
   }, []);
 
   /* 安卓返回键协同：仅在 #/battle 激活且无上层弹层时，将对战子页逐级回退至对战主页 */

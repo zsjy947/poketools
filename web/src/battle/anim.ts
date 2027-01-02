@@ -140,13 +140,7 @@ export const MOVE_TO_HIT_GAP_MS = 60;
 /** 飘字基准驻留时长（ms） */
 export const POPUP_MS = 1550;
 
-/** 对战页/设置页共用的动画节奏预设（animationSpeed 为 ms/事件，基准 420ms = 1×） */
-export const ANIM_SPEED_PRESETS = [
-  { id: "1x", label: "1×", speedMs: 420, enabled: true },
-  { id: "1.5x", label: "1.5×", speedMs: 280, enabled: true },
-  { id: "2x", label: "2×", speedMs: 210, enabled: true },
-  { id: "instant", label: "瞬间", speedMs: 420, enabled: false },
-] as const;
+export { ANIM_SPEED_PRESETS } from "./storage";
 
 const BEAM_RE =
   /beam|ray|cannon|flamethrower|thunderbolt|thunder|hydro|solar|hyper|flash|electro|psystrike|laser|ice|fireblast|overheat|scald|watergun|dragonpulse|darkpulse|aurasphere|moonblast|dazzling|draco|leafstorm|giga|bolt|zap/i;

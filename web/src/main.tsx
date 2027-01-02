@@ -1,6 +1,7 @@
-/* 应用入口：样式装载顺序 = 统一壳 → 组件库（pkt- 前缀类名避撞）；
+/* 应用入口：样式装载顺序 = 统一壳 → 基础 UI 原语 → 组件库（pkt- 前缀类名避撞）；
  * 对战分区样式 battle.css 随分区 chunk 加载（battle/BattleApp.tsx 顶部引入）。 */
 import "./app/styles.css";
+import "./components/ui/ui.css";
 /* poketools 组件库样式（自 Vue css/ 迁移 + React 控件替代层） */
 import "./components/base.css";
 import "./components/dex.css";

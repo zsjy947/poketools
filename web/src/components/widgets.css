@@ -44,7 +44,7 @@
   color: var(--p1);
 }
 .pkt-btn.primary-plain:hover {
-  background: #e1ecff;
+  background: var(--p1-bg-hover);
   border-color: var(--p1);
 }
 .pkt-btn.pkt-btn-sm {
@@ -85,7 +85,7 @@
 .pkt-input:focus,
 .pkt-select:focus {
   border-color: var(--p1);
-  box-shadow: 0 0 0 3px rgba(47, 111, 216, 0.14);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .pkt-select {
   padding-right: 24px;
@@ -606,12 +606,12 @@ select.pkt-select.unset {
   margin: 0;
 }
 .fp-btn {
-  border: 1.5px solid #b3bfd4 !important;
-  box-shadow: 0 2px 4px rgba(30, 41, 66, 0.14);
+  border: 1.5px solid var(--fp-border) !important;
+  box-shadow: var(--shadow-sm);
 }
 .fp-btn.on {
-  border-color: #5f96ec !important;
-  box-shadow: 0 2px 5px rgba(47, 111, 216, 0.22);
+  border-color: var(--p1) !important;
+  box-shadow: 0 2px 5px var(--focus-ring);
 }
 .calc-editors .acc-item .acc-body > .block,
 .calc-editors .acc-body .side-editor,

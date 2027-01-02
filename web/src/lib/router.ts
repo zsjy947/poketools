@@ -8,6 +8,7 @@
  *   #/pokemon/:speciesId        宝可梦详情（query: game / dex / form / national）
  *   #/calc                      伤害计算器（全局入口）
  *   #/battle/*                  模拟对战（内部页面流仍由 zustand store 驱动）
+ *   #/settings                  全局设置（query: tab=appearance|data|dex|battle）
  */
 import { useSyncExternalStore } from "react";
 
@@ -19,6 +20,7 @@ export type Route =
   | { name: "pokemon"; speciesId: number }
   | { name: "calc" }
   | { name: "battle"; rest: string }
+  | { name: "settings" }
   | { name: "not-found"; hash: string };
 
 export function parseHash(hash: string): Route {
@@ -44,6 +46,8 @@ export function parseHash(hash: string): Route {
       return { name: "calc" };
     case "battle":
       return { name: "battle", rest: parts.slice(1).join("/") };
+    case "settings":
+      return { name: "settings" };
     default:
       return { name: "not-found", hash: clean };
   }

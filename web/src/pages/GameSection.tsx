@@ -1,28 +1,30 @@
-/* 游戏功能分区（自 Vue app.js 游戏上下文 + components.js RailNav 迁移；含 U2 侧边栏改造） */
+/* 游戏功能分区：由统一壳侧栏 / 移动端功能条承担切换，内容区专注当前功能页。 */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { navigate } from "../lib/router";
+import { useIsMobile } from "../lib/useIsMobile";
 import { usePkt, type GameFeature } from "../state/game";
 import { loadGames, FEATURES, type GameRow } from "../components/games";
-import { GameIcons, isDualGame, MonoIcon } from "../components/badges";
+import { MonoIcon } from "../components/badges";
 import { DexPage } from "./DexPage";
 import { EvPage } from "./EvPage";
 import { SandwichesPage } from "./SandwichesPage";
 import { DonutsPage } from "./DonutsPage";
 import { CurryPage } from "./CurryPage";
 
+/* 移动端功能条短标签 */
+const FEATURE_SHORT: Record<string, string> = {
+  dex: "图鉴",
+  ev: "努力值",
+  sandwich: "三明治",
+  donut: "甜甜圈",
+  curry: "咖喱",
+};
+
 export function GameSection({ gameId, feature }: { gameId: string; feature: string }): JSX.Element {
   const setGame = usePkt((s) => s.setGame);
+  const isMobile = useIsMobile();
   const [game, setGameRow] = useState<GameRow | null>(null);
   const [gamesLoaded, setGamesLoaded] = useState(false);
-
-  /* 手机端底栏的功能短标签（桌面窄栏纯图标，不显示文字） */
-  const RAIL_SHORT: Record<string, string> = {
-    dex: "图鉴",
-    ev: "努力值",
-    sandwich: "三明治",
-    donut: "甜甜圈",
-    curry: "咖喱",
-  };
 
   useEffect(() => {
     setGame(gameId as never, feature as GameFeature);
@@ -48,10 +50,10 @@ export function GameSection({ gameId, feature }: { gameId: string; feature: stri
   let body: ReactNode;
   switch (feature) {
     case "dex":
-      body = <DexPage gameId={gameId} />;
+      body = <DexPage key={gameId} gameId={gameId} />;
       break;
     case "ev":
-      body = <EvPage gameId={gameId} />;
+      body = <EvPage key={gameId} gameId={gameId} />;
       break;
     case "sandwich":
       body = <SandwichesPage />;
@@ -63,37 +65,27 @@ export function GameSection({ gameId, feature }: { gameId: string; feature: stri
       body = <CurryPage />;
       break;
     default:
-      body = <DexPage gameId={gameId} />;
+      body = <DexPage key={gameId} gameId={gameId} />;
   }
 
   return (
     <div className="game-shell">
-      {/* U2：84px 窄栏；双版本游戏商标竖排两枚（h≈26）防溢出 */}
-      <nav className="rail">
-        <div
-          className="rail-game"
-          title={game ? game.name_zh : ""}
-          onClick={() => goFeature("dex")}
-        >
-          {game && <GameIcons gid={game.id} h={isDualGame(game.id) ? 26 : 40} />}
-        </div>
-        <div className="rail-sep" />
-        {features.map((f) => (
-          <div
-            key={f.key}
-            className={"rail-item" + (feature === f.key ? " active" : "")}
-            title={f.label}
-            onClick={() => goFeature(f.key)}
-          >
-            <MonoIcon name={f.icon} size={22} />
-            <span className="rail-lbl">{RAIL_SHORT[f.key] ?? f.label}</span>
-          </div>
-        ))}
-      </nav>
       <div className="game-main">
-        <button className="back-btn" onClick={() => navigate("#/games")}>
-          ← 返回游戏中心
-        </button>
+        {isMobile && gamesLoaded && game && features.length > 1 && (
+          <nav className="game-subnav-mobile" aria-label="游戏功能切换">
+            {features.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={"game-subnav-pill" + (feature === f.key ? " active" : "")}
+                onClick={() => goFeature(f.key)}
+              >
+                <MonoIcon name={f.icon} size={15} />
+                <span>{FEATURE_SHORT[f.key] ?? f.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         {!gamesLoaded && (
           <div className="empty-hint" style={{ padding: 30 }}>
             加载中…

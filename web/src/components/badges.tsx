@@ -32,6 +32,41 @@ const MONO_ICONS: Record<string, string> = {
     '<path d="M7.2 10.2v4.2M5.1 12.3h4.2"/><path d="M15.4 10.8v.01M17.6 13.6v.01"/>',
   home: '<path d="M3.8 11.2L12 4l8.2 7.2"/><path d="M5.8 9.6V20h12.4V9.6"/><path d="M10 20v-5.4h4V20"/>',
   back: '<path d="M19 12H5"/><path d="M11 5.4L4.4 12l6.6 6.6"/>',
+  forward: '<path d="M5 12h14"/><path d="M13 5.4L19.6 12 13 18.6"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3"/>' +
+    '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
+  sun:
+    '<circle cx="12" cy="12" r="4"/>' +
+    '<path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20.4 14.5A8.5 8.5 0 0 1 9.5 3.6a8.5 8.5 0 1 0 10.9 10.9z"/>',
+  system: '<rect x="3" y="4" width="18" height="12.5" rx="2"/>' + '<path d="M8 20h8M12 16.5V20"/>',
+  chevronLeft: '<path d="M15 6l-6 6 6 6"/>',
+  chevronRight: '<path d="M9 6l6 6-6 6"/>',
+  chevronDown: '<path d="M6 9l6 6 6-6"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/>' + '<path d="M9 4v16"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  database:
+    '<ellipse cx="12" cy="5.5" rx="8" ry="3"/>' +
+    '<path d="M4 5.5v6.5c0 1.66 3.58 3 8 3s8-1.34 8-3V5.5"/>' +
+    '<path d="M4 12v6.5c0 1.66 3.58 3 8 3s8-1.34 8-3V12"/>',
+  palette:
+    '<path d="M12 3a9 9 0 0 0-9 9 9 9 0 0 0 9 9h1.2a2.3 2.3 0 0 0 1.6-4 1.6 1.6 0 0 1 1.1-2.7H18a3 3 0 0 0 3-3A8.3 8.3 0 0 0 12 3z"/>' +
+    '<circle cx="7.5" cy="11.5" r=".9" fill="currentColor" stroke="none"/>' +
+    '<circle cx="10.2" cy="7.8" r=".9" fill="currentColor" stroke="none"/>' +
+    '<circle cx="14.6" cy="7.8" r=".9" fill="currentColor" stroke="none"/>' +
+    '<circle cx="16.8" cy="11.2" r=".9" fill="currentColor" stroke="none"/>',
+  sparkles:
+    '<path d="M12 3l1.9 5.3L19.2 10l-5.3 1.9L12 17.2l-1.9-5.3L4.8 10l5.3-1.7z"/>' +
+    '<path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+  download: '<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/>' + '<path d="M4 19h16"/>',
+  upload: '<path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/>' + '<path d="M4 19h16"/>',
+  trash:
+    '<path d="M4 7h16"/><path d="M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7"/>' +
+    '<path d="M6.5 7l.8 12.2a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/>' +
+    '<path d="M10 11v6M14 11v6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 
 export function MonoIcon({ name, size = 22 }: { name: string; size?: number }): JSX.Element {
