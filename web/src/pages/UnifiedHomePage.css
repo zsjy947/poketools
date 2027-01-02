@@ -1,0 +1,623 @@
+/* ===== 首页训练家指挥中心 & 皇冠完成徽章（uhome- 前缀） =====
+   仅使用静态主题 token，零 :has() / :focus-visible / :where() / color-mix()。 */
+
+.uhome {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+/* ---------- 顶部动态氛围 Hero ---------- */
+.uhome-hero {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  background: linear-gradient(125deg, var(--hero-c1, #ea580c) 0%, var(--hero-c2, #7c3aed) 100%);
+  color: #fff;
+  min-height: 176px;
+}
+.uhome-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.28;
+  pointer-events: none;
+}
+.uhome-hero-scrim {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px 26px;
+  background: linear-gradient(
+    115deg,
+    rgba(12, 17, 29, 0.72) 0%,
+    rgba(12, 17, 29, 0.42) 55%,
+    rgba(12, 17, 29, 0.62) 100%
+  );
+  min-height: 176px;
+}
+.uhome-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.uhome-hero-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.uhome-hero-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.uhome-hero-logo-wrap .game-logo {
+  max-width: 44px;
+  object-fit: contain;
+}
+.uhome-hero-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.88);
+}
+.uhome-hero-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.uhome-hero-sub {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.84);
+}
+.uhome-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.uhome-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: none;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.uhome-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.uhome-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.uhome-cta-ghost:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* 英雄卡右侧全国图鉴总进度 */
+.uhome-nat-card {
+  flex: 0 1 280px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 17, 29, 0.45);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease;
+}
+.uhome-nat-card:hover {
+  background: rgba(12, 17, 29, 0.62);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.uhome-nat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.88);
+}
+.uhome-nat-num {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.uhome-nat-num strong {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.uhome-nat-pct {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.uhome-nat-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.uhome-nat-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f6c344 0%, #fbbf24 100%);
+  transition: width 0.25s ease;
+}
+
+/* ---------- 主体双栏网格 ---------- */
+.uhome-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.uhome-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.uhome-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.uhome-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.uhome-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.uhome-panel-link {
+  border: none;
+  background: transparent;
+  color: var(--p1);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.uhome-panel-link:hover {
+  background: var(--p1-soft);
+  border-color: transparent;
+}
+
+/* ---------- 左栏：五作全收集进度矩阵 ---------- */
+.uhome-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.uhome-game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--g-accent, var(--p1));
+  background: var(--surface-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.uhome-game-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--p1-border);
+  border-left-color: var(--g-accent, var(--p1));
+  box-shadow: var(--shadow-md);
+}
+.uhome-game-card.is-complete {
+  border-color: #eab308;
+  border-left-color: #eab308;
+  box-shadow:
+    0 0 0 1px rgba(234, 179, 8, 0.25),
+    var(--shadow-sm);
+}
+.uhome-game-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+.uhome-game-logos {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.uhome-game-logos .game-logo {
+  max-width: 44px;
+  object-fit: contain;
+}
+.uhome-game-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.uhome-game-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.uhome-game-prog {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+}
+.uhome-game-prog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.uhome-game-prog-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.uhome-game-prog-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--g-accent, var(--ok));
+  transition: width 0.25s ease;
+}
+.uhome-game-card.is-complete .uhome-game-prog-fill {
+  background: linear-gradient(90deg, #f59e0b 0%, #facc15 100%);
+}
+
+/* 闪耀皇冠 100% 完成徽章（首页 & 游戏中心共用） */
+@keyframes uhomeCrownGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.78);
+  }
+}
+.uhome-crown-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b 0%, #facc15 100%);
+  color: #422006;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  animation: uhomeCrownGlow 2.4s ease-in-out infinite;
+}
+.uhome-crown-badge svg {
+  flex-shrink: 0;
+}
+
+/* ---------- 右栏 1：最近浏览宝可梦 ---------- */
+.uhome-recent-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.uhome-recent-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px 7px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    border-color 0.14s ease,
+    transform 0.14s ease,
+    background-color 0.14s ease;
+}
+.uhome-recent-item:hover {
+  border-color: var(--p1-border);
+  background: var(--p1-soft);
+  transform: translateY(-1px);
+}
+.uhome-recent-id {
+  font-size: 10px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.uhome-recent-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uhome-recent-tag {
+  font-size: 9.5px;
+  line-height: 1.2;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  font-weight: 600;
+}
+.uhome-empty {
+  padding: 16px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-2);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ---------- 右栏 2：最近对局与快捷工具 ---------- */
+@keyframes uhomeLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.uhome-live-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.uhome-live-banner:hover {
+  border-color: var(--ok);
+}
+.uhome-live-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.uhome-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: uhomeLivePulse 1.4s ease-in-out infinite;
+}
+
+.uhome-records {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.uhome-rec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.uhome-rec-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.uhome-rec-winner {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uhome-rec-meta {
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.uhome-rec-replay {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--p1-border);
+  background: var(--p1-bg);
+  color: var(--p1);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.uhome-rec-replay:hover {
+  background: var(--p1-bg-hover);
+}
+
+.uhome-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.uhome-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.uhome-tool-btn:hover {
+  border-color: var(--p1-border);
+  background: var(--p1-soft);
+  color: var(--p1);
+}
+
+/* ---------- 游戏中心卡片皇冠定位辅助 ---------- */
+.game-card.is-complete {
+  border-color: #eab308;
+  box-shadow:
+    0 0 0 1px rgba(234, 179, 8, 0.28),
+    var(--shadow-sm);
+}
+.game-card-crown {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.game-card {
+  position: relative;
+}
+.mx-game-card.is-complete {
+  border-color: #eab308;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.28);
+}
+.mx-game-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 响应式断点 ---------- */
+@media (max-width: 960px) {
+  .uhome-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .uhome {
+    gap: 12px;
+  }
+  .uhome-hero-scrim {
+    padding: 18px 16px;
+    min-height: 152px;
+  }
+  .uhome-hero-title {
+    font-size: 22px;
+  }
+  .uhome-nat-card {
+    flex: 1 1 100%;
+  }
+  .uhome-panel {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .uhome-games-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .uhome-recent-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+@media (max-width: 480px) {
+  .uhome-recent-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

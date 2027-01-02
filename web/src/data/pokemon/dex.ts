@@ -1,7 +1,7 @@
 /* 图鉴端点（自 data/pokemon.ts 拆出：games / dexEntries / nationalDex 及全国形态徽章） */
 import { table, index, uniqueIndex, type Row } from "../core";
 import { caughtMap } from "../../state/user";
-import { typeSort } from "./internal";
+import { FORM_MARKER_TO_SUFFIX, typeSort } from "./internal";
 
 // ---- GET /api/games ----
 export async function games(): Promise<any[]> {
@@ -32,12 +32,46 @@ export async function games(): Promise<any[]> {
   return out;
 }
 
+function compactGetHint(
+  rows: Row[] | undefined,
+  gameId: string,
+  overrideSuffix: string,
+): string | undefined {
+  if (!rows || rows.length === 0) return undefined;
+  const gameRows = rows.filter((r) => r.game === gameId);
+  if (gameRows.length === 0) return undefined;
+
+  let pool: Row[];
+  if (overrideSuffix) {
+    const matched = gameRows.filter(
+      (r) => r.form && FORM_MARKER_TO_SUFFIX[String(r.form)] === overrideSuffix,
+    );
+    pool = matched.length > 0 ? matched : gameRows.filter((r) => !r.form);
+  } else {
+    const baseRows = gameRows.filter((r) => !r.form);
+    pool = baseRows.length > 0 ? baseRows : gameRows;
+  }
+  const picked = pool.find((r) => String(r.location || r.method || "").trim()) ?? pool[0];
+  if (!picked) return undefined;
+  const loc = String(picked.location || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const method = String(picked.method || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const body = loc || method;
+  if (!body) return undefined;
+  const ver = String(picked.version_label || "").trim();
+  const raw = ver && ver.length <= 6 && !body.startsWith(ver) ? `${ver}：${body}` : body;
+  return raw.length > 32 ? `${raw.slice(0, 31)}…` : raw;
+}
+
 // ---- GET /api/dex/{dex_id} ----
 export async function dexEntries(dexId: string, params?: any) {
   const p = params || {};
   const filter = p.filter || "all";
-  const [dexById, gameById, ddfByDex, formById, allForms, spById, entriesByDex] = await Promise.all(
-    [
+  const [dexById, gameById, ddfByDex, formById, allForms, spById, entriesByDex, gmBySp] =
+    await Promise.all([
       uniqueIndex("regional_dexes", "id", (d) => d.id),
       uniqueIndex("games", "id", (g) => g.id),
       index("dex_default_forms", "dex_id", (r) => r.dex_id),
@@ -45,29 +79,56 @@ export async function dexEntries(dexId: string, params?: any) {
       table("forms"),
       uniqueIndex("species", "id", (s) => s.id),
       index("dex_entries", "dex_id", (e) => e.dex_id),
-    ],
-  );
+      index("get_methods", "species_id", (r) => r.species_id),
+    ]);
   const dex = dexById.get(dexId);
   if (!dex) throw new Error("dex not found");
   const game = gameById.get(dex.game_id);
   const overrideMap = new Map((ddfByDex.get(dexId) || []).map((r) => [r.species_id, r.form_id]));
-  const typesMap = new Map<number, [number, string]>();
+  const defaultFormMap = new Map<number, Row>();
   for (const f of allForms) {
-    if (f.is_default) typesMap.set(f.species_id, [f.id, f.types || ""]);
+    if (f.is_default) defaultFormMap.set(f.species_id, f);
   }
   const caught = caughtMap(dexId);
   const entryRows = (entriesByDex.get(dexId) || []).slice().sort((a, b) => a.ndex - b.ndex);
   const qLower = (p.q || "").trim().toLowerCase();
   let entries = entryRows.map((e) => {
     const sp = spById.get(e.species_id) || ({} as Row);
-    let [fid, tp] = typesMap.get(e.species_id) || [0, ""];
     const ofid = overrideMap.get(e.species_id);
-    if (ofid) {
-      const frow = formById.get(ofid);
-      fid = ofid;
-      tp = frow ? frow.types || "" : "";
+    const frow = ofid ? formById.get(ofid) : defaultFormMap.get(e.species_id);
+    const fid = ofid ? ofid : frow ? frow.id : 0;
+    const tp = frow ? frow.types || "" : "";
+    const bstVal = frow
+      ? Number(frow.hp || 0) +
+        Number(frow.atk || 0) +
+        Number(frow.def || 0) +
+        Number(frow.spa || 0) +
+        Number(frow.spd || 0) +
+        Number(frow.spe || 0)
+      : 0;
+    let overrideSuffix = "";
+    if (ofid && frow) {
+      const spIdent = String(sp.identifier || "");
+      const fIdent = String(frow.identifier || "");
+      if (spIdent && fIdent.startsWith(`${spIdent}-`)) {
+        overrideSuffix = fIdent.slice(spIdent.length + 1);
+      } else {
+        const parts = fIdent.split("-");
+        overrideSuffix = parts.length > 1 ? parts[parts.length - 1]! : "";
+      }
     }
-    return {
+    const hint = compactGetHint(gmBySp.get(e.species_id), dex.game_id, overrideSuffix);
+    const row: {
+      ndex: number;
+      species_id: number;
+      name_zh: string;
+      name_en: string;
+      types: string;
+      form_id: number;
+      caught: boolean;
+      bst?: number | undefined;
+      get_hint?: string | undefined;
+    } = {
       ndex: e.ndex,
       species_id: e.species_id,
       name_zh: sp.name_zh,
@@ -76,6 +137,9 @@ export async function dexEntries(dexId: string, params?: any) {
       form_id: fid,
       caught: caught.get(e.species_id) || false,
     };
+    if (bstVal > 0) row.bst = bstVal;
+    if (hint) row.get_hint = hint;
+    return row;
   });
   if (filter === "caught") entries = entries.filter((e) => e.caught);
   else if (filter === "uncaught") entries = entries.filter((e) => !e.caught);

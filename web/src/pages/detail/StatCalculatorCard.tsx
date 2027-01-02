@@ -2,24 +2,60 @@
 import { useCallback, useMemo, useState } from "react";
 import { STAT_KEYS, STAT_ZH } from "../../data/api";
 import { statBarColor } from "../../components/format";
+import { Button } from "../../components/ui";
+import { MAX_IVS, ZERO_EVS } from "../../state/draft-bridge";
 
-const ZERO_EV = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+export interface StatBuildConfig {
+  level: number;
+  nature: string;
+  ev: Record<string, number>;
+  iv: Record<string, number>;
+}
+
+function defaultStatBuildConfig(): StatBuildConfig {
+  return {
+    level: 50,
+    nature: "hardy",
+    ev: { ...ZERO_EVS },
+    iv: { ...MAX_IVS },
+  };
+}
 
 export function StatCalculatorCard({
   id,
   baseStats,
   natures,
+  value,
+  onConfigChange,
+  onSendToCalc,
+  onAddToBattle,
 }: {
   id: string;
   baseStats: Record<string, number>;
   natures: any[];
+  value?: StatBuildConfig | undefined;
+  onConfigChange?: ((cfg: StatBuildConfig) => void) | undefined;
+  onSendToCalc?: ((side: "atk" | "dfd", cfg: StatBuildConfig) => void) | undefined;
+  onAddToBattle?: ((team: "A" | "B", cfg: StatBuildConfig) => void) | undefined;
 }): JSX.Element {
-  const [sc, setSc] = useState({
-    level: 50,
-    nature: "hardy",
-    ev: { ...ZERO_EV } as Record<string, number>,
-    iv: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 } as Record<string, number>,
-  });
+  const [innerSc, setInnerSc] = useState<StatBuildConfig>(defaultStatBuildConfig);
+  const sc = value ?? innerSc;
+
+  const updateSc = useCallback(
+    (updater: (prev: StatBuildConfig) => StatBuildConfig) => {
+      if (value !== undefined) {
+        const next = updater(value);
+        onConfigChange?.(next);
+      } else {
+        setInnerSc((prev) => {
+          const next = updater(prev);
+          onConfigChange?.(next);
+          return next;
+        });
+      }
+    },
+    [value, onConfigChange],
+  );
 
   const statSum = useMemo(
     () => Object.values(baseStats).reduce((a, b) => a + (b || 0), 0),
@@ -85,7 +121,7 @@ export function StatCalculatorCard({
               key={lv}
               type="button"
               className={"stat-lv-pill" + (sc.level === lv ? " on" : "")}
-              onClick={() => setSc((s) => ({ ...s, level: lv }))}
+              onClick={() => updateSc((s) => ({ ...s, level: lv }))}
             >
               Lv.{lv}
             </button>
@@ -98,7 +134,7 @@ export function StatCalculatorCard({
         min={1}
         max={100}
         value={sc.level}
-        onChange={(e) => setSc((s) => ({ ...s, level: Number(e.target.value) }))}
+        onChange={(e) => updateSc((s) => ({ ...s, level: Number(e.target.value) }))}
         style={{ width: "calc(100% - 12px)", margin: "0 6px" }}
       />
       <div className="stat-rows">
@@ -131,7 +167,7 @@ export function StatCalculatorCard({
             className="pkt-select"
             style={{ width: 170 }}
             value={sc.nature}
-            onChange={(e) => setSc((s) => ({ ...s, nature: e.target.value }))}
+            onChange={(e) => updateSc((s) => ({ ...s, nature: e.target.value }))}
           >
             {natures.map((n) => (
               <option key={n.identifier} value={n.identifier}>
@@ -154,7 +190,7 @@ export function StatCalculatorCard({
             <button
               type="button"
               className="ev-quick-btn"
-              onClick={() => setSc((s) => ({ ...s, ev: { ...ZERO_EV } }))}
+              onClick={() => updateSc((s) => ({ ...s, ev: { ...ZERO_EVS } }))}
             >
               清零
             </button>
@@ -177,10 +213,10 @@ export function StatCalculatorCard({
               min={0}
               max={252}
               step={4}
-              value={sc.ev[k]}
+              value={sc.ev[k] ?? 0}
               onChange={(e) => {
                 const v = Math.max(0, Math.min(252, Number(e.target.value) || 0));
-                setSc((s) => ({ ...s, ev: { ...s.ev, [k]: v } }));
+                updateSc((s) => ({ ...s, ev: { ...s.ev, [k]: v } }));
               }}
             />
             <button
@@ -188,13 +224,13 @@ export function StatCalculatorCard({
               className="ev-quick-btn"
               title="一键设为 252 或 0"
               onClick={() =>
-                setSc((s) => ({
+                updateSc((s) => ({
                   ...s,
-                  ev: { ...s.ev, [k]: s.ev[k] === 252 ? 0 : 252 },
+                  ev: { ...s.ev, [k]: (s.ev[k] ?? 0) === 252 ? 0 : 252 },
                 }))
               }
             >
-              {sc.ev[k] === 252 ? "0" : "252"}
+              {(sc.ev[k] ?? 0) === 252 ? "0" : "252"}
             </button>
             <span className="mini">个体值</span>
             <input
@@ -202,10 +238,10 @@ export function StatCalculatorCard({
               className="pkt-input w96"
               min={0}
               max={31}
-              value={sc.iv[k]}
+              value={sc.iv[k] ?? 31}
               onChange={(e) => {
                 const v = Math.max(0, Math.min(31, Number(e.target.value) || 0));
-                setSc((s) => ({ ...s, iv: { ...s.iv, [k]: v } }));
+                updateSc((s) => ({ ...s, iv: { ...s.iv, [k]: v } }));
               }}
             />
             <span className="mini result">
@@ -214,6 +250,33 @@ export function StatCalculatorCard({
           </div>
         ))}
       </details>
+      {(onSendToCalc || onAddToBattle) && (
+        <div className="dhub-sc-footer">
+          {onSendToCalc && (
+            <div className="dhub-sc-group">
+              <span className="dhub-sc-label">带入当前配置发往计算器</span>
+              <Button size="sm" variant="secondary" onClick={() => onSendToCalc("atk", sc)}>
+                左（攻）
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onSendToCalc("dfd", sc)}>
+                右（防）
+              </Button>
+            </div>
+          )}
+          {onSendToCalc && onAddToBattle && <span className="dhub-sc-sep" aria-hidden="true" />}
+          {onAddToBattle && (
+            <div className="dhub-sc-group">
+              <span className="dhub-sc-label">带入当前配置加入对战队伍</span>
+              <Button size="sm" variant="default" onClick={() => onAddToBattle("A", sc)}>
+                阵营 A
+              </Button>
+              <Button size="sm" variant="default" onClick={() => onAddToBattle("B", sc)}>
+                阵营 B
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

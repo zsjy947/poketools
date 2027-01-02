@@ -14,12 +14,37 @@ import { caughtMap, NATIONAL_DEX } from "../state/user";
 import { FlavorList, AbilityList, EvoChain } from "../components/pokedex";
 import { toast } from "../components/toast";
 import { LoadingState, EmptyState } from "../components/PageChrome";
+import { navigate } from "../lib/router";
+import {
+  buildBattleDraftFromDetail,
+  buildCalcDraftFromDetail,
+  MAX_IVS,
+  ZERO_EVS,
+} from "../state/draft-bridge";
+import { useWorkspace } from "../state/workspace";
 import { FormStrip } from "./detail/FormStrip";
+import { GameContextBar } from "./detail/GameContextBar";
 import { DetailHeroCard } from "./detail/DetailHeroCard";
-import { StatCalculatorCard } from "./detail/StatCalculatorCard";
+import { StatCalculatorCard, type StatBuildConfig } from "./detail/StatCalculatorCard";
 import { TypeEffectivenessCard } from "./detail/TypeEffectivenessCard";
+import "./detail/detail-hub.css";
 
 const FLAVOR_PREVIEW = 8;
+
+function makeDefaultStatCfg(): StatBuildConfig {
+  return {
+    level: 50,
+    nature: "hardy",
+    ev: { ...ZERO_EVS },
+    iv: { ...MAX_IVS },
+  };
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!target || !(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
 
 export function NationalDetailPage({
   speciesId,
@@ -36,12 +61,14 @@ export function NationalDetailPage({
   const [caught, setCaught] = useState<boolean>(() =>
     Boolean(caughtMap(NATIONAL_DEX).get(speciesId)),
   );
+  const [statCfg, setStatCfg] = useState<StatBuildConfig>(makeDefaultStatCfg);
 
   const formQuery = query.get("form") || "";
 
   useEffect(() => {
     setCaught(Boolean(caughtMap(NATIONAL_DEX).get(speciesId)));
     setFlavorOpen(false);
+    setStatCfg(makeDefaultStatCfg());
   }, [speciesId]);
 
   useEffect(() => {
@@ -153,6 +180,73 @@ export function NationalDetailPage({
     };
   }, [curForm]);
 
+  const curSuffix = useMemo(() => {
+    if (!curForm || curForm.id === 0 || curForm.is_default) return "";
+    const parts = (curForm.identifier || "").split("-");
+    return parts.length > 1 ? parts.slice(1).join("-") : d?.selected_suffix || "";
+  }, [curForm, d]);
+
+  useEffect(() => {
+    if (!d || d.species.id !== speciesId || !curForm.id) return;
+    useWorkspace.getState().pushRecentPokemon({
+      speciesId,
+      nameZh: d.species.name_zh,
+      formId: curForm.id,
+      national: true,
+    });
+  }, [d, speciesId, curForm.id]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (isEditableTarget(e.target)) return;
+      if (e.key === "ArrowLeft" && speciesId > 1) {
+        e.preventDefault();
+        navigate(`#/pokemon/${speciesId - 1}?national=1`);
+      } else if (e.key === "ArrowRight" && speciesId < 1025) {
+        e.preventDefault();
+        navigate(`#/pokemon/${speciesId + 1}?national=1`);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [speciesId]);
+
+  const handleSendToCalc = (side: "atk" | "dfd", cfg: StatBuildConfig): void => {
+    const abList = curForm.ability_list || [];
+    const pickedAbility = (abList.find((a) => !a.hidden) || abList[0])?.name;
+    const draft = buildCalcDraftFromDetail({
+      side,
+      speciesId,
+      formId: curForm.id || undefined,
+      level: cfg.level,
+      nature: cfg.nature,
+      evs: cfg.ev,
+      ivs: cfg.iv,
+      ability: pickedAbility,
+    });
+    useWorkspace.getState().setPendingCalcDraft(draft);
+    navigate("#/calc");
+  };
+
+  const handleAddToBattle = (team: "A" | "B", cfg: StatBuildConfig): void => {
+    if (!d) return;
+    const draft = buildBattleDraftFromDetail({
+      team,
+      speciesId,
+      formSuffix: curSuffix || undefined,
+      formIdentifier: curForm.identifier,
+      speciesIdentifier: d.species.identifier,
+      nameZh: d.species.name_zh,
+      level: cfg.level,
+      nature: cfg.nature,
+      evs: cfg.ev,
+      ivs: cfg.iv,
+    });
+    useWorkspace.getState().setPendingBattleDraft(draft);
+    navigate("#/battle");
+  };
+
   if (loading && !d) return <LoadingState />;
   if (!d)
     return (
@@ -197,7 +291,14 @@ export function NationalDetailPage({
           下一只 →
         </button>
         <span className="pkt-chip">全国图鉴</span>
+        <span className="dhub-kbd-hint">
+          <kbd className="dhub-kbd">←</kbd>
+          <kbd className="dhub-kbd">→</kbd>
+          切换上下只
+        </span>
       </div>
+
+      <GameContextBar speciesId={speciesId} dexList={d.dex_list} isNational curSuffix={curSuffix} />
 
       <FormStrip forms={d.forms} activeId={formId} onSelect={onFormChange} />
 
@@ -209,12 +310,22 @@ export function NationalDetailPage({
         curEv={curEv}
         caught={caught}
         onToggleCaught={() => void toggleCaught()}
+        onSendToCalc={(side) => handleSendToCalc(side, statCfg)}
+        onAddToBattle={(team) => handleAddToBattle(team, statCfg)}
       />
 
       {/* 双栏主体：左=种族值/能力值 + 相性，右=进化链 + 特性 */}
       <div className="nd-cols">
         <div className="nd-col">
-          <StatCalculatorCard id="nd-stats" baseStats={baseStats} natures={natures} />
+          <StatCalculatorCard
+            id="nd-stats"
+            baseStats={baseStats}
+            natures={natures}
+            value={statCfg}
+            onConfigChange={setStatCfg}
+            onSendToCalc={handleSendToCalc}
+            onAddToBattle={handleAddToBattle}
+          />
           <TypeEffectivenessCard id="nd-eff" types={curForm.types} />
         </div>
 

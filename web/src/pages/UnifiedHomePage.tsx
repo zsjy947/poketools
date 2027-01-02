@@ -1,153 +1,347 @@
-/**
- * 统一首页：三入口宫格（游戏中心 / 伤害计算器 / 模拟对战）。
- * monoline 图标规范：viewBox 24 / stroke 2 / round / fill none / currentColor。
- */
+import "./UnifiedHomePage.css";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { navigate } from "../lib/router";
+import { usePkt } from "../state/game";
 import { NATIONAL_DEX, stateCounts } from "../state/user";
+import { GAME_THEME_META, useWorkspace } from "../state/workspace";
+import { DATA_BACKUP_EVENT, storage, type StoredBattleRecord } from "../battle/storage";
+import { loadGames, type GameRow } from "../components/games";
+import { GameIcons, MonoIcon } from "../components/badges";
+import { PokeImg } from "../components/pokedex";
 
-function IconNational(): JSX.Element {
+const DEFAULT_HERO_GAME = "scarlet-violet";
+
+function CrownIcon(): JSX.Element {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="pkt-home-ic"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18" />
-      <path d="M12 3a14.5 14.5 0 0 1 0 18 14.5 14.5 0 0 1 0-18Z" />
+    <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M3 18h18l1.2-10.2-5.4 4.1L12 5l-4.8 6.9L1.8 7.8 3 18zm1 2.2h16v1.8H4v-1.8z" />
     </svg>
   );
 }
 
-function IconGames(): JSX.Element {
+export function CrownBadge({ className }: { className?: string | undefined }): JSX.Element {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="pkt-home-ic"
+    <span
+      className={"uhome-crown-badge" + (className ? ` ${className}` : "")}
+      title="全图鉴收集完成"
     >
-      <path d="M6 9h4M8 7v4" />
-      <circle cx="15.5" cy="8.5" r="1" />
-      <circle cx="18" cy="11" r="1" />
-      <path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.9A3.6 3.6 0 0 0 8 17.3l1-1.3h6l1 1.3a3.6 3.6 0 0 0 5-1.8l.9-4.9A4.7 4.7 0 0 0 17.3 5Z" />
-    </svg>
+      <CrownIcon />
+      <span>100% 全收集</span>
+    </span>
   );
 }
 
-function IconCalc(): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="pkt-home-ic"
-    >
-      <rect x="4" y="2.5" width="16" height="19" rx="2.5" />
-      <path d="M8 7h8" />
-      <path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
-    </svg>
-  );
-}
-
-function IconBattle(): JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="pkt-home-ic"
-    >
-      <path d="M3.5 3.5 14 14" />
-      <path d="m18.5 6.5-8 8-2.5-2.5 8-8 2.5 2.5Z" />
-      <path d="M6 18l-2.5 2.5" />
-      <path d="m4.5 15.5 4 4" />
-      <path d="m20.5 20.5-5.8-5.8" />
-      <path d="M14.8 12.2 12 15l-3-3 2.8-2.8" />
-    </svg>
-  );
+function formatShortTime(ts: number): string {
+  const d = new Date(ts);
+  if (!Number.isFinite(d.getTime())) return "未知时间";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 export function UnifiedHomePage(): JSX.Element {
-  const natCaught = stateCounts()[NATIONAL_DEX] || 0;
+  const lastGame = usePkt((s) => s.gameId);
+  const recentPokemon = useWorkspace((s) => s.recentPokemon);
+  const battleActive = useWorkspace((s) => s.battleActive);
+  const dataVersionTick = useWorkspace((s) => s.dataVersionTick);
+  const setPendingBattleNav = useWorkspace((s) => s.setPendingBattleNav);
+
+  const [games, setGames] = useState<GameRow[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>(() => stateCounts());
+  const [records, setRecords] = useState<StoredBattleRecord[]>(() =>
+    storage
+      .loadRecords()
+      .slice()
+      .sort((a, b) => b.playedAt - a.playedAt)
+      .slice(0, 3),
+  );
+
+  useEffect(() => {
+    let alive = true;
+    loadGames()
+      .then((list) => {
+        if (alive) setGames(list);
+      })
+      .catch(() => {
+        if (alive) setGames([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => {
+      setCounts(stateCounts());
+      setRecords(
+        storage
+          .loadRecords()
+          .slice()
+          .sort((a, b) => b.playedAt - a.playedAt)
+          .slice(0, 3),
+      );
+    };
+    refresh();
+    window.addEventListener(DATA_BACKUP_EVENT, refresh);
+    return () => {
+      window.removeEventListener(DATA_BACKUP_EVENT, refresh);
+    };
+  }, [dataVersionTick]);
+
+  const heroGameId = lastGame && lastGame in GAME_THEME_META ? lastGame : DEFAULT_HERO_GAME;
+  const heroMeta = GAME_THEME_META[heroGameId] ?? GAME_THEME_META["default"]!;
+  const heroGame = useMemo(
+    () => games.find((g) => g.id === heroGameId) ?? null,
+    [games, heroGameId],
+  );
+
+  const natCaught = counts[NATIONAL_DEX] || 0;
   const natPct = Math.round((natCaught / 1025) * 100);
-  const cards = [
-    {
-      key: "games",
-      title: "游戏中心",
-      desc: "五作图鉴 · 努力值 · 特化功能",
-      icon: <IconGames />,
-      go: "#/games",
-    },
-    {
-      key: "national",
-      title: "全国图鉴",
-      desc: `1025 物种全形态 · 已收集 ${natCaught} 只 (${natPct}%)`,
-      icon: <IconNational />,
-      go: "#/national",
-    },
-    {
-      key: "calc",
-      title: "伤害计算器",
-      desc: "现代公式 · 双向对算 · 场地状态",
-      icon: <IconCalc />,
-      go: "#/calc",
-    },
-    {
-      key: "battle",
-      title: "模拟对战",
-      desc: "单人操控双方 · 引擎级规则 · 离线可用",
-      icon: <IconBattle />,
-      go: "#/battle",
-    },
+
+  const heroStyle = {
+    "--hero-c1": heroMeta.primary,
+    "--hero-c2": heroMeta.secondary,
+  } as CSSProperties;
+
+  const gameProgress = (g: GameRow) => {
+    const total = g.dexes.reduce((a, d) => a + d.total, 0);
+    const caught = g.dexes.reduce((a, d) => a + (counts[d.id] || 0), 0);
+    const pct = total ? Math.round((caught / total) * 100) : 0;
+    const complete = total > 0 && caught >= total;
+    return { caught, total, pct, complete };
+  };
+
+  const quickTools = [
+    { label: "全国图鉴", icon: "dex", href: "#/national" },
+    { label: "伤害计算器", icon: "calc", href: "#/calc" },
+    { label: "模拟对战", icon: "battle", href: "#/battle" },
+    { label: "全局设置", icon: "settings", href: "#/settings" },
   ];
+
+  const openContinueBattle = () => {
+    setPendingBattleNav({ page: "battle", createdAt: Date.now() });
+    navigate("#/battle");
+  };
+
+  const openReplay = (recordId: string) => {
+    setPendingBattleNav({ page: "replay", recordId, createdAt: Date.now() });
+    navigate("#/battle");
+  };
+
   return (
-    <div className="page pkt-home">
-      <div className="pkt-home-hero">
+    <div className="uhome">
+      <section className="uhome-hero" style={heroStyle}>
         <img
-          className="pkt-home-hero-img"
+          className="uhome-hero-bg"
           src="/assets/home_hero.jpg"
-          alt="宝可梦工具助手"
-          onError={(e) => ((e.target as HTMLElement).style.display = "none")}
+          alt=""
+          onError={(e) => {
+            (e.target as HTMLElement).style.display = "none";
+          }}
         />
-        <div className="pkt-home-hero-overlay">
-          <h1>宝可梦工具助手</h1>
-          <p>剑盾 · 晶灿钻石/明亮珍珠 · 传说 阿尔宙斯 · 朱紫 · 传说 Z-A</p>
-        </div>
-      </div>
-      <div className="pkt-home-pill" onClick={() => navigate("#/national")}>
-        <span>全国图鉴总进度</span>
-        <b>{natCaught} / 1025</b>
-        <span className="pkt-home-pill-bar">
-          <span style={{ width: `${natPct}%` }} />
-        </span>
-        <span className="pkt-home-pill-pct">{natPct}%</span>
-      </div>
-      <div className="pkt-home-grid">
-        {cards.map((c) => (
+        <div className="uhome-hero-scrim">
+          <div className="uhome-hero-left">
+            <div className="uhome-hero-badge-row">
+              <span className="uhome-hero-logo-wrap">
+                <GameIcons gid={heroGameId} h={22} />
+              </span>
+              <span className="uhome-hero-eyebrow">
+                {heroGame ? `上次浏览：${heroGame.name_zh}` : heroMeta.name}
+              </span>
+            </div>
+            <h1 className="uhome-hero-title">宝可梦工具助手</h1>
+            <p className="uhome-hero-sub">
+              剑盾 · 晶灿钻石/明亮珍珠 · 传说 阿尔宙斯 · 朱紫 · 传说 Z-A
+            </p>
+            <div className="uhome-hero-actions">
+              <button
+                type="button"
+                className="uhome-cta"
+                onClick={() => navigate(`#/game/${heroGameId}/dex`)}
+              >
+                <MonoIcon name="dex" size={16} />
+                <span>继续上次图鉴</span>
+              </button>
+              <button type="button" className="uhome-cta-ghost" onClick={() => navigate("#/calc")}>
+                <MonoIcon name="calc" size={15} />
+                <span>伤害计算器</span>
+              </button>
+            </div>
+          </div>
+
           <button
-            key={c.key}
-            className={`pkt-home-card theme-${c.key}`}
-            onClick={() => navigate(c.go)}
+            type="button"
+            className="uhome-nat-card"
+            onClick={() => navigate("#/national")}
+            title="打开全国图鉴"
           >
-            <span className="pkt-home-ic-wrap">{c.icon}</span>
-            <span className="pkt-home-title">{c.title}</span>
-            <span className="pkt-home-desc muted">{c.desc}</span>
+            <div className="uhome-nat-top">
+              <span>全国图鉴总进度</span>
+              <MonoIcon name="chevronRight" size={14} />
+            </div>
+            <div className="uhome-nat-num">
+              <strong>{natCaught} / 1025</strong>
+              <span className="uhome-nat-pct">{natPct}%</span>
+            </div>
+            <div className="uhome-nat-track">
+              <span className="uhome-nat-fill" style={{ width: `${natPct}%` }} />
+            </div>
           </button>
-        ))}
+        </div>
+      </section>
+
+      <div className="uhome-grid">
+        <section className="uhome-panel" aria-label="五作全收集进度">
+          <div className="uhome-panel-head">
+            <h2 className="uhome-panel-title">
+              <MonoIcon name="games" size={17} />
+              <span>五作全收集进度</span>
+            </h2>
+            <button type="button" className="uhome-panel-link" onClick={() => navigate("#/games")}>
+              游戏中心 →
+            </button>
+          </div>
+          <div className="uhome-games-grid">
+            {games.map((g) => {
+              const prog = gameProgress(g);
+              const accent = GAME_THEME_META[g.id]?.primary ?? "var(--p1)";
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  className={"uhome-game-card" + (prog.complete ? " is-complete" : "")}
+                  style={{ "--g-accent": accent } as CSSProperties}
+                  onClick={() => navigate(`#/game/${g.id}/dex`)}
+                >
+                  <div className="uhome-game-top">
+                    <span className="uhome-game-logos">
+                      <GameIcons gid={g.id} h={28} />
+                    </span>
+                    {prog.complete && <CrownBadge />}
+                  </div>
+                  <div>
+                    <div className="uhome-game-name">{g.name_zh}</div>
+                    <div className="uhome-game-meta">
+                      {g.generation === 9 ? "第九世代" : "第八世代"} · {g.dexes.length} 个图鉴
+                    </div>
+                  </div>
+                  <div className="uhome-game-prog">
+                    <div className="uhome-game-prog-row">
+                      <span>
+                        {prog.caught} / {prog.total}
+                      </span>
+                      <strong>{prog.pct}%</strong>
+                    </div>
+                    <div className="uhome-game-prog-track">
+                      <span
+                        className="uhome-game-prog-fill"
+                        style={{ width: `${Math.min(100, prog.pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="uhome-rail">
+          <section className="uhome-panel" aria-label="最近浏览宝可梦">
+            <div className="uhome-panel-head">
+              <h2 className="uhome-panel-title">
+                <MonoIcon name="sparkles" size={16} />
+                <span>最近浏览宝可梦</span>
+              </h2>
+            </div>
+            {recentPokemon.length === 0 ? (
+              <div className="uhome-empty">还没有浏览记录，打开任意宝可梦详情页即可快速回看。</div>
+            ) : (
+              <div className="uhome-recent-grid">
+                {recentPokemon.slice(0, 8).map((item) => {
+                  const href = item.national
+                    ? `#/pokemon/${item.speciesId}?national=1`
+                    : item.gameId
+                      ? `#/pokemon/${item.speciesId}?game=${encodeURIComponent(item.gameId)}`
+                      : `#/pokemon/${item.speciesId}?national=1`;
+                  return (
+                    <button
+                      key={`${item.speciesId}-${item.formId}`}
+                      type="button"
+                      className="uhome-recent-item"
+                      onClick={() => navigate(href)}
+                      title={`${item.nameZh} #${String(item.speciesId).padStart(4, "0")}`}
+                    >
+                      <PokeImg formId={item.formId} size={46} />
+                      <span className="uhome-recent-id">
+                        #{String(item.speciesId).padStart(4, "0")}
+                      </span>
+                      <span className="uhome-recent-name">{item.nameZh}</span>
+                      {item.national && <span className="uhome-recent-tag">全国</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="uhome-panel" aria-label="最近对局与快捷工具">
+            <div className="uhome-panel-head">
+              <h2 className="uhome-panel-title">
+                <MonoIcon name="battle" size={16} />
+                <span>最近对局与快捷工具</span>
+              </h2>
+            </div>
+
+            {battleActive && (
+              <button type="button" className="uhome-live-banner" onClick={openContinueBattle}>
+                <span className="uhome-live-left">
+                  <span className="uhome-live-dot" aria-hidden="true" />
+                  <span>对局进行中 · 继续对战</span>
+                </span>
+                <MonoIcon name="chevronRight" size={15} />
+              </button>
+            )}
+
+            {records.length === 0 ? (
+              <div className="uhome-empty" style={{ marginBottom: 12 }}>
+                暂无对局记录，前往模拟对战开始第一场对决。
+              </div>
+            ) : (
+              <div className="uhome-records">
+                {records.map((rec) => (
+                  <div key={rec.id} className="uhome-rec-row">
+                    <div className="uhome-rec-info">
+                      <div className="uhome-rec-winner">胜者：{rec.winner || "未分胜负"}</div>
+                      <div className="uhome-rec-meta">
+                        {rec.turns} 回合 · {formatShortTime(rec.playedAt)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="uhome-rec-replay"
+                      onClick={() => openReplay(rec.id)}
+                    >
+                      回放
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="uhome-tools-grid">
+              {quickTools.map((t) => (
+                <button
+                  key={t.href}
+                  type="button"
+                  className="uhome-tool-btn"
+                  onClick={() => navigate(t.href)}
+                >
+                  <MonoIcon name={t.icon} size={15} />
+                  <span>{t.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

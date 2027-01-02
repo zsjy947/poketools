@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { TypeBadge } from "../../components/badges";
 import { PokeImg, EvBadges } from "../../components/pokedex";
 import { genderRatioText } from "../../components/format";
+import { Button, Popover } from "../../components/ui";
 
 export function DetailHeroCard({
   variant,
@@ -13,6 +14,8 @@ export function DetailHeroCard({
   caught,
   onToggleCaught,
   extraFooter,
+  onSendToCalc,
+  onAddToBattle,
 }: {
   variant: "regional" | "national";
   id: string;
@@ -22,6 +25,8 @@ export function DetailHeroCard({
   caught?: boolean;
   onToggleCaught?: () => void;
   extraFooter?: ReactNode;
+  onSendToCalc?: ((side: "atk" | "dfd") => void) | undefined;
+  onAddToBattle?: ((team: "A" | "B") => void) | undefined;
 }): JSX.Element {
   const firstType = String(curForm?.types || "")
     .split(",")
@@ -98,6 +103,86 @@ export function DetailHeroCard({
           </span>
         </div>
         {extraFooter}
+        {(onSendToCalc || onAddToBattle) && (
+          <div className="dhub-hero-actions">
+            {onSendToCalc && (
+              <Popover
+                ariaLabel="发往伤害计算器"
+                trigger={
+                  <Button size="sm" variant="secondary">
+                    发往伤害计算器 ▾
+                  </Button>
+                }
+              >
+                {(close) => (
+                  <div className="dhub-pop-menu">
+                    <div className="dhub-pop-title">选择计算器位置</div>
+                    <button
+                      type="button"
+                      className="dhub-pop-item"
+                      onClick={() => {
+                        close();
+                        onSendToCalc("atk");
+                      }}
+                    >
+                      <span>左侧（攻击方）</span>
+                      <span className="dhub-pop-sub">A</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="dhub-pop-item"
+                      onClick={() => {
+                        close();
+                        onSendToCalc("dfd");
+                      }}
+                    >
+                      <span>右侧（防守方）</span>
+                      <span className="dhub-pop-sub">D</span>
+                    </button>
+                  </div>
+                )}
+              </Popover>
+            )}
+            {onAddToBattle && (
+              <Popover
+                ariaLabel="加入模拟对战队伍"
+                trigger={
+                  <Button size="sm" variant="default">
+                    加入模拟对战队伍 ▾
+                  </Button>
+                }
+              >
+                {(close) => (
+                  <div className="dhub-pop-menu">
+                    <div className="dhub-pop-title">选择对战阵营</div>
+                    <button
+                      type="button"
+                      className="dhub-pop-item"
+                      onClick={() => {
+                        close();
+                        onAddToBattle("A");
+                      }}
+                    >
+                      <span>阵营 A</span>
+                      <span className="dhub-pop-sub">队伍 1</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="dhub-pop-item"
+                      onClick={() => {
+                        close();
+                        onAddToBattle("B");
+                      }}
+                    >
+                      <span>阵营 B</span>
+                      <span className="dhub-pop-sub">队伍 2</span>
+                    </button>
+                  </div>
+                )}
+              </Popover>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

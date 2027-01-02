@@ -20,6 +20,8 @@ import {
   isGmaxForm,
   isMegaForm,
   loadSpeciesInto,
+  pickDefaultAbility,
+  syncFormDerived,
   warmMeta,
   zCrystalFor,
 } from "./calc/model";
@@ -28,6 +30,8 @@ import { SideEditor } from "./calc/SideEditor";
 import { FieldPanel } from "./calc/FieldPanel";
 import { SideStatusCol } from "./calc/SideStatusCol";
 import { useIsMobile } from "../lib/useIsMobile";
+import { useWorkspace, type PendingCalcDraft } from "../state/workspace";
+import { normalizeEvs, normalizeIvs, normalizeNatureForCalc } from "../state/draft-bridge";
 
 export function CalcPage(): JSX.Element {
   const [A, setA] = useState<SideState>(blankSide);
@@ -164,15 +168,70 @@ export function CalcPage(): JSX.Element {
     }
   }, []);
 
-  /* 初始化装载双方 */
+  /* 初始化装载双方（优先消费启动前已写入的 pendingCalcDraft，避免默认 445/143 闪回覆盖） */
+  const pendingCalcDraft = useWorkspace((s) => s.pendingCalcDraft);
   const bootRef = useRef(false);
+  const bootDoneRef = useRef(false);
+  const consumedDraftAtRef = useRef<number | null>(null);
+
+  const loadSideWithDraft = useCallback(
+    async (draft: PendingCalcDraft, fallbackBase: () => SideState): Promise<SideState> => {
+      const next = await loadSpeciesInto(() => {}, fallbackBase, draft.speciesId);
+      await warmMeta("species");
+      const names = Object.fromEntries((_metaCache.species || []).map((x) => [x.id, x.name_zh]));
+      next.nameZh = next.nameZh || names[next.speciesId!] || "";
+      if (draft.formId !== undefined) {
+        const form = next.forms.find((x) => x.id === draft.formId);
+        if (form) {
+          next.formId = form.id;
+          pickDefaultAbility(next, form);
+          syncFormDerived(next);
+        }
+      }
+      if (draft.level !== undefined && Number.isFinite(draft.level)) {
+        next.level = Math.max(1, Math.min(100, Math.round(draft.level)));
+      }
+      if (draft.nature !== undefined) {
+        next.nature = normalizeNatureForCalc(draft.nature);
+      }
+      if (draft.evs !== undefined) {
+        next.evs = normalizeEvs(draft.evs);
+      }
+      if (draft.ivs !== undefined) {
+        next.ivs = normalizeIvs(draft.ivs);
+      }
+      if (draft.ability) {
+        next.ability = draft.ability;
+      }
+      if (draft.item !== undefined) {
+        next.item = draft.item;
+      }
+      return next;
+    },
+    [],
+  );
+
   useEffect(() => {
     if (bootRef.current) return;
     bootRef.current = true;
     void (async () => {
+      const initDraft = useWorkspace.getState().pendingCalcDraft;
+      if (initDraft) consumedDraftAtRef.current = initDraft.createdAt;
       const [aNew, dNew] = await Promise.all([
-        loadSpeciesInto(setA, () => stateRef.current.A, 445),
-        loadSpeciesInto(setD, () => stateRef.current.D, 143),
+        initDraft?.side === "atk"
+          ? loadSideWithDraft(initDraft, () => stateRef.current.A)
+          : loadSpeciesInto(
+              () => {},
+              () => stateRef.current.A,
+              445,
+            ),
+        initDraft?.side === "dfd"
+          ? loadSideWithDraft(initDraft, () => stateRef.current.D)
+          : loadSpeciesInto(
+              () => {},
+              () => stateRef.current.D,
+              143,
+            ),
       ]);
       await warmMeta("species");
       const names = Object.fromEntries((_metaCache.species || []).map((x) => [x.id, x.name_zh]));
@@ -182,9 +241,43 @@ export function CalcPage(): JSX.Element {
       stateRef.current = { A: aNew, D: dNew, field: stateRef.current.field };
       setA(aNew); /* 同一对象引用：atkSide === A 的侧判定依赖标识 */
       setD(dNew);
+      if (initDraft) {
+        useWorkspace.getState().setPendingCalcDraft(null);
+        setAtkWhich(initDraft.side === "atk" ? "A" : "D");
+        const sideLabel = initDraft.side === "atk" ? "左侧（攻击方）" : "右侧（防守方）";
+        const monName = initDraft.side === "atk" ? aNew.nameZh : dNew.nameZh;
+        toast(`已带入「${monName || "#" + initDraft.speciesId}」到${sideLabel}`, "success");
+      }
+      bootDoneRef.current = true;
       recalcAll(); /* U10：首算跳过防抖 */
     })();
-  }, [recalcAll]);
+  }, [loadSideWithDraft, recalcAll]);
+
+  /* keep-alive 二次进入：响应新的 pendingCalcDraft */
+  useEffect(() => {
+    if (!pendingCalcDraft || !bootDoneRef.current) return;
+    if (consumedDraftAtRef.current === pendingCalcDraft.createdAt) return;
+    const draft = pendingCalcDraft;
+    consumedDraftAtRef.current = draft.createdAt;
+    void (async () => {
+      const next = await loadSideWithDraft(draft, () =>
+        draft.side === "atk" ? stateRef.current.A : stateRef.current.D,
+      );
+      if (draft.side === "atk") {
+        stateRef.current = { ...stateRef.current, A: next };
+        setA(next);
+        setAtkWhich("A");
+      } else {
+        stateRef.current = { ...stateRef.current, D: next };
+        setD(next);
+        setAtkWhich("D");
+      }
+      useWorkspace.getState().setPendingCalcDraft(null);
+      const sideLabel = draft.side === "atk" ? "左侧（攻击方）" : "右侧（防守方）";
+      toast(`已带入「${next.nameZh || "#" + draft.speciesId}」到${sideLabel}`, "success");
+      recalcAll();
+    })();
+  }, [pendingCalcDraft, loadSideWithDraft, recalcAll]);
 
   /* ---- 结果派生 ---- */
   const atkSide = atkWhich === "A" ? A : atkWhich === "D" ? D : null;

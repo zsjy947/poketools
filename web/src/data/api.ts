@@ -69,6 +69,8 @@ export interface DexEntryRow {
   types: string;
   form_id: number;
   caught: boolean;
+  bst?: number | undefined;
+  get_hint?: string | undefined;
 }
 
 export interface DexResponse {

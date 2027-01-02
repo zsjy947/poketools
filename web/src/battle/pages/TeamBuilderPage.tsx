@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../store";
+import { useWorkspace } from "../../state/workspace";
+import {
+  normalizeEvs,
+  normalizeIvs,
+  normalizeNatureForBattle,
+  pokeApiIdentifierToShowdownId,
+} from "../../state/draft-bridge";
 import {
   abilityList,
   abilityView,
@@ -59,6 +66,84 @@ export function TeamBuilderPage(): JSX.Element {
   const team = teams[slot];
   const current = team.sets[editing] ?? null;
   const defaultLevel = format?.level ?? 50;
+  const pendingBattleDraft = useWorkspace((s) => s.pendingBattleDraft);
+  const consumedDraftAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!pendingBattleDraft || !format) return;
+    if (consumedDraftAtRef.current === pendingBattleDraft.createdAt) return;
+    const draft = pendingBattleDraft;
+    consumedDraftAtRef.current = draft.createdAt;
+    useWorkspace.getState().setPendingBattleDraft(null);
+
+    const candidateId = pokeApiIdentifierToShowdownId(
+      draft.formIdentifier || "",
+      draft.speciesIdentifier,
+    );
+    let rawSp = dex.species.get(candidateId);
+    let fallbackUsed = false;
+    if (!rawSp.exists || rawSp.battleOnly) {
+      const baseId = pokeApiIdentifierToShowdownId(
+        draft.speciesIdentifier || "",
+        draft.speciesIdentifier,
+      );
+      const baseRaw = dex.species.get(baseId);
+      if (baseRaw.exists && !baseRaw.battleOnly) {
+        rawSp = baseRaw;
+        fallbackUsed = baseRaw.id !== candidateId;
+      }
+    }
+    if (!rawSp.exists || rawSp.battleOnly) {
+      toast(`当前赛制引擎未收录「${draft.nameZh || candidateId}」`, "warning");
+      return;
+    }
+
+    const level =
+      draft.level !== undefined && Number.isFinite(draft.level)
+        ? Math.max(1, Math.min(100, Math.round(draft.level)))
+        : format.level;
+    const baseSet = blankSet(rawSp.id, level);
+    const evs = normalizeEvs(draft.evs);
+    const ivs = normalizeIvs(draft.ivs);
+    const view = speciesView(dex, rawSp.id);
+    const firstAbility = view?.abilities[0] ?? baseSet.ability;
+    const nextSet: PokemonSet = {
+      ...baseSet,
+      nature: normalizeNatureForBattle(draft.nature),
+      ability: firstAbility,
+      evs: {
+        hp: evs.hp ?? 0,
+        atk: evs.atk ?? 0,
+        def: evs.def ?? 0,
+        spa: evs.spa ?? 0,
+        spd: evs.spd ?? 0,
+        spe: evs.spe ?? 0,
+      },
+      ivs: {
+        hp: ivs.hp ?? 31,
+        atk: ivs.atk ?? 31,
+        def: ivs.def ?? 31,
+        spa: ivs.spa ?? 31,
+        spd: ivs.spd ?? 31,
+        spe: ivs.spe ?? 31,
+      },
+    };
+
+    const targetSets = useApp.getState().teams[draft.team].sets;
+    setSlot(draft.team);
+    if (targetSets.length >= 6) {
+      toast(`阵营 ${draft.team} 已满 6 只，请先移除一只后再添加`, "warning");
+      return;
+    }
+    setTeam(draft.team, [...targetSets, nextSet]);
+    setEditing(targetSets.length);
+    const label = speciesLabel(dex, rawSp.id);
+    if (fallbackUsed) {
+      toast(`该形态不可直接入队，已回退为基础形态「${label}」加入阵营 ${draft.team}`, "warning");
+    } else {
+      toast(`已将「${label}」加入阵营 ${draft.team}`, "success");
+    }
+  }, [pendingBattleDraft, format, dex, setTeam]);
 
   useEffect(() => {
     void (async () => {

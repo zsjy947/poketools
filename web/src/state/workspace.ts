@@ -27,6 +27,7 @@ export interface PendingCalcDraft {
   level?: number | undefined;
   nature?: string | undefined;
   evs?: Record<string, number> | undefined;
+  ivs?: Record<string, number> | undefined;
   ability?: string | undefined;
   item?: string | undefined;
   moves?: string[] | undefined;
@@ -37,9 +38,19 @@ export interface PendingBattleDraft {
   team: "A" | "B";
   speciesId: number;
   formSuffix?: string | undefined;
+  formIdentifier?: string | undefined;
+  speciesIdentifier?: string | undefined;
+  nameZh?: string | undefined;
   level?: number | undefined;
   nature?: string | undefined;
   evs?: Record<string, number> | undefined;
+  ivs?: Record<string, number> | undefined;
+  createdAt: number;
+}
+
+export interface PendingBattleNav {
+  page: "battle" | "replay" | "team";
+  recordId?: string | undefined;
   createdAt: number;
 }
 
@@ -212,6 +223,7 @@ export interface WorkspaceState extends WorkspacePrefs {
   battleActive: boolean;
   pendingCalcDraft: PendingCalcDraft | null;
   pendingBattleDraft: PendingBattleDraft | null;
+  pendingBattleNav: PendingBattleNav | null;
   dataVersionTick: number;
 
   setThemeMode: (mode: ThemeMode) => void;
@@ -228,6 +240,7 @@ export interface WorkspaceState extends WorkspacePrefs {
   clearRecentPokemon: () => void;
   setPendingCalcDraft: (draft: PendingCalcDraft | null) => void;
   setPendingBattleDraft: (draft: PendingBattleDraft | null) => void;
+  setPendingBattleNav: (nav: PendingBattleNav | null) => void;
   setBattleActive: (active: boolean) => void;
   bumpDataVersion: () => void;
   reloadWorkspaceFromStorage: () => void;
@@ -246,6 +259,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     battleActive: false,
     pendingCalcDraft: null,
     pendingBattleDraft: null,
+    pendingBattleNav: null,
     dataVersionTick: 0,
 
     setThemeMode: (mode) => updatePrefs({ themeMode: mode }),
@@ -288,6 +302,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     setPendingCalcDraft: (draft) => set({ pendingCalcDraft: draft }),
 
     setPendingBattleDraft: (draft) => set({ pendingBattleDraft: draft }),
+
+    setPendingBattleNav: (nav) => set({ pendingBattleNav: nav }),
 
     setBattleActive: (active) => set({ battleActive: active }),
 

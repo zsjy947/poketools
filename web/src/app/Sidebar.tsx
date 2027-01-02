@@ -25,9 +25,27 @@ function PokeballEmblem(): JSX.Element {
       fill="none"
       aria-hidden="true"
     >
-      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2" />
-      <path d="M2.5 12h6.2M15.3 12h6.2" stroke="currentColor" strokeWidth="2" />
-      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M2.5 12a9.5 9.5 0 0 1 19 0h-6.3a3.2 3.2 0 0 0-6.4 0z"
+        fill="currentColor"
+        fillOpacity={0.22}
+      />
+      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth={1.85} />
+      <path
+        d="M2.5 12h6.3M15.2 12h6.3"
+        stroke="currentColor"
+        strokeWidth={1.85}
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth={1.85} />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+      <path
+        d="M6.4 8.2a6.4 6.4 0 0 1 3.4-2.4"
+        stroke="currentColor"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        opacity={0.75}
+      />
     </svg>
   );
 }

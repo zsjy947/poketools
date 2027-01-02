@@ -235,10 +235,15 @@ function EvoNode({
       <div
         className={"evo-node" + (isCur ? " cur" : "")}
         onClick={() => {
-          const params = [`game=${gameId || ""}`];
-          if (node.form_suffix) params.push(`form=${encodeURIComponent(node.form_suffix)}`);
+          const params: string[] = [];
+          if (gameId) params.push(`game=${encodeURIComponent(gameId)}`);
+          if (node.form_suffix) {
+            params.push(`form=${encodeURIComponent(node.form_suffix)}`);
+          } else if (extraQuery && /(?:^|&)dex=/.test(extraQuery)) {
+            params.push("form=base");
+          }
           if (extraQuery) params.push(extraQuery);
-          location.hash = `#/pokemon/${nodeSpeciesId}?${params.join("&")}`;
+          location.hash = `#/pokemon/${nodeSpeciesId}${params.length ? "?" + params.join("&") : ""}`;
         }}
       >
         <PokeImg formId={node.form_id} size={64} />

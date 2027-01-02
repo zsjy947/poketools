@@ -1,0 +1,231 @@
+/* 详情页中枢样式（.dhub-* 前缀 + 招式工具条暗色优化）
+ * 严格使用主题 tokens，兼容亮/暗双模式与 Chromium 83，零 :has() / :focus-visible / :where() / color-mix() */
+
+.dhub-ctx-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.dhub-ctx-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dhub-ctx-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.dhub-ctx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.14s,
+    border-color 0.14s,
+    color 0.14s;
+}
+
+.dhub-ctx-pill:hover {
+  background: var(--surface-3);
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+
+.dhub-ctx-pill.is-active {
+  background: var(--p1-bg);
+  border-color: var(--p1-border);
+  color: var(--p1);
+  font-weight: 600;
+}
+
+.dhub-ctx-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dhub-ctx-dot-nat {
+  background: var(--game-accent-grad, var(--p1));
+}
+
+/* 英雄卡联动按钮行 */
+.dhub-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.dhub-pop-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 168px;
+  padding: 4px;
+}
+
+.dhub-pop-title {
+  padding: 4px 8px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2px;
+}
+
+.dhub-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+.dhub-pop-item:hover {
+  background: var(--p1-bg);
+  color: var(--p1);
+}
+
+.dhub-pop-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 能力值计算卡底部联动操作栏 */
+.dhub-sc-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.dhub-sc-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dhub-sc-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.dhub-sc-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line-2);
+  margin: 0 2px;
+}
+
+.dhub-kbd-hint {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dhub-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* 招式工具栏亮/暗双模式精致化 */
+#sec-moves .moves-toolbar {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+
+#sec-moves .moves-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+#sec-moves .pkt-select {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+
+#sec-moves .pkt-search-wrap {
+  background: var(--surface);
+  border-color: var(--line-2);
+}
+
+@media (max-width: 640px) {
+  .dhub-ctx-bar {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  .dhub-ctx-label {
+    display: none;
+  }
+  .dhub-sc-sep {
+    display: none;
+  }
+  .dhub-kbd-hint {
+    display: none;
+  }
+}

@@ -98,6 +98,7 @@ export function MovesSection({
               <select
                 className="pkt-select"
                 style={{ width: 108 }}
+                aria-label="筛选招式属性"
                 value={moveType}
                 onChange={(e) => setMoveType(e.target.value)}
               >

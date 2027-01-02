@@ -4,6 +4,8 @@ import type { ErrorInfo, ReactNode } from "react";
 import { parseHash } from "../lib/router";
 import { useBackHandler } from "../components/dialog";
 import { useWorkspace } from "../state/workspace";
+import { FORMAT_CATALOG } from "../data/formats";
+import { toast } from "../components/toast";
 import { BATTLE_SETTINGS_EVENT, DATA_BACKUP_EVENT, storage } from "./storage";
 import { useApp, hydrateTeams } from "./store";
 import { HomePage } from "./pages/HomePage";
@@ -58,6 +60,8 @@ export function BattleApp(): JSX.Element {
   const go = useApp((s) => s.go);
   const session = useApp((s) => s.session);
   const format = useApp((s) => s.format);
+  const pendingBattleNav = useWorkspace((s) => s.pendingBattleNav);
+  const pendingBattleDraft = useWorkspace((s) => s.pendingBattleDraft);
 
   useEffect(() => {
     hydrateTeams();
@@ -89,6 +93,48 @@ export function BattleApp(): JSX.Element {
       window.removeEventListener(DATA_BACKUP_EVENT, onDataChanged);
     };
   }, []);
+
+  // 响应工作区跨页跳转指令（回放 / 继续对战 / 队伍编辑）
+  useEffect(() => {
+    if (!pendingBattleNav) return;
+    const nav = pendingBattleNav;
+    useWorkspace.getState().setPendingBattleNav(null);
+    const app = useApp.getState();
+    if (nav.page === "replay") {
+      app.loadRecords();
+      const rec = useApp.getState().records.find((r) => r.id === nav.recordId);
+      if (rec) {
+        app.openReplay(rec);
+      } else {
+        toast("未找到对应对局记录，可能已被删除", "warning");
+      }
+      return;
+    }
+    if (nav.page === "battle") {
+      if (app.session) {
+        app.go("battle");
+      } else {
+        toast("当前没有进行中的对局", "warning");
+      }
+      return;
+    }
+    if (nav.page === "team") {
+      if (!app.format && FORMAT_CATALOG[0]) {
+        app.setFormat(FORMAT_CATALOG[0]);
+      }
+      app.go("team");
+    }
+  }, [pendingBattleNav]);
+
+  // 收到详情页发来的入队草稿时确保已选默认赛制并切到队伍编辑页
+  useEffect(() => {
+    if (!pendingBattleDraft) return;
+    const app = useApp.getState();
+    if (!app.format && FORMAT_CATALOG[0]) {
+      app.setFormat(FORMAT_CATALOG[0]);
+    }
+    app.go("team");
+  }, [pendingBattleDraft]);
 
   /* 安卓返回键协同：仅在 #/battle 激活且无上层弹层时，将对战子页逐级回退至对战主页 */
   useBackHandler(() => {

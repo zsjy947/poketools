@@ -1,41 +1,60 @@
 /* Monoline 图标、游戏商标图标与属性/招式分类徽章（自 components/shared.tsx 拆出） */
 
-/* ---- Monoline 图标（viewBox 24 / stroke 2 / round / fill none / currentColor） ---- */
+/* ---- Monoline 图标（viewBox 24 / stroke 1.85 / round / fill none / currentColor） ---- */
 const MONO_ICONS: Record<string, string> = {
   dex:
-    '<path d="M12 7C10 5.4 7.2 4.8 4 4.8v13.4c3.2 0 6 .6 8 2.2 2-1.6 4.8-2.2 8-2.2V4.8c-3.2 0-6 .6-8 2.2z"/>' +
-    '<path d="M12 7v13.4"/><circle cx="12" cy="12.6" r="1.6"/>',
+    '<path d="M12 6.8C10 5.1 7.2 4.5 4 4.5a1 1 0 0 0-1 1v12.8a1 1 0 0 0 1 1c3.2 0 6 .6 8 2.2 2-1.6 4.8-2.2 8-2.2a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1c-3.2 0-6 .6-8 2.3z"/>' +
+    '<path d="M12 6.8v3.6M12 14.4v7.1"/><circle cx="12" cy="12.4" r="2"/>',
   ev:
-    '<path d="M4 20.2h16"/><rect x="5" y="13.6" width="3.6" height="6.6" rx="1"/>' +
-    '<rect x="10.2" y="9.6" width="3.6" height="10.6" rx="1"/>' +
-    '<rect x="15.4" y="5.6" width="3.6" height="14.6" rx="1"/>',
+    '<path d="M3.5 20h17"/><rect x="5" y="13" width="3.5" height="7" rx="1"/>' +
+    '<rect x="10.25" y="9" width="3.5" height="11" rx="1"/>' +
+    '<rect x="15.5" y="4.5" width="3.5" height="15.5" rx="1"/>',
   sandwich:
-    '<rect x="4" y="4.8" width="16" height="4.6" rx="2.3"/>' +
-    '<rect x="5.6" y="10.8" width="12.8" height="2.8" rx="1.4"/>' +
-    '<rect x="4" y="15" width="16" height="4.6" rx="2.3"/>',
+    '<path d="M3.5 9.5C3.5 6.8 7.3 5 12 5s8.5 1.8 8.5 4.5H3.5z"/>' +
+    '<path d="M4.5 12.8c1.2-.8 2.4.8 3.6 0s2.4.8 3.6 0 2.4.8 3.6 0 2.4.8 3.6 0"/>' +
+    '<path d="M4 15.8h16v1.4a2.3 2.3 0 0 1-2.3 2.3H6.3A2.3 2.3 0 0 1 4 17.2v-1.4z"/>',
   donut:
-    '<circle cx="12" cy="12.6" r="8.4"/><circle cx="12" cy="12.6" r="3.2"/>' +
-    '<path d="M6.6 8.4a6.6 6.6 0 0 1 10.8 0"/>',
+    '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>' +
+    '<path d="M4.2 10.5c1.5 1.4 3.2 1.2 4.3 0M15.5 10.5c1.1 1.2 2.8 1.4 4.3 0"/>' +
+    '<circle cx="9" cy="7.2" r=".7" fill="currentColor" stroke="none"/>' +
+    '<circle cx="14.5" cy="6.8" r=".7" fill="currentColor" stroke="none"/>' +
+    '<circle cx="16.8" cy="9.2" r=".7" fill="currentColor" stroke="none"/>',
   curry:
-    '<path d="M4 10.2h16v2.8a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/>' +
-    '<path d="M1.8 10.2h2.8M19.4 10.2h2.8"/><path d="M9.4 4.2c.7.7.7 1.6 0 2.3M13.6 4.2c.7.7.7 1.6 0 2.3M11.5 2.6v1.2"/>',
+    '<path d="M4.5 11h15v2.5a6.5 6.5 0 0 1-6.5 6.5h-2a6.5 6.5 0 0 1-6.5-6.5V11z"/>' +
+    '<path d="M2 11h2.5M19.5 11H22"/>' +
+    '<path d="M8.8 7.8c0-1.2 1.2-1.4 1.2-2.6M12 7.8c0-1.2 1.2-1.4 1.2-2.6M15.2 7.8c0-1.2 1.2-1.4 1.2-2.6"/>',
   calc:
-    '<rect x="5" y="3" width="14" height="18" rx="2"/>' +
-    '<rect x="7.6" y="5.6" width="8.8" height="3.4" rx="0.8"/>' +
-    '<path d="M8.8 13.2v.01M15.2 13.2v.01M8.8 17.4v.01M15.2 17.4v.01"/>',
-  /* U1：完整交叉双剑（护手/剑柄/双刃交叉，密度对齐 games/calc） */
+    '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/>' +
+    '<rect x="7.5" y="5.5" width="9" height="3.8" rx="1"/>' +
+    '<path d="M8.2 13h.01M12 13h.01M15.8 13h.01M8.2 16.5h.01M12 16.5h.01"/>' +
+    '<path d="M15.8 15.6v2.6"/>',
+  /* 对称交叉双剑（纯线性 20×20 构图） */
   battle:
-    '<path d="M4.2 3.2 5.6 3l10.9 10.9 2.3-2.3 2 2-2.2 2.2 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-2-2 2.3-2.3L4.4 4.6z" fill="currentColor" stroke="none"/>' +
-    '<path d="M3.2 19.8l3.2-3.2M6.4 16.6l1.8 1.8"/>',
+    '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/>' +
+    '<path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>' +
+    '<path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/>' +
+    '<path d="M9.5 11.5 6.5 14.5"/><path d="M12.5 14.5 9.5 17.5"/>' +
+    '<path d="M5 13l6 6"/><path d="M8 16l-4 4"/><path d="M3 19l2 2"/>',
   games:
-    '<rect x="2.6" y="7.2" width="18.8" height="10.4" rx="5.2"/>' +
-    '<path d="M7.2 10.2v4.2M5.1 12.3h4.2"/><path d="M15.4 10.8v.01M17.6 13.6v.01"/>',
-  home: '<path d="M3.8 11.2L12 4l8.2 7.2"/><path d="M5.8 9.6V20h12.4V9.6"/><path d="M10 20v-5.4h4V20"/>',
+    '<path d="M6.8 6.5h10.4a4.5 4.5 0 0 1 4.4 3.7l.7 4.2a3.3 3.3 0 0 1-5.6 2.8l-1.5-1.4H8.8l-1.5 1.4a3.3 3.3 0 0 1-5.6-2.8l.7-4.2a4.5 4.5 0 0 1 4.4-3.7z"/>' +
+    '<path d="M8 10v3.6M6.2 11.8h3.6"/>' +
+    '<circle cx="15.5" cy="10.8" r=".8" fill="currentColor" stroke="none"/>' +
+    '<circle cx="17.5" cy="12.8" r=".8" fill="currentColor" stroke="none"/>',
+  home:
+    '<path d="M3.5 10.8 12 3.8l8.5 7"/>' +
+    '<path d="M5.5 9.5V19a1.8 1.8 0 0 0 1.8 1.8h9.4A1.8 1.8 0 0 0 18.5 19V9.5"/>' +
+    '<path d="M9.8 20.8v-5.2a2.2 2.2 0 0 1 4.4 0v5.2"/>',
   back: '<path d="M19 12H5"/><path d="M11 5.4L4.4 12l6.6 6.6"/>',
   forward: '<path d="M5 12h14"/><path d="M13 5.4L19.6 12 13 18.6"/>',
   settings:
     '<circle cx="12" cy="12" r="3"/>' +
     '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  move: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  ability: '<path d="M12 2.5l2.3 6.3 6.2 2.2-6.2 2.2L12 19.5l-2.3-6.3L3.5 11l6.2-2.2z"/>',
+  item:
+    '<path d="M6.2 8h11.6l1 12.2a1.2 1.2 0 0 1-1.2 1.3H6.4a1.2 1.2 0 0 1-1.2-1.3z"/>' +
+    '<path d="M9 8V6.2a3 3 0 0 1 6 0V8"/>' +
+    '<path d="M9.5 12.5h5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
   sun:
     '<circle cx="12" cy="12" r="4"/>' +
@@ -78,7 +97,7 @@ export function MonoIcon({ name, size = 22 }: { name: string; size?: number }): 
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.85}
       strokeLinecap="round"
       strokeLinejoin="round"
       dangerouslySetInnerHTML={{ __html: MONO_ICONS[name] || "" }}
