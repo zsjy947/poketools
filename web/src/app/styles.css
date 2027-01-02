@@ -535,19 +535,28 @@ body {
   display: none;
 }
 
+.sb-game-popover {
+  width: 100%;
+}
 .sb-game-menu {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 272px;
-  max-width: calc(100vw - 24px);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.sb-game-menu.ui-popover__panel--portal {
+  width: 208px;
+  max-width: calc(100vw - 84px);
 }
 .sb-game-opt {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   width: 100%;
-  padding: 7px 10px;
+  padding: 6px 7px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;

@@ -164,7 +164,8 @@ export function Sidebar({
 
           <div className="sb-section-label">当前游戏</div>
           <Popover
-            portal
+            portal={collapsed}
+            className="sb-game-popover"
             open={switcherOpen}
             onOpenChange={(next) => {
               setSwitcherOpen(next);
@@ -240,9 +241,6 @@ export function Sidebar({
                         <span className="sb-game-opt-info">
                           <span className="sb-game-opt-row">
                             <span className="sb-game-opt-name">{g.name_zh}</span>
-                            <span className="sb-game-opt-cnt">
-                              {prog.caught}/{prog.total}
-                            </span>
                           </span>
                           <span className="game-prog-track compact">
                             <span className="game-prog-fill" style={{ width: `${prog.pct}%` }} />
