@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PokemonSet } from "../src/engine-adapter";
 import {
   applyEvTemplate,
+  computeMonDefenseGroups,
   computeTeamCoverage,
   COVERAGE_TYPES,
   defensiveMultiplier,
@@ -82,6 +83,13 @@ describe("defensiveMultiplier 与特性修正", () => {
     });
     expect(defensiveMultiplier(["虫", "幽灵"], "火", "wonderguard").mult).toBe(2);
   });
+
+  it("锁定 Gen 9 容易误写的中性 1× 相性（火→妖精 / 冰→妖精 / 格斗→龙 / 超能力→幽灵）", () => {
+    expect(defensiveMultiplier(["妖精"], "火", "").mult).toBe(1);
+    expect(defensiveMultiplier(["妖精"], "冰", "").mult).toBe(1);
+    expect(defensiveMultiplier(["龙"], "格斗", "").mult).toBe(1);
+    expect(defensiveMultiplier(["幽灵"], "超能力", "").mult).toBe(1);
+  });
 });
 
 describe("computeTeamCoverage", () => {
@@ -147,5 +155,43 @@ describe("EV_TEMPLATES 与 applyEvTemplate", () => {
       if (tpl.id === "clear") expect(sum).toBe(0);
       else expect(sum).toBe(66);
     }
+  });
+});
+
+describe("computeMonDefenseGroups", () => {
+  it("正确分组烈咬陆鲨（4倍冰 / 2倍龙妖 / 0.5倍火毒岩 / 0倍电）", () => {
+    const groups = computeMonDefenseGroups(["龙", "地面"], "roughskin");
+    const byMult = new Map(groups.map((g) => [g.mult, g.entries.map((e) => e.type)]));
+    expect(groups.map((g) => g.label)).toEqual(["×4", "×2", "×0.5", "×0"]);
+    expect(byMult.get(4)).toEqual(["冰"]);
+    expect(byMult.get(2)?.sort()).toEqual(["妖精", "龙"].sort());
+    expect(byMult.get(0.5)?.sort()).toEqual(["火", "岩石", "毒"].sort());
+    expect(byMult.get(0)).toEqual(["电"]);
+  });
+
+  it("处理特性免疫与减伤标签（飘浮 / 引火 / 厚脂肪）", () => {
+    const rotom = computeMonDefenseGroups(["电", "水"], "Levitate");
+    const rotomImm = rotom.find((g) => g.mult === 0)!;
+    expect(rotomImm.entries).toEqual([{ type: "地面", abilityTag: "飘浮" }]);
+
+    const heatran = computeMonDefenseGroups(["火", "钢"], "Flash Fire");
+    const heatranImm = heatran.find((g) => g.mult === 0)!;
+    expect(heatranImm.entries.some((e) => e.type === "火" && e.abilityTag === "引火")).toBe(true);
+
+    const snorlax = computeMonDefenseGroups(["一般"], "Thick Fat");
+    const snorlaxRes = snorlax.find((g) => g.mult === 0.5)!;
+    expect(snorlaxRes.entries).toEqual([
+      { type: "火", abilityTag: "厚脂肪" },
+      { type: "冰", abilityTag: "厚脂肪" },
+    ]);
+  });
+
+  it("支持太晶单属性预览（如太晶妖精烈咬陆鲨）", () => {
+    const teraFairy = computeMonDefenseGroups(["妖精"], "roughskin");
+    const byMult = new Map(teraFairy.map((g) => [g.mult, g.entries.map((e) => e.type)]));
+    expect(byMult.get(4)).toBeUndefined();
+    expect(byMult.get(2)?.sort()).toEqual(["毒", "钢"].sort());
+    expect(byMult.get(0.5)?.sort()).toEqual(["恶", "格斗", "虫"].sort());
+    expect(byMult.get(0)).toEqual(["龙"]);
   });
 });

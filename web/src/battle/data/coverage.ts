@@ -211,3 +211,53 @@ export function computeTeamCoverage(
     };
   });
 }
+
+export interface MonDefenseEntry {
+  type: string;
+  abilityTag?: string | undefined;
+}
+
+export interface MonDefenseGroup {
+  mult: number;
+  label: string;
+  entries: MonDefenseEntry[];
+}
+
+const DEFENSE_GROUP_ORDER: ReadonlyArray<{ mult: number; label: string }> = [
+  { mult: 4, label: "×4" },
+  { mult: 2, label: "×2" },
+  { mult: 1.25, label: "×1.25" },
+  { mult: 0.5, label: "×0.5" },
+  { mult: 0.25, label: "×0.25" },
+  { mult: 0, label: "×0" },
+];
+
+/** 计算单只宝可梦受击 18 属性抗击面分组（复用 defensiveMultiplier，过滤 1× 等倍，降序排列）。 */
+export function computeMonDefenseGroups(
+  typesZh: ReadonlyArray<string>,
+  abilityId: string,
+): MonDefenseGroup[] {
+  if (!typesZh.length) return [];
+  const normAbility = normId(abilityId);
+  const buckets = new Map<number, MonDefenseEntry[]>();
+
+  for (const atkType of COVERAGE_TYPES) {
+    const { mult, abilityTag } = defensiveMultiplier(typesZh, atkType, normAbility);
+    if (mult === 1) continue;
+    let arr = buckets.get(mult);
+    if (!arr) {
+      arr = [];
+      buckets.set(mult, arr);
+    }
+    arr.push(abilityTag ? { type: atkType, abilityTag } : { type: atkType });
+  }
+
+  const out: MonDefenseGroup[] = [];
+  for (const def of DEFENSE_GROUP_ORDER) {
+    const entries = buckets.get(def.mult);
+    if (entries && entries.length > 0) {
+      out.push({ mult: def.mult, label: def.label, entries });
+    }
+  }
+  return out;
+}

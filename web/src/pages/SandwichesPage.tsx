@@ -643,23 +643,24 @@ function ItemPicker({
           setOpen(true);
         }}
       />
-      {open && filtered.length > 0 && (
+      {open && (
         <div className="item-picker-list">
-          {filtered.slice(0, 40).map((name) => (
-            <div
-              key={name}
-              className="item-picker-opt"
-              onClick={() => {
-                onAdd(name);
-                setQ("");
-                setOpen(false);
-              }}
-            >
-              {name}
-            </div>
-          ))}
-          {filtered.length > 40 && (
-            <div className="item-picker-more">…共 {filtered.length} 项，输入关键词缩小范围</div>
+          {filtered.length > 0 ? (
+            filtered.map((name) => (
+              <div
+                key={name}
+                className="item-picker-opt"
+                onClick={() => {
+                  onAdd(name);
+                  setQ("");
+                  setOpen(false);
+                }}
+              >
+                {name}
+              </div>
+            ))
+          ) : (
+            <div className="item-picker-more">未找到匹配项</div>
           )}
         </div>
       )}

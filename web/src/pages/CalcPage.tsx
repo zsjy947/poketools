@@ -1,4 +1,4 @@
-/* 伤害计算器页（对战场固定吸顶 + 左右互换 + 队伍库/文本配置载入 + 双端草稿消费）。
+/* 伤害计算器页（对战场固定吸顶 + 队伍库/文本配置载入 + 双端草稿消费）。
  * 六个自包含组件与共享模型在 ./calc/；本页零引擎导入（仅读 storage.loadLibrary）。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -387,17 +387,6 @@ export function CalcPage(): JSX.Element {
     })();
   }, [pendingCalcDraft, loadSideWithDraft, recalcAll]);
 
-  /* 左右攻防互换 */
-  const swapSides = useCallback(() => {
-    const { A: curA, D: curD, field: curField } = stateRef.current;
-    stateRef.current = { A: curD, D: curA, field: curField };
-    setA(curD);
-    setD(curA);
-    setAtkWhich((cur) => (cur === "A" ? "D" : cur === "D" ? "A" : cur));
-    toast("已互换攻防双方", "success");
-    void recalcAll();
-  }, [recalcAll]);
-
   const openImportModal = useCallback(() => {
     setLibraryTeams(storage.loadLibrary());
     setPasteErrors([]);
@@ -657,17 +646,7 @@ export function CalcPage(): JSX.Element {
                 onToggleMech={toggleMechMark}
                 onToggleZ={onZ}
               />
-              <div className="vs-col">
-                <div className="vs-badge">VS</div>
-                <button
-                  type="button"
-                  className="vs-swap-btn"
-                  onClick={swapSides}
-                  title="互换左右攻防双方"
-                >
-                  ⇄ 左右互换
-                </button>
-              </div>
+              <div className="vs-badge">VS</div>
               <SummaryCard
                 side={D}
                 which="D"

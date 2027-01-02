@@ -164,6 +164,7 @@ export function Sidebar({
 
           <div className="sb-section-label">当前游戏</div>
           <Popover
+            portal
             open={switcherOpen}
             onOpenChange={(next) => {
               setSwitcherOpen(next);

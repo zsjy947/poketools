@@ -650,39 +650,10 @@
   padding: 1px 5px;
   font-size: 11.5px;
 }
-.calc-page .vs-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
 .calc-page .vs-badge {
   width: 38px;
   height: 38px;
   font-size: 14px;
-}
-.calc-page .vs-swap-btn {
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
-.calc-page .vs-swap-btn:hover {
-  border-color: var(--p1-border);
-  background: var(--p1-bg);
-  color: var(--p1);
 }
 .calc-page .mech-fallback {
   display: inline-flex;

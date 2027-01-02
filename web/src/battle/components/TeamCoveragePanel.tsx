@@ -72,9 +72,11 @@ export function TeamCoveragePanel({
                   <b>共同弱点预警：</b>
                   {dangerRows.map((r) => (
                     <span key={r.type} className="b-cov-alert-chip">
-                      {r.type}（弱 {r.weakCount}
-                      {r.weak4xCount > 0 ? ` · 四倍 ${r.weak4xCount}` : ""} / 抗{" "}
-                      {r.resistCount + r.immuneCount}）
+                      {r.type}（{r.weakCount}弱{r.weak4xCount > 0 ? `，${r.weak4xCount}四倍弱` : ""}{" "}
+                      / {r.resistCount > 0 ? `${r.resistCount}抗` : ""}
+                      {r.resistCount > 0 && r.immuneCount > 0 ? "，" : ""}
+                      {r.immuneCount > 0 ? `${r.immuneCount}免` : ""}
+                      {r.resistCount + r.immuneCount === 0 ? "0抗" : ""}）
                     </span>
                   ))}
                 </div>
@@ -105,12 +107,15 @@ export function TeamCoveragePanel({
                       </div>
                       <div className="b-cov-nums">
                         <span className={row.weakCount > 0 ? "is-weak" : ""}>
-                          弱{row.weakCount}
+                          {row.weakCount}弱
                         </span>
+                        {row.weak4xCount > 0 && (
+                          <span className="is-weak4x">{row.weak4xCount}四倍弱</span>
+                        )}
                         <span className={row.resistCount > 0 ? "is-res" : ""}>
-                          抗{row.resistCount}
+                          {row.resistCount}抗
                         </span>
-                        {row.immuneCount > 0 && <span className="is-imm">免{row.immuneCount}</span>}
+                        {row.immuneCount > 0 && <span className="is-imm">{row.immuneCount}免</span>}
                       </div>
                     </div>
                   );

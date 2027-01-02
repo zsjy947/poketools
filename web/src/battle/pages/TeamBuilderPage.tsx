@@ -32,6 +32,7 @@ import { Button, Drawer } from "../../components/ui";
 import { spriteUrl } from "../sprites";
 import { applyEvTemplate, EV_TEMPLATES } from "../data/coverage";
 import { TeamCoveragePanel } from "../components/TeamCoveragePanel";
+import { MonDefenseCard } from "../components/MonDefenseCard";
 
 /**
  * 队伍构建器（FR-02~05）：A/B 双槽位；编辑器（等级/IV/EV/性格/特性/道具/招式/太晶）；
@@ -550,6 +551,22 @@ export function TeamBuilderPage(): JSX.Element {
                 </div>
               )}
             </div>
+
+            <MonDefenseCard
+              speciesTypesZh={currentSpecies.types.map((t) => TYPE_ZH[t] ?? t)}
+              abilityId={current.ability}
+              abilityZh={
+                current.ability
+                  ? (abilityView(dex, current.ability.toLowerCase().replace(/[^a-z0-9]/g, ""))
+                      ?.zhName ?? current.ability)
+                  : undefined
+              }
+              teraTypeZh={
+                hasTera && current.teraType
+                  ? (TYPE_ZH[current.teraType] ?? current.teraType)
+                  : undefined
+              }
+            />
 
             <div className="ed-moves">
               {[0, 1, 2, 3].map((i) => (

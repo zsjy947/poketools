@@ -690,21 +690,25 @@ function BerryPicker({
           setOpen(true);
         }}
       />
-      {open && filtered.length > 0 && (
+      {open && (
         <div className="item-picker-list">
-          {filtered.slice(0, 40).map((b) => (
-            <div
-              key={b.name}
-              className="item-picker-opt"
-              onClick={() => {
-                onAdd(b.name);
-                setQ("");
-                setOpen(false);
-              }}
-            >
-              {b.name}
-            </div>
-          ))}
+          {filtered.length > 0 ? (
+            filtered.map((b) => (
+              <div
+                key={b.name}
+                className="item-picker-opt"
+                onClick={() => {
+                  onAdd(b.name);
+                  setQ("");
+                  setOpen(false);
+                }}
+              >
+                {b.name}
+              </div>
+            ))
+          ) : (
+            <div className="item-picker-more">未找到匹配的树果</div>
+          )}
         </div>
       )}
     </div>

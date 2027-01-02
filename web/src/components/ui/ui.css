@@ -229,6 +229,14 @@
 .ui-popover__panel--right.ui-popover__panel--align-end {
   bottom: 0;
 }
+.ui-popover__panel--portal {
+  position: fixed;
+  z-index: 260;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
+}
 
 /* ---- Badge ---- */
 .ui-badge {

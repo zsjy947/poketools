@@ -4348,6 +4348,10 @@ html[data-mode="dark"] .battle-section .stage-field .muted {
   color: var(--p2);
   font-weight: 700;
 }
+.battle-section .b-cov-nums .is-weak4x {
+  color: var(--p2-deep);
+  font-weight: 800;
+}
 .battle-section .b-cov-nums .is-res {
   color: var(--ok);
   font-weight: 600;
@@ -4355,6 +4359,155 @@ html[data-mode="dark"] .battle-section .stage-field .muted {
 .battle-section .b-cov-nums .is-imm {
   color: var(--indigo);
   font-weight: 600;
+}
+
+/* ---------- 队伍编辑：单只宝可梦属性抗击面卡片 ---------- */
+.battle-section .b-mon-def-card {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.battle-section .b-mon-def-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.battle-section .b-mon-def-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.battle-section .b-mon-def-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.battle-section .b-mon-def-types {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.battle-section .b-mon-def-ability {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.battle-section .b-mon-def-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  gap: 2px;
+}
+.battle-section .b-mon-def-toggle button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.battle-section .b-mon-def-toggle button.on {
+  background: var(--p1-bg);
+  color: var(--p1);
+}
+.battle-section .b-mon-def-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.battle-section .b-mon-def-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.battle-section .b-mon-def-mult {
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.battle-section .b-mon-def-mult.is-4x {
+  background: var(--p2-bg);
+  border-color: var(--p2-border);
+  color: var(--p2-deep);
+}
+.battle-section .b-mon-def-mult.is-2x {
+  background: var(--p2-bg);
+  border-color: var(--p2-border);
+  color: var(--p2);
+}
+.battle-section .b-mon-def-mult.is-125x {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-deep);
+}
+.battle-section .b-mon-def-mult.is-05x {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-deep);
+}
+.battle-section .b-mon-def-mult.is-025x {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+.battle-section .b-mon-def-mult.is-0x {
+  background: var(--indigo-bg);
+  border-color: var(--indigo-border);
+  color: var(--indigo);
+}
+.battle-section .b-mon-def-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.battle-section .b-mon-def-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.battle-section .b-mon-def-abtag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--indigo);
+  background: var(--indigo-bg);
+  border: 1px solid var(--indigo-border);
+  border-radius: 999px;
+  padding: 0 5px;
+  line-height: 1.45;
+}
+.battle-section .b-mon-def-empty {
+  font-size: 12px;
+  padding: 2px 0;
+}
+html[data-mode="dark"] .battle-section .b-cov-nums .is-weak4x {
+  color: #fca5a5;
+}
+html[data-mode="dark"] .battle-section .b-mon-def-mult.is-4x {
+  color: #fca5a5;
+}
+html[data-mode="dark"] .battle-section .b-mon-def-mult.is-05x {
+  color: #86efac;
+}
+html[data-mode="dark"] .battle-section .b-mon-def-mult.is-125x {
+  color: #fcd34d;
 }
 .battle-section .b-drawer-panel {
   display: flex;
